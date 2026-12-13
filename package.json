@@ -1,0 +1,46 @@
+{
+  "name": "laundry-machine-availability",
+  "private": true,
+  "type": "module",
+  "description": "Ask by text or Siri whether a shared washing machine is free. A battery sensor on the machine reports over LoRa, and a Cloudflare Worker answers.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kaplanoah/laundry-machine-availability"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "wrangler dev --config worker/wrangler.toml",
+    "test": "node --test --disable-warning=ExperimentalWarning 'tests/*.test.js'",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p .",
+    "deadcode": "knip",
+    "build": "wrangler deploy --config worker/wrangler.toml --env= --dry-run --outdir ../dist",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run deadcode && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "knip": "6.56.0",
+    "prettier": "3.10.2",
+    "typescript": "7.0.2",
+    "wrangler": "4.173.1"
+  },
+  "prettier": {
+    "printWidth": 100,
+    "overrides": [
+      {
+        "files": "*.md",
+        "options": {
+          "proseWrap": "never"
+        }
+      }
+    ]
+  }
+}
