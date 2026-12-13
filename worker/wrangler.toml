@@ -12,12 +12,3 @@ class_name = "LaundryStore"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["LaundryStore"]
-
-# The beta channel, which the beta branch deploys, with its own store and secrets. Durable Object
-# bindings aren't inherited by an environment.
-[env.beta]
-name = "laundry-machine-availability-beta"
-
-[[env.beta.durable_objects.bindings]]
-name = "STORE"
-class_name = "LaundryStore"

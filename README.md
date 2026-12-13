@@ -63,11 +63,7 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a Git
 
 2. **Make a Cloudflare API token.** In the Cloudflare dashboard, go to My Profile > API Tokens > Create Token and use the "Edit Cloudflare Workers" template. Copy the token and your Account ID (shown on the Workers & Pages overview).
 
-3. **Give GitHub the token.** In your fork, go to Settings > Environments and create two environments:
-   - `production`, limited to the `main` branch
-   - `beta`, limited to the `beta` branch
-
-   In each, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+3. **Give GitHub the token.** In your fork, go to Settings > Environments, create an environment named `production`, and limit it to the `main` branch. Add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 
 4. **Deploy.** Push to `main`, or re-run the latest CI run on `main`. When CI passes, the Deploy workflow publishes the Worker at `https://laundry-machine-availability.<subdomain>.workers.dev`, where `<subdomain>` is your account's workers.dev subdomain.
 
@@ -75,10 +71,8 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a Git
 
    ```sh
    npx wrangler login
-   npx wrangler secret put ACCESS_CODE --config worker/wrangler.toml --env=
+   npx wrangler secret put ACCESS_CODE --config worker/wrangler.toml
    ```
-
-   For the beta Worker, use `--env beta` instead.
 
 6. **Try it:**
 
@@ -115,7 +109,7 @@ For `npm run dev`, put a local code in `worker/.dev.vars` (ignored by git):
 ACCESS_CODE=any-local-code
 ```
 
-[AGENTS.md](AGENTS.md) has the rules for changes, and pushing a branch to `beta` deploys it to the beta Worker for testing before it merges.
+[AGENTS.md](AGENTS.md) has the rules for changes.
 
 ## Roadmap
 

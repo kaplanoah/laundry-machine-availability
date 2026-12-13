@@ -9,7 +9,7 @@ Rules for anyone changing this repository, people and coding agents alike. CI's 
 - Every endpoint that answers about a machine needs the access code, sent as an `Authorization: Bearer` header, never in an address. Wrong codes are rate-limited per client (`worker/src/answer.js`). Compare secrets only with `isAccessCodeCorrect` in `worker/src/access.js`, which takes constant time.
 - Answers about the machines are never cached (`Cache-Control: no-store`).
 - The repository is public. Never commit secrets, access codes, tokens, Cloudflare account ids, real Worker addresses or workers.dev subdomains, phone numbers, or personal data. Use placeholders: `example` for a workers.dev subdomain and a run of one character, like `"7".repeat(32)`, for an id or token. `tests/no-secrets.test.js` fails on a real one in any tracked file.
-- Secrets live only in Worker secrets (`wrangler secret put`) and the repository's `production` and `beta` GitHub environments. Nothing a change logs or posts where the public can read it, like a workflow log or an issue, carries one.
+- Secrets live only in Worker secrets (`wrangler secret put`) and the repository's `production` GitHub environment. Nothing a change logs or posts where the public can read it, like a workflow log or an issue, carries one.
 
 ## Code
 
@@ -34,5 +34,4 @@ Rules for anyone changing this repository, people and coding agents alike. CI's 
 2. Before pushing, run `npm run check` (format, lint, types, dead code, tests, and a dry-run build).
 3. Merge only when CI's `check` and `review` jobs are green and review comments are resolved. Squash-merge.
 4. Merging deploys the live Worker once CI passes on `main` (`.github/workflows/deploy.yml`). Never deploy by hand.
-5. To try a change before merging, push its branch to `beta`, which deploys the beta Worker with its own store and secrets. `beta` is a scratch branch: never commit to it or open a pull request from it.
-6. The Claude review can't run on a pull request that changes `.github/workflows/review.yml`, and says so on the pull request. Review those changes yourself.
+5. The Claude review can't run on a pull request that changes `.github/workflows/review.yml`, and says so on the pull request. Review those changes yourself.
