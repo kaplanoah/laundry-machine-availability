@@ -9,18 +9,61 @@ export function escapeHtml(text) {
   return text.replace(/[&<>"']/g, (character) => ESCAPES[character]);
 }
 
+/**
+ * The pages' colors, light and dark. Text and links keep 4.5:1 contrast with the background, and
+ * field borders and the focus ring 3:1 with both the background and the field (WCAG 2.2, 1.4.3 and
+ * 1.4.11), which `tests/html.test.js` checks.
+ */
+export const PALETTES = {
+  light: {
+    background: "#ffffff",
+    field: "#ffffff",
+    text: "#1a1a1a",
+    muted: "#555555",
+    border: "#6b6b6b",
+    accent: "#0b57d0",
+    onAccent: "#ffffff",
+    error: "#a00000",
+  },
+  dark: {
+    background: "#111111",
+    field: "#1c1c1c",
+    text: "#eeeeee",
+    muted: "#aaaaaa",
+    border: "#9a9a9a",
+    accent: "#8ab4ff",
+    onAccent: "#111111",
+    error: "#ff7a7a",
+  },
+};
+
+/** @param {typeof PALETTES.light} palette */
+function writeColors(palette) {
+  return Object.entries(palette)
+    .map(([name, color]) => `--${name}: ${color};`)
+    .join(" ");
+}
+
 const STYLE = `
-  body { font: 17px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1.5rem; color: #1a1a1a; }
+  :root { color-scheme: light dark; ${writeColors(PALETTES.light)} }
+  @media (prefers-color-scheme: dark) { :root { ${writeColors(PALETTES.dark)} } }
+  body { font: 17px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1.5rem; color: var(--text); background: var(--background); }
   h1 { font-size: 1.6rem; line-height: 1.2; }
   h2 { font-size: 1.2rem; margin-top: 2rem; }
+  a { color: var(--accent); }
   label { display: block; margin-top: 1rem; font-weight: 600; }
-  input[type="tel"], input[type="password"] { display: block; width: 100%; max-width: 20rem; font: inherit; padding: 0.4rem; margin-top: 0.25rem; }
-  .check { display: flex; gap: 0.6rem; align-items: flex-start; font-weight: 400; }
-  .check input { margin-top: 0.35rem; }
-  button { margin-top: 1.5rem; font: inherit; padding: 0.5rem 1.2rem; }
-  .error { color: #a00000; font-weight: 600; }
-  footer { margin-top: 3rem; font-size: 0.9rem; color: #555; }
-  @media (prefers-color-scheme: dark) { body { background: #111; color: #eee; } footer { color: #aaa; } .error { color: #ff7a7a; } a { color: #8ab4ff; } }
+  input[type="tel"], input[type="password"] { -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; width: 100%; max-width: 20rem; font: inherit; color: var(--text); background: var(--field); border: 2px solid var(--border); border-radius: 6px; padding: 0.5rem 0.6rem; margin-top: 0.35rem; }
+  .check { display: flex; gap: 0.75rem; align-items: flex-start; font-weight: 400; }
+  .check input { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 1.4rem; height: 1.4rem; margin: 0.1rem 0 0; background: var(--field); border: 2px solid var(--border); border-radius: 4px; }
+  input[aria-invalid="true"] { border-color: var(--error); }
+  .check input:checked { background: var(--accent); border-color: var(--accent); }
+  .check input:checked::after { content: ""; position: absolute; left: 0.4rem; top: 0.1rem; width: 0.35rem; height: 0.75rem; border: solid var(--onAccent); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+  input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  input[type="tel"]:focus, input[type="password"]:focus { border-color: var(--accent); outline: 3px solid var(--accent); outline-offset: 2px; }
+  button, .button { display: inline-block; margin-top: 1.5rem; font: inherit; font-weight: 600; padding: 0.6rem 1.4rem; color: var(--onAccent); background: var(--accent); border: 2px solid var(--accent); border-radius: 6px; text-decoration: none; }
+  .button { font-size: 1.15rem; padding: 0.8rem 1.6rem; margin-top: 0.5rem; }
+  .error { color: var(--error); font-weight: 600; margin: 0.4rem 0 0; }
+  footer { margin-top: 3rem; font-size: 0.9rem; color: var(--muted); }
 `;
 
 /** Pages load nothing from anywhere and send forms only back to this Worker. */
