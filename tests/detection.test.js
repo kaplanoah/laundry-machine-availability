@@ -53,6 +53,31 @@ test("says running, with an expected end, from start through the quiet soak", ()
     kind: "running",
     startedAt: START + 30_000,
     expectedEndAt: START + 30_000 + CYCLE_LENGTH_MS,
+    runningLong: false,
+  });
+});
+
+test("marks a cycle that runs past its usual length as running long", () => {
+  const longCycle = [...FRONT_LOADER_CYCLE, { minutes: 20, vibration: 40, loudness: -42 }];
+  const readings = simulateReadings(START, longCycle);
+  const startedAt = START + 30_000;
+  /** @param {number} now */
+  const describeRun = (now) => {
+    const { state } = runDetection(readings.filter((reading) => reading.at <= now));
+    return describeAt(state, now);
+  };
+  const usualEnd = startedAt + CYCLE_LENGTH_MS;
+  assert.deepEqual(describeRun(usualEnd - 30_000), {
+    kind: "running",
+    startedAt,
+    expectedEndAt: usualEnd,
+    runningLong: false,
+  });
+  assert.deepEqual(describeRun(usualEnd + 10 * MINUTE_MS), {
+    kind: "running",
+    startedAt,
+    expectedEndAt: usualEnd,
+    runningLong: true,
   });
 });
 

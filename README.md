@@ -25,7 +25,7 @@ A small battery sensor sits on the back of the machine, held on by magnets. It f
 
 ### Detection
 
-The Worker turns readings into one of four answers: running (with its start time and an expected end), finished (stopped in the last half hour, so someone's laundry may still be inside), free, or unknown (no reading or heartbeat for an hour).
+The Worker turns readings into one of four answers: running (with its start time and an expected end, or a note that it is running longer than usual), finished (stopped in the last half hour, so someone's laundry may still be inside), free, or unknown (no reading or heartbeat for an hour).
 
 - A cycle starts once the drum has turned for 2 minutes straight. Only movement starts one, since people and other machines make noise too.
 - While a cycle runs, movement or sound keeps it going, so a front-loader's soak and drains, when the drum is still, don't end it. It ends after 10 minutes of stillness and quiet.
