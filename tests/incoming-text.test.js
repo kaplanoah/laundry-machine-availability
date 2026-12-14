@@ -71,11 +71,13 @@ test("replies with the washer's status to a number that signed up", async () => 
   assert.ok(reply.includes(STATUS_REPLY), reply);
 });
 
-test("never replies to a number that didn't sign up", async () => {
-  const { env } = createSetup();
+test("never replies to a number that didn't sign up, and keeps nothing about it", async () => {
+  const { env, store } = createSetup();
   assert.equal(await readReply(createIncomingText(STRANGER, "washer?"), env), NO_REPLY);
+  assert.equal(await readReply(createIncomingText(STRANGER, "STOP"), env), NO_REPLY);
   assert.equal(await readReply(createIncomingText(STRANGER, "START"), env), NO_REPLY);
   assert.equal(await readReply(createIncomingText(STRANGER, "washer?"), env), NO_REPLY);
+  assert.deepEqual(store.sql.exec("SELECT * FROM sms_opt_outs").toArray(), []);
 });
 
 test("stops replying after STOP until START or a new sign-up", async () => {

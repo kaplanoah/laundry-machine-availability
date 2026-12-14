@@ -39,16 +39,18 @@ export function recordConsent(sql, { phoneNumber, consentedAt, consentText }) {
 }
 
 /**
- * Records a STOP. The number gets no replies until it opts in again.
+ * Records a STOP from a number that signed up, which then gets no replies until it opts in again.
+ * A number that never signed up gets no replies anyway, so it isn't kept.
  * @param {import("./attempts.js").SqlStorage} sql
  * @param {string} phoneNumber
  * @param {number} now
  */
 export function recordOptOut(sql, phoneNumber, now) {
   sql.exec(
-    "INSERT OR REPLACE INTO sms_opt_outs (phone_number, opted_out_at) VALUES (?, ?)",
+    "INSERT OR REPLACE INTO sms_opt_outs (phone_number, opted_out_at) SELECT ?, ? WHERE EXISTS (SELECT 1 FROM sms_consents WHERE phone_number = ?)",
     phoneNumber,
     now,
+    phoneNumber,
   );
 }
 
