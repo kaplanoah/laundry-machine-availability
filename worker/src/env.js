@@ -19,4 +19,3 @@
 
 /** The one store object, which holds everything the Worker keeps. */
 export const STORE_NAME = "laundry";
-
