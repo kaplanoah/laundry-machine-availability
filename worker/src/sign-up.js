@@ -1,17 +1,26 @@
-import { STORE_NAME } from "./env.js";
-import { readForm } from "./form.js";
-import { checkAccessCode } from "./gate.js";
+import { openStore } from "./env.js";
+import { checkCode } from "./gate.js";
 import { answerPage } from "./html.js";
 import { writeSignUpPage, writeSignedUpPage, writeSmsConsentText } from "./pages.js";
 import { normalizeUsPhoneNumber } from "./phone.js";
+import { readClientAddress, readForm } from "./request.js";
 
 const SIGN_UP_TITLE = "Sign up for washer status texts";
 
-/** What each refused access check tells the person filling in the form. */
-const ACCESS_ERRORS = {
-  "not-set-up": "Sign-up isn't open yet: this service has no access code. Please try again later.",
-  "held-off": "Too many wrong access codes. Please wait ten minutes and try again.",
-  "wrong-code": "That access code isn't right. Ask the person who runs this service for it.",
+/** What each refused access check tells the person filling in the form, and its status. */
+const ACCESS_REFUSALS = {
+  "not-set-up": {
+    status: 503,
+    error: "Sign-up isn't open yet: this service has no access code. Please try again later.",
+  },
+  "held-off": {
+    status: 429,
+    error: "Too many wrong access codes. Please wait ten minutes and try again.",
+  },
+  "wrong-code": {
+    status: 403,
+    error: "That access code isn't right. Ask the person who runs this service for it.",
+  },
 };
 
 /**
@@ -50,13 +59,19 @@ export async function answerSignUp(request, env, site, now) {
   if (problem !== null) {
     return answerPage(SIGN_UP_TITLE, writeSignUpPage(site, { error: problem, phoneNumber }), 400);
   }
-  const access = await checkAccessCode(String(form.get("code") ?? ""), request, env, now);
+  const store = openStore(env);
+  const access = await checkCode({
+    code: String(form.get("code") ?? ""),
+    expectedCode: env.ACCESS_CODE,
+    address: readClientAddress(request),
+    store,
+    now,
+  });
   if (access !== "allowed") {
-    const status = access === "held-off" ? 429 : access === "not-set-up" ? 503 : 403;
-    const error = ACCESS_ERRORS[access];
+    const { status, error } = ACCESS_REFUSALS[access];
     return answerPage(SIGN_UP_TITLE, writeSignUpPage(site, { error, phoneNumber }), status);
   }
-  await env.STORE.getByName(STORE_NAME).recordConsent({
+  await store.recordConsent({
     phoneNumber: /** @type {string} */ (normalizeUsPhoneNumber(phoneNumber)),
     consentedAt: now,
     consentText: writeSmsConsentText(site),

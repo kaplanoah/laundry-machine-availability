@@ -15,7 +15,11 @@ Rules for anyone changing this repository, people and coding agents alike. CI's 
 
 - Keep code clean, consistent, reliable, readable, secure, and maintainable. Follow best practices; don't be clever.
 - The code is plain JavaScript with types checked from JSDoc by `npm run typecheck`.
+- Each file does one job, and each function does one thing that its name says. When a function both decides something and does I/O, split it: a plain function that decides, tested directly, and a thin handler that reads the request, calls it, and writes the response. For example, `replyToText` in `worker/src/incoming-text.js` decides the reply; `answerIncomingText` only checks and parses the webhook around it.
+- Hand dependencies in rather than reaching for them: the clock as a `now` argument, the store as an argument (`openStore(env)` in a handler), SQL storage as `sql`, secrets as values. Only `worker/src/index.js` and the store's `alarm()` read `Date.now()`.
 - Keep logic that doesn't need the Workers runtime out of files that import `cloudflare:workers`, so Node can test it. `worker/src/store.js` stays a thin wrapper over plain functions like those in `worker/src/attempts.js`.
+- Share helpers rather than copy them: responses in `worker/src/responses.js`, request parsing in `worker/src/request.js`, code checks in `worker/src/gate.js`.
+- Firmware follows the same bar: detection and feature math (loudness, vibration and light summaries, message packing) live in plain C++ files with no Arduino or radio headers, unit-tested on the host; the sketch only reads sensors, calls them, and sends.
 - Start function names with a verb naming what they do. Name variables with full words.
 - A rule or limit two places share lives in one place, like `MAX_FAILED_ATTEMPTS`.
 - Comment only a non-obvious why, and keep comments true as the code changes.

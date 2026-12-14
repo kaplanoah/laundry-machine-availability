@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { answerRequest } from "../worker/src/answer.js";
+import { writeForgetResult } from "../worker/src/forget.js";
 import { recordConsent, recordOptOut } from "../worker/src/consents.js";
 import { createFakeStore } from "./fake-store.js";
 
@@ -92,4 +93,10 @@ test("asks for a phone number it can read", async () => {
   const response = await answerRequest(createForget(ADMIN_CODE, "not a number"), env, NOW);
   assert.equal(response.status, 400);
   assert.match(await response.text(), /phone/);
+});
+
+test("tells the owner how many records a deletion removed", () => {
+  assert.equal(writeForgetResult(0), "Nothing was kept for that number.");
+  assert.match(writeForgetResult(1), /^Deleted 1 record for/);
+  assert.match(writeForgetResult(3), /^Deleted 3 records for/);
 });

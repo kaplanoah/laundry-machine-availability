@@ -1,60 +1,10 @@
-import { MIN_ACCESS_CODE_LENGTH, readAccessCode } from "./access.js";
-import { FAILURE_WINDOW_MS } from "./attempts.js";
-import { checkAccessCode } from "./gate.js";
 import { answerForget } from "./forget.js";
 import { answerPage } from "./html.js";
 import { answerIncomingText } from "./incoming-text.js";
 import { writeHomePage, writePrivacyPage, writeTermsPage } from "./pages.js";
+import { answerText } from "./responses.js";
 import { answerSignUp } from "./sign-up.js";
-
-/** Every answer is about this moment, so nothing on the way may keep a copy. */
-const NO_STORE = { "Cache-Control": "no-store" };
-
-const STATUS_TEXT = "Washer: unknown. The sensor isn't reporting yet.";
-
-/** What each refused access check says to a client of /status. */
-const STATUS_REFUSALS = {
-  "not-set-up": {
-    status: 503,
-    text: `This Worker has no ACCESS_CODE of at least ${MIN_ACCESS_CODE_LENGTH} characters yet. See Setup in the README.`,
-    headers: {},
-  },
-  "held-off": {
-    status: 429,
-    text: "Too many wrong access codes. Try again in a few minutes.",
-    headers: { "Retry-After": String(FAILURE_WINDOW_MS / 1000) },
-  },
-  "wrong-code": {
-    status: 401,
-    text: "Send the access code as an Authorization: Bearer header.",
-    headers: { "WWW-Authenticate": "Bearer" },
-  },
-};
-
-/**
- * @param {string} text
- * @param {number} [status]
- * @param {Record<string, string>} [headers]
- */
-function answerText(text, status = 200, headers = {}) {
-  return new Response(text, {
-    status,
-    headers: { "Content-Type": "text/plain; charset=utf-8", ...NO_STORE, ...headers },
-  });
-}
-
-/**
- * @param {Request} request
- * @param {import("./env.js").Env} env
- * @param {number} now
- */
-async function answerStatus(request, env, now) {
-  const code = readAccessCode(request.headers.get("Authorization"));
-  const access = await checkAccessCode(code, request, env, now);
-  if (access === "allowed") return answerText(STATUS_TEXT);
-  const { status, text, headers } = STATUS_REFUSALS[access];
-  return answerText(text, status, headers);
-}
+import { answerStatus } from "./status.js";
 
 /**
  * Who runs this copy, or null when its owner hasn't set it on the Worker yet.
@@ -79,6 +29,7 @@ const ALLOWED_METHODS = {
 };
 
 /**
+ * Sends each request to the one handler for its path, after refusing unknown paths and methods.
  * @param {Request} request
  * @param {import("./env.js").Env} env
  * @param {number} now
