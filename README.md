@@ -104,10 +104,14 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a Git
 
 ### Ask Siri
 
-1. Open the Shortcuts app and create a shortcut named **Is the washer free**.
-2. Add **Get Contents of URL** with your `/status` address. Under Headers, add `Authorization` with the value `Bearer <your code>`.
-3. Add **Speak Text** and choose **Contents of URL**.
-4. Say "Hey Siri, is the washer free?"
+On an iPhone (or iPad, Mac or Apple Watch with the same Apple account):
+
+1. Open the Shortcuts app, tap **+**, and name the shortcut **Is the washer free**. Siri listens for the name, so pick words you'll say.
+2. Add the action **Get Contents of URL**. Set the URL to your `/status` address, like `https://<your domain>/status`. Tap the arrow beside it, leave Method as **GET**, and under Headers add one: key `Authorization`, value `Bearer ` followed by your access code (one space after `Bearer`).
+3. Add the action **Show Result** and leave it showing **Contents of URL**. Siri reads the result aloud when you ask by voice, and shows it when you tap the shortcut.
+4. Say "Hey Siri, is the washer free?" You should hear one of the same answers the texts give, like "The washer is busy. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM."
+
+If Siri says "Send the access code as an Authorization: Bearer header", the header is missing or the code is wrong; check step 2. After you change `ACCESS_CODE`, update the header the same way.
 
 To share it with your household, share the shortcut from the Shortcuts app. The shared copy contains the access code, so share it only with people you'd give the code to.
 
@@ -232,11 +236,11 @@ ACCESS_CODE=any-local-code
 
 1. Worker with access code and rate limit (done)
 2. Texting through a Twilio number (done)
-3. Siri Shortcut
-4. LoRa range test, basement to apartment
+3. Siri Shortcut (done)
+4. LoRa range test, basement to apartment (firmware ready; waits for the parts)
 5. Data logger: record real cycles
 6. Busy/free detection, tuned and replayed against the recorded cycles (logic in, tested on simulated cycles; tuning waits for real ones)
-7. Live answers with start time and estimated end
+7. Live answers with start time and estimated end (done)
 8. Battery mode, low-battery and offline alerts
 9. Enclosure
 10. More machines
