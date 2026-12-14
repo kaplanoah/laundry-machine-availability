@@ -19,9 +19,19 @@ A small battery sensor sits on the back of the machine, held on by magnets. It f
                                                     text (Twilio)    Siri Shortcut
 ```
 
-- **Sensor:** a battery-powered [RAK WisBlock](https://docs.rakwireless.com/product-categories/wisblock/) board with an accelerometer, a light sensor and a microphone. It sleeps until the machine starts shaking or the light changes, then sends a short summary every 30 seconds while something is happening, plus a daily heartbeat.
+- **Sensor:** a battery-powered [RAK WisBlock](https://docs.rakwireless.com/product-categories/wisblock/) board with an accelerometer, a light sensor and a microphone. It sleeps until the machine starts shaking or the light changes, then sends a short summary every 30 seconds while something is happening, plus a heartbeat every 15 minutes while idle, so the Worker can tell a quiet machine from a dead sensor. A heartbeat costs well under 1 mAh a day.
 - **Bridge:** a second WisBlock board with LoRa and Wi-Fi that forwards readings to the Worker. Most basements have no Wi-Fi; LoRa gets through several floors of concrete.
 - **Worker:** a [Cloudflare Worker](https://developers.cloudflare.com/workers/) with a SQLite [Durable Object](https://developers.cloudflare.com/durable-objects/) that keeps the machine's state and cycle history. All the "is it running?" logic lives here, so tuning it never means a trip to the basement. It fits Cloudflare's free plan.
+
+### Detection
+
+The Worker turns readings into one of four answers: running (with its start time and an expected end), finished (stopped in the last half hour, so someone's laundry may still be inside), free, or unknown (no reading or heartbeat for an hour).
+
+- A cycle starts once the drum has turned for 2 minutes straight. Only movement starts one, since people and other machines make noise too.
+- While a cycle runs, movement or sound keeps it going, so a front-loader's soak and drains, when the drum is still, don't end it. It ends after 10 minutes of stillness and quiet.
+- The expected end is the start plus the median of the last 10 real cycles, or an hour until 3 are logged.
+
+Every number is in `worker/src/detection-settings.js`, a first guess until real cycles are logged. `tests/detection.test.js` runs simulated cycles through the logic, so a change there shows what it breaks.
 
 ## Privacy
 
@@ -169,11 +179,11 @@ ACCESS_CODE=any-local-code
 ## Roadmap
 
 1. Worker with access code and rate limit (done)
-2. Texting through a Twilio number
+2. Texting through a Twilio number (done)
 3. Siri Shortcut
 4. LoRa range test, basement to apartment
 5. Data logger: record real cycles
-6. Busy/free detection, tuned and replayed against the recorded cycles
+6. Busy/free detection, tuned and replayed against the recorded cycles (logic in, tested on simulated cycles; tuning waits for real ones)
 7. Live answers with start time and estimated end
 8. Battery mode, low-battery and offline alerts
 9. Enclosure
