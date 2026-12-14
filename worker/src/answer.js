@@ -1,5 +1,6 @@
 import { answerForget } from "./forget.js";
 import { answerPage } from "./html.js";
+import { answerReading } from "./incoming-reading.js";
 import { answerIncomingText } from "./incoming-text.js";
 import { writeHomePage, writePrivacyPage, writeTermsPage } from "./pages.js";
 import { answerText } from "./responses.js";
@@ -26,6 +27,7 @@ const ALLOWED_METHODS = {
   "/sms": ["GET", "POST"],
   "/twilio": ["POST"],
   "/admin/forget": ["POST"],
+  "/readings": ["POST"],
 };
 
 /**
@@ -44,6 +46,7 @@ export async function answerRequest(request, env, now) {
   if (pathname === "/health") return answerText("ok");
   if (pathname === "/status") return answerStatus(request, env, now);
   if (pathname === "/admin/forget") return answerForget(request, env, now);
+  if (pathname === "/readings") return answerReading(request, env, now);
   const site = readSite(env);
   if (site === null) {
     return answerText(
