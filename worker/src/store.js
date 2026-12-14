@@ -27,7 +27,6 @@ import {
   needsHealthCheck,
 } from "./health.js";
 import { normalizeUsPhoneNumber } from "./phone.js";
-import { createRandomBytes, createSecretsTable, readSessionSecret } from "./session-secret.js";
 import { readTwilioSender, sendTexts } from "./twilio-send.js";
 import { collectWatchTexts } from "./watch-texts.js";
 import { WATCH_CHECK_MS, createWatchesTable, listWatchedSensors, recordWatch } from "./watches.js";
@@ -49,7 +48,8 @@ export class LaundryStore extends DurableObject {
     createReadingsTables(ctx.storage.sql);
     createWatchesTable(ctx.storage.sql);
     createAlertsTable(ctx.storage.sql);
-    createSecretsTable(ctx.storage.sql);
+    // The removed washing machine page kept a sign-in secret here; nothing needs it now.
+    ctx.storage.sql.exec("DROP TABLE IF EXISTS secrets");
   }
 
   /**
@@ -176,9 +176,5 @@ export class LaundryStore extends DurableObject {
    */
   readMachineStatus(sensor, now) {
     return readMachineStatus(this.ctx.storage.sql, sensor, now, DETECTION_SETTINGS);
-  }
-
-  readSessionSecret() {
-    return readSessionSecret(this.ctx.storage.sql, createRandomBytes);
   }
 }

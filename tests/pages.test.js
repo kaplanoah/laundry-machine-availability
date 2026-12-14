@@ -48,8 +48,8 @@ test("the privacy page keeps its promise about internet addresses without descri
   assert.doesNotMatch(page, /hash|attempts|ten minutes|lock/i);
 });
 
-test("the privacy page mentions the washer page's sign-in cookie", () => {
-  assert.match(writePrivacyPage(SITE), /<strong>A sign-in cookie<\/strong>/);
+test("the privacy page mentions no cookie, since nothing signs in on the web", () => {
+  assert.doesNotMatch(writePrivacyPage(SITE), /cookie/i);
 });
 
 test("the terms page has SMS terms with opt-out, help, rates and contact", () => {
