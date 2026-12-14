@@ -21,7 +21,7 @@ test("opens every message with the brand name and carries no link", () => {
   const site = { brandName: "Alex Sample", contactEmail: "help@example.com" };
   const replies = writeKeywordReplies(site);
   for (const reply of Object.values(replies)) {
-    assert.match(reply, /^Alex Sample Laundry: /);
+    assert.match(reply, /^Alex Sample's Washing Machine Availability: /);
     assert.doesNotMatch(reply, /https?:|www\./, "messages never carry links");
   }
 });
@@ -32,9 +32,9 @@ test("words the keyword replies as the campaign registered them", () => {
     contactEmail: "help@example.com",
   });
   assert.deepEqual(replies, {
-    stop: "Alex Sample Laundry: You're unsubscribed and won't get any more replies.",
+    stop: "Alex Sample's Washing Machine Availability: You're unsubscribed and won't get any more replies.",
     start:
-      "Alex Sample Laundry: You're signed up for washer status replies. Messages are sent only when you text us, up to a few a day. Msg & data rates may apply. Reply HELP for help, STOP to opt out.",
-    help: "Alex Sample Laundry: Text any question to get the washer's status. Msg & data rates may apply. Reply STOP to opt out. Help: help@example.com",
+      "Alex Sample's Washing Machine Availability: You're signed up for washer status replies. Messages are sent only when you text us, up to a few a day. Msg & data rates may apply. Reply HELP for help, STOP to opt out.",
+    help: "Alex Sample's Washing Machine Availability: Text any question to get the washer's status. Msg & data rates may apply. Reply STOP to opt out. Help: help@example.com",
   });
 });

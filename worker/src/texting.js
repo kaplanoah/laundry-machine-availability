@@ -33,13 +33,22 @@ export function findKeyword(body, optOutType) {
 }
 
 /**
+ * How a text names who sent it, as in "Alex Sample's Washing Machine Availability: ...". Every
+ * message that names the sender uses this, so they all read the same.
+ * @param {string} brandName
+ */
+export function writeSender(brandName) {
+  return `${brandName}'s Washing Machine Availability`;
+}
+
+/**
  * Twilio's replies to the keywords, in the words the texting campaign registered. Twilio sends
  * them, so each copy's owner pastes these into Advanced Opt-Out (`npm run twilio-replies`).
  * Messages never carry links, as the campaign registered.
  * @param {import("./pages.js").Site} site
  */
 export function writeKeywordReplies({ brandName, contactEmail }) {
-  const sender = `${brandName} Laundry`;
+  const sender = writeSender(brandName);
   return {
     stop: `${sender}: You're unsubscribed and won't get any more replies.`,
     start: `${sender}: You're signed up for washer status replies. Messages are sent only when you text us, up to a few a day. Msg & data rates may apply. Reply HELP for help, STOP to opt out.`,

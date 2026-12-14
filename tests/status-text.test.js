@@ -22,19 +22,19 @@ test("words each status as the campaign's sample messages registered it", () => 
   const reply = (status) => writeStatusReply("Alex Sample", status, NOW, TIME_ZONE);
   assert.equal(
     reply({ kind: "free" }),
-    "Alex Sample Laundry: The washer is free right now. Reply STOP to opt out.",
+    "Alex Sample's Washing Machine Availability: The washer is free right now. Reply STOP to opt out.",
   );
   assert.equal(
     reply(RUNNING),
-    "Alex Sample Laundry: The washer is busy. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM.",
+    "Alex Sample's Washing Machine Availability: The washer is busy. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM.",
   );
   assert.equal(
     reply({ kind: "finished", endedAt: NOW - 10 * MINUTE_MS }),
-    "Alex Sample Laundry: The washer finished about 10 minutes ago. Clothes may still be inside.",
+    "Alex Sample's Washing Machine Availability: The washer finished about 10 minutes ago. Clothes may still be inside.",
   );
   assert.equal(
     reply({ kind: "unknown", lastReadingAt: STARTED_AT - 92 * MINUTE_MS }),
-    "Alex Sample Laundry: The sensor hasn't reported since 6:10 PM, so the washer's status is unknown. Check the machine directly or try again later.",
+    "Alex Sample's Washing Machine Availability: The sensor hasn't reported since 6:10 PM, so the washer's status is unknown. Check the machine directly or try again later.",
   );
 });
 
@@ -94,4 +94,11 @@ test("keeps every status text plain ASCII with no links, so a text stays cheap a
     assert.match(reply, /^[\x20-\x7e]+$/);
     assert.doesNotMatch(reply, /https?:|www\./);
   }
+});
+
+test("a reply after the first leaves out the brand name but keeps the opt-out reminder", () => {
+  assert.equal(
+    writeStatusReply(null, { kind: "free" }, NOW, TIME_ZONE),
+    "The washer is free right now. Reply STOP to opt out.",
+  );
 });

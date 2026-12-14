@@ -20,6 +20,36 @@ export function createConsentsTable(sql) {
   sql.exec(
     "CREATE TABLE IF NOT EXISTS sms_opt_outs (phone_number TEXT PRIMARY KEY, opted_out_at INTEGER NOT NULL)",
   );
+  sql.exec(
+    "CREATE TABLE IF NOT EXISTS sms_introductions (phone_number TEXT PRIMARY KEY, introduced_at INTEGER NOT NULL)",
+  );
+}
+
+/**
+ * Makes the next reply to a number open with the brand name again, as after a fresh opt-in.
+ * @param {import("./attempts.js").SqlStorage} sql
+ * @param {string} phoneNumber
+ */
+function forgetIntroduction(sql, phoneNumber) {
+  sql.exec("DELETE FROM sms_introductions WHERE phone_number = ?", phoneNumber);
+}
+
+/**
+ * Whether this reply is the first since the number opted in, so it should name the brand. Marks
+ * the number introduced as it answers, so only one reply per opt-in does.
+ * @param {import("./attempts.js").SqlStorage} sql
+ * @param {string} phoneNumber
+ * @param {number} now
+ */
+export function claimIntroduction(sql, phoneNumber, now) {
+  const added = sql
+    .exec(
+      "INSERT OR IGNORE INTO sms_introductions (phone_number, introduced_at) VALUES (?, ?) RETURNING 1",
+      phoneNumber,
+      now,
+    )
+    .toArray();
+  return added.length > 0;
 }
 
 /**
@@ -36,6 +66,7 @@ export function recordConsent(sql, { phoneNumber, consentedAt, consentText }) {
     consentText,
   );
   sql.exec("DELETE FROM sms_opt_outs WHERE phone_number = ?", phoneNumber);
+  forgetIntroduction(sql, phoneNumber);
 }
 
 /**
@@ -52,6 +83,7 @@ export function recordOptOut(sql, phoneNumber, now) {
     now,
     phoneNumber,
   );
+  forgetIntroduction(sql, phoneNumber);
 }
 
 /**
@@ -62,6 +94,7 @@ export function recordOptOut(sql, phoneNumber, now) {
  */
 export function recordOptIn(sql, phoneNumber) {
   sql.exec("DELETE FROM sms_opt_outs WHERE phone_number = ?", phoneNumber);
+  forgetIntroduction(sql, phoneNumber);
 }
 
 /**
@@ -81,7 +114,7 @@ export function readTextingStatus(sql, phoneNumber) {
 }
 
 /**
- * Deletes everything kept about a number: its consents and any opt-out. With no consent left, the
+ * Deletes everything kept about a number: its consents, any opt-out, and whether it was greeted. With no consent left, the
  * number gets no replies. Returns how many records were deleted.
  * @param {import("./attempts.js").SqlStorage} sql
  * @param {string} phoneNumber
@@ -93,5 +126,8 @@ export function forgetPhoneNumber(sql, phoneNumber) {
   const optOuts = sql
     .exec("DELETE FROM sms_opt_outs WHERE phone_number = ? RETURNING 1", phoneNumber)
     .toArray();
-  return consents.length + optOuts.length;
+  const introductions = sql
+    .exec("DELETE FROM sms_introductions WHERE phone_number = ? RETURNING 1", phoneNumber)
+    .toArray();
+  return consents.length + optOuts.length + introductions.length;
 }
