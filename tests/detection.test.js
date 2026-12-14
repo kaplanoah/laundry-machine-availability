@@ -8,6 +8,7 @@ import { FRONT_LOADER_CYCLE, IDLE, simulateReadings } from "./simulated-readings
 const MINUTE_MS = 60_000;
 const START = 1_800_000_000_000;
 const CYCLE_LENGTH_MS = 60 * MINUTE_MS;
+const LONG_CYCLE_MS = 90 * MINUTE_MS;
 
 /**
  * Runs readings through detection and collects every cycle that ended.
@@ -30,7 +31,10 @@ function runDetection(readings) {
  * @param {number} now
  */
 function describeAt(state, now) {
-  return describeMachine(state, now, DETECTION_SETTINGS, CYCLE_LENGTH_MS);
+  return describeMachine(state, now, DETECTION_SETTINGS, {
+    usualMs: CYCLE_LENGTH_MS,
+    longMs: LONG_CYCLE_MS,
+  });
 }
 
 test("finds one cycle through a front-loader's soak and drains, from its first turn to its spin", () => {
@@ -53,6 +57,7 @@ test("says running, with an expected end, from start through the quiet soak", ()
     kind: "running",
     startedAt: START + 30_000,
     expectedEndAt: START + 30_000 + CYCLE_LENGTH_MS,
+    longEndAt: START + 30_000 + LONG_CYCLE_MS,
     runningLong: false,
   });
 });
@@ -71,12 +76,14 @@ test("marks a cycle that runs past its usual length as running long", () => {
     kind: "running",
     startedAt,
     expectedEndAt: usualEnd,
+    longEndAt: startedAt + LONG_CYCLE_MS,
     runningLong: false,
   });
   assert.deepEqual(describeRun(usualEnd + 10 * MINUTE_MS), {
     kind: "running",
     startedAt,
     expectedEndAt: usualEnd,
+    longEndAt: startedAt + LONG_CYCLE_MS,
     runningLong: true,
   });
 });

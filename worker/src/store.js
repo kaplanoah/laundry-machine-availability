@@ -15,7 +15,7 @@ import {
   recordOptOut,
 } from "./consents.js";
 import { DETECTION_SETTINGS } from "./detection-settings.js";
-import { createReadingsTables, recordReading } from "./readings.js";
+import { createReadingsTables, readMachineStatus, recordReading } from "./readings.js";
 
 /**
  * The Worker's one store, a SQLite Durable Object. It keeps recent wrong access codes, SMS consents and
@@ -90,5 +90,13 @@ export class LaundryStore extends DurableObject {
    */
   recordReading(reading, now) {
     recordReading(this.ctx.storage.sql, reading, now, DETECTION_SETTINGS);
+  }
+
+  /**
+   * @param {string} sensor
+   * @param {number} now
+   */
+  readMachineStatus(sensor, now) {
+    return readMachineStatus(this.ctx.storage.sql, sensor, now, DETECTION_SETTINGS);
   }
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findKeyword, writeKeywordReplies, writeStatusReply } from "../worker/src/texting.js";
+import { findKeyword, writeKeywordReplies } from "../worker/src/texting.js";
 
 test("finds a keyword only when it is the whole text, in any case", () => {
   assert.equal(findKeyword("STOP", null), "stop");
@@ -20,7 +20,7 @@ test("trusts Twilio's OptOutType over the text", () => {
 test("opens every message with the brand name and carries no link", () => {
   const site = { brandName: "Alex Sample", contactEmail: "help@example.com" };
   const replies = writeKeywordReplies(site);
-  for (const reply of [writeStatusReply(site.brandName), ...Object.values(replies)]) {
+  for (const reply of Object.values(replies)) {
     assert.match(reply, /^Alex Sample Laundry: /);
     assert.doesNotMatch(reply, /https?:|www\./, "messages never carry links");
   }

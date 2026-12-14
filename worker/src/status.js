@@ -1,10 +1,10 @@
 import { readAccessCode } from "./access.js";
-import { openStore } from "./env.js";
+import { openStore, readTimeZone } from "./env.js";
 import { checkCode } from "./gate.js";
+import { WASHER_SENSOR_ID } from "./machines.js";
 import { readClientAddress } from "./request.js";
 import { answerCodeRefusal, answerText } from "./responses.js";
-
-const STATUS_TEXT = "Washer: unknown. The sensor isn't reporting yet.";
+import { writeStatusSentence } from "./status-text.js";
 
 /** @type {import("./responses.js").CodeKind} */
 const ACCESS_CODE_KIND = {
@@ -20,13 +20,15 @@ const ACCESS_CODE_KIND = {
  * @param {number} now
  */
 export async function answerStatus(request, env, now) {
+  const store = openStore(env);
   const access = await checkCode({
     code: readAccessCode(request.headers.get("Authorization")),
     expectedCode: env.ACCESS_CODE,
     address: readClientAddress(request),
-    store: openStore(env),
+    store,
     now,
   });
   if (access !== "allowed") return answerCodeRefusal(access, ACCESS_CODE_KIND);
-  return answerText(STATUS_TEXT);
+  const status = await store.readMachineStatus(WASHER_SENSOR_ID, now);
+  return answerText(writeStatusSentence(status, now, readTimeZone(env)));
 }

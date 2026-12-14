@@ -3,7 +3,7 @@ import { settleDetection } from "./detection.js";
 /**
  * What the service can say about the washer right now.
  * @typedef {{ kind: "unknown", lastReadingAt: number | null }
- *   | { kind: "running", startedAt: number, expectedEndAt: number, runningLong: boolean }
+ *   | { kind: "running", startedAt: number, expectedEndAt: number, longEndAt: number, runningLong: boolean }
  *   | { kind: "finished", endedAt: number }
  *   | { kind: "free" }} MachineStatus
  */
@@ -16,20 +16,21 @@ import { settleDetection } from "./detection.js";
  * @param {import("./detection.js").DetectionState} state
  * @param {number} now
  * @param {import("./detection-settings.js").DetectionSettings} settings
- * @param {number} cycleLengthMs The usual cycle length, from estimateCycleLength.
+ * @param {import("./cycle-length.js").CycleLengths} cycleLengths From estimateCycleLengths.
  * @returns {MachineStatus}
  */
-export function describeMachine(state, now, settings, cycleLengthMs) {
+export function describeMachine(state, now, settings, cycleLengths) {
   if (state.lastReadingAt === null || now - state.lastReadingAt >= settings.offlineAfterMs) {
     return { kind: "unknown", lastReadingAt: state.lastReadingAt };
   }
   const settled = settleDetection(state, now, settings).state;
   if (settled.startedAt !== null) {
-    const expectedEndAt = settled.startedAt + cycleLengthMs;
+    const expectedEndAt = settled.startedAt + cycleLengths.usualMs;
     return {
       kind: "running",
       startedAt: settled.startedAt,
       expectedEndAt,
+      longEndAt: settled.startedAt + cycleLengths.longMs,
       runningLong: now >= expectedEndAt,
     };
   }

@@ -25,11 +25,12 @@ A small battery sensor sits on the back of the machine, held on by magnets. It f
 
 ### Detection
 
-The Worker turns readings into one of four answers: running (with its start time and an expected end, or a note that it is running longer than usual), finished (stopped in the last half hour, so someone's laundry may still be inside), free, or unknown (no reading or heartbeat for an hour).
+The Worker turns readings into one of four answers: running (with its start time, when a normal cycle ends, and how late a long one can run, or that it is running longer than usual once those pass), finished (stopped in the last half hour, so someone's laundry may still be inside), free, or unknown (no reading or heartbeat for an hour).
 
 - A cycle starts once the drum has turned for 2 minutes straight. Only movement starts one, since people and other machines make noise too.
 - While a cycle runs, movement or sound keeps it going, so a front-loader's soak and drains, when the drum is still, don't end it. It ends after 10 minutes of stillness and quiet.
-- The expected end is the start plus the median of the last 10 real cycles, or an hour until 3 are logged.
+- A normal cycle's end is the start plus the median of the last 10 real cycles; a long one's is the start plus the longest of them. Until 3 are logged, they're an hour and an hour and a half.
+- Siri and texts word each answer like the texting campaign's sample messages (`worker/src/status-text.js`), such as "The washer is busy. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM."
 
 Every number is in `worker/src/detection-settings.js`, a first guess until real cycles are logged. `tests/detection.test.js` runs simulated cycles through the logic, so a change there shows what it breaks.
 
@@ -86,9 +87,10 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a Git
    npx wrangler secret put ACCESS_CODE --config worker/wrangler.toml
    npx wrangler secret put BRAND_NAME --config worker/wrangler.toml
    npx wrangler secret put CONTACT_EMAIL --config worker/wrangler.toml
+   npx wrangler secret put TIME_ZONE --config worker/wrangler.toml
    ```
 
-   `BRAND_NAME` is the name you text as; for a US texting number, use the brand name exactly as registered with your carrier (see [Texting](#texting)). `CONTACT_EMAIL` is where people write for help.
+   `BRAND_NAME` is the name you text as; for a US texting number, use the brand name exactly as registered with your carrier (see [Texting](#texting)). `CONTACT_EMAIL` is where people write for help. `TIME_ZONE` is your [IANA time zone](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), like `America/Chicago`; without a valid one, answers give times in UTC and say so.
 
 6. **Optional: use your own domain.** Register one in the Cloudflare dashboard (Domain Registration), then add it to the Worker under Workers & Pages > laundry-machine-availability > Settings > Domains & Routes > Add > Custom domain. With Email Routing on that domain, an address like `help@` can forward to your own inbox, for `CONTACT_EMAIL`.
 
@@ -98,7 +100,7 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a Git
    curl -H "Authorization: Bearer <your code>" https://<your Worker address>/status
    ```
 
-   You should see `Washer: unknown. The sensor isn't reporting yet.` Without the code, you get a 401.
+   Until the sensor reports, you should see `The sensor hasn't reported yet, so the washer's status is unknown.` Without the code, you get a 401.
 
 ### Ask Siri
 

@@ -6,17 +6,28 @@ function findMedian(values) {
 }
 
 /**
- * How long a cycle usually takes: the median of recent real cycles, so one long or cut-short
- * cycle doesn't swing it, or the default until enough are logged.
+ * How long a cycle takes: usually, and at most.
+ * @typedef {object} CycleLengths
+ * @property {number} usualMs
+ * @property {number} longMs
+ */
+
+/**
+ * How long cycles take, from recent real ones: the median for a usual cycle, so one long or
+ * cut-short cycle doesn't swing it, and the longest for a long one. Until enough are logged, the
+ * defaults.
  * @param {import("./detection.js").Cycle[]} cycles Oldest first.
  * @param {import("./detection-settings.js").DetectionSettings} settings
+ * @returns {CycleLengths}
  */
-export function estimateCycleLength(cycles, settings) {
+export function estimateCycleLengths(cycles, settings) {
   const lengths = cycles
     .map((cycle) => cycle.endedAt - cycle.startedAt)
     .filter((length) => length >= settings.minCycleMs)
     .slice(-settings.cyclesToEstimateFrom)
     .sort((first, second) => first - second);
-  if (lengths.length < settings.minCyclesToEstimate) return settings.defaultCycleMs;
-  return findMedian(lengths);
+  if (lengths.length < settings.minCyclesToEstimate) {
+    return { usualMs: settings.defaultCycleMs, longMs: settings.defaultLongCycleMs };
+  }
+  return { usualMs: findMedian(lengths), longMs: lengths[lengths.length - 1] };
 }
