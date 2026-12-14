@@ -11,7 +11,7 @@ const WEBHOOK_URL = "https://example.com/twilio";
 const SIGNED_UP = "+12125550123";
 const STRANGER = "+12125550188";
 const NOW = 1_000_000;
-const VOICE = { brandName: "Alex Sample", timeZone: "UTC" };
+const VOICE = { brandName: "Alex Sample", timeZone: "UTC", canSendTexts: true };
 const NO_REPLY = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>';
 const STATUS_REPLY =
   "<Message>Alex Sample&#39;s Washing Machine Availability: The sensor hasn&#39;t reported yet, so the washer&#39;s status is unknown. Check the machine directly or try again later.</Message>";
@@ -150,17 +150,32 @@ test("says how to set up a Worker without a Twilio auth token", async () => {
 test("replyToText records STOP and START and replies only to signed-up numbers", async () => {
   const { store, sql } = createFakeStore();
   const phoneNumber = "+12125550123";
-  assert.equal(await replyToText({ phoneNumber, keyword: null }, store, VOICE, 1), null);
+  assert.equal(
+    await replyToText({ phoneNumber, body: "washer?", keyword: null }, store, VOICE, 1),
+    null,
+  );
   recordConsent(sql, { phoneNumber, consentedAt: 1, consentText: "I agree." });
   assert.match(
-    String(await replyToText({ phoneNumber, keyword: null }, store, VOICE, 2)),
+    String(await replyToText({ phoneNumber, body: "washer?", keyword: null }, store, VOICE, 2)),
     /^Alex Sample's Washing Machine Availability:/,
   );
-  assert.equal(await replyToText({ phoneNumber, keyword: "stop" }, store, VOICE, 3), null);
-  assert.equal(await replyToText({ phoneNumber, keyword: null }, store, VOICE, 4), null);
-  assert.equal(await replyToText({ phoneNumber, keyword: "start" }, store, VOICE, 5), null);
+  assert.equal(
+    await replyToText({ phoneNumber, body: "washer?", keyword: "stop" }, store, VOICE, 3),
+    null,
+  );
+  assert.equal(
+    await replyToText({ phoneNumber, body: "washer?", keyword: null }, store, VOICE, 4),
+    null,
+  );
+  assert.equal(
+    await replyToText({ phoneNumber, body: "washer?", keyword: "start" }, store, VOICE, 5),
+    null,
+  );
   assert.equal(store.readTextingStatus(phoneNumber), "signed-up");
-  assert.equal(await replyToText({ phoneNumber, keyword: "help" }, store, VOICE, 6), null);
+  assert.equal(
+    await replyToText({ phoneNumber, body: "washer?", keyword: "help" }, store, VOICE, 6),
+    null,
+  );
 });
 
 test("only the first reply after each opt-in opens with the brand name", async () => {
@@ -168,14 +183,14 @@ test("only the first reply after each opt-in opens with the brand name", async (
   const phoneNumber = "+12125550123";
   /** @param {number} at */
   const ask = async (at) =>
-    String(await replyToText({ phoneNumber, keyword: null }, store, VOICE, at));
+    String(await replyToText({ phoneNumber, body: "washer?", keyword: null }, store, VOICE, at));
   recordConsent(sql, { phoneNumber, consentedAt: 1, consentText: "I agree." });
   assert.match(await ask(2), /^Alex Sample's Washing Machine Availability: The sensor/);
   assert.match(await ask(3), /^The sensor hasn't reported yet/);
   assert.match(await ask(4), /^The sensor/);
   // STOP then START is a new opt-in, so the next reply names the brand again.
-  await replyToText({ phoneNumber, keyword: "stop" }, store, VOICE, 5);
-  await replyToText({ phoneNumber, keyword: "start" }, store, VOICE, 6);
+  await replyToText({ phoneNumber, body: "washer?", keyword: "stop" }, store, VOICE, 5);
+  await replyToText({ phoneNumber, body: "washer?", keyword: "start" }, store, VOICE, 6);
   assert.match(await ask(7), /^Alex Sample's Washing Machine Availability:/);
   assert.match(await ask(8), /^The sensor/);
   // So is signing up again on the web.

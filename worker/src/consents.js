@@ -1,3 +1,5 @@
+import { forgetWatch } from "./watches.js";
+
 /**
  * One person's agreement to get texts, kept as proof of opt-in.
  * @typedef {object} Consent
@@ -109,6 +111,7 @@ export function recordOptOut(sql, phoneNumber, now) {
     phoneNumber,
   );
   forgetIntroduction(sql, phoneNumber);
+  forgetWatch(sql, phoneNumber);
 }
 
 /**
@@ -139,7 +142,7 @@ export function readTextingStatus(sql, phoneNumber) {
 }
 
 /**
- * Deletes everything kept about a number: its consents, any opt-out, and whether it was greeted or sent a confirmation. With no consent left, the
+ * Deletes everything kept about a number: its consents, any opt-out, and whether it was greeted or sent a confirmation, and any open watch. With no consent left, the
  * number gets no replies. Returns how many records were deleted.
  * @param {import("./attempts.js").SqlStorage} sql
  * @param {string} phoneNumber
@@ -157,5 +160,6 @@ export function forgetPhoneNumber(sql, phoneNumber) {
   const confirmations = sql
     .exec("DELETE FROM sms_confirmations WHERE phone_number = ? RETURNING 1", phoneNumber)
     .toArray();
-  return consents.length + optOuts.length + introductions.length + confirmations.length;
+  const watches = forgetWatch(sql, phoneNumber);
+  return consents.length + optOuts.length + introductions.length + confirmations.length + watches;
 }
