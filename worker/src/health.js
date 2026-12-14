@@ -1,4 +1,5 @@
 import { readTextingStatus } from "./consents.js";
+import { nameMachine } from "./machines.js";
 import { formatPastTime } from "./status-text.js";
 
 /**
@@ -79,7 +80,7 @@ export function decideHealthChange(health, openAlerts, now, settings) {
  * @param {string} timeZone
  */
 export function writeHealthText(event, health, now, timeZone) {
-  const name = `The ${health.sensor} sensor`;
+  const name = `The ${nameMachine(health.sensor)} sensor`;
   if (event === "offline") {
     const since = formatPastTime(health.lastReadingAt, now, timeZone);
     return `Sensor alert: ${name} hasn't reported since ${since}. Check that the bridge upstairs has power and Wi-Fi, then the sensor's battery.`;

@@ -45,7 +45,7 @@ test("a changed or made-up session isn't accepted", async () => {
 test("the cookie is for this site only, over HTTPS, and out of scripts' reach", () => {
   assert.equal(
     writeSessionCookie("1.abc"),
-    "__Host-washer=1.abc; Max-Age=15552000; Path=/; Secure; HttpOnly; SameSite=Lax",
+    "__Host-session=1.abc; Max-Age=15552000; Path=/; Secure; HttpOnly; SameSite=Lax",
   );
 });
 

@@ -14,7 +14,7 @@ const NOW = 1_000_000;
 const VOICE = { brandName: "Alex Sample", timeZone: "UTC", canSendTexts: true };
 const NO_REPLY = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>';
 const STATUS_REPLY =
-  "<Message>Alex Sample&#39;s Washing Machine Availability: The sensor hasn&#39;t reported yet, so the washer&#39;s status is unknown. Check the machine directly or try again later.</Message>";
+  "<Message>Alex Sample&#39;s Washing Machine Availability: The sensor hasn&#39;t reported yet, so the washing machine&#39;s status is unknown. Check the machine directly or try again later.</Message>";
 
 function createSetup() {
   const store = createFakeStore();
@@ -204,7 +204,7 @@ test("a second text through the webhook gets the reply without the brand name", 
   const reply = await readReply(createIncomingText(SIGNED_UP, "washer?"), env);
   assert.ok(
     reply.includes(
-      "<Message>The sensor hasn&#39;t reported yet, so the washer&#39;s status is unknown. Check the machine directly or try again later.</Message>",
+      "<Message>The sensor hasn&#39;t reported yet, so the washing machine&#39;s status is unknown. Check the machine directly or try again later.</Message>",
     ),
     reply,
   );

@@ -14,11 +14,11 @@ import {
 import { formatClockTime, writeStatusSentence } from "./status-text.js";
 import { HOME_SCREEN_HEAD, writeWasherPage, writeWasherSignInPage } from "./washer-pages.js";
 
-const TITLE = "Washer";
+const TITLE = "Washing machine";
 
 /** The sign-up form's message for a Worker with no code talks about signing up, so this page has its own. */
 const NOT_SET_UP =
-  "The washer page isn't open yet: this service has no access code. Please try again later.";
+  "The washing machine page isn't open yet: this service has no access code. Please try again later.";
 
 /**
  * @param {string | null} error
@@ -58,7 +58,7 @@ export async function answerWasherPage(request, env, now) {
     return new Response(null, {
       status: 303,
       headers: {
-        Location: "/washer",
+        Location: "/washing-machine",
         "Set-Cookie": writeSessionCookie(session),
         "Cache-Control": "no-store",
       },

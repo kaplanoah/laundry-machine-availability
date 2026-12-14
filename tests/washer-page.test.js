@@ -20,12 +20,12 @@ function createVisit(cookie) {
   /** @type {Record<string, string>} */
   const headers = { "CF-Connecting-IP": "203.0.113.7" };
   if (cookie !== undefined) headers.Cookie = cookie;
-  return new Request("https://example.com/washer", { headers });
+  return new Request("https://example.com/washing-machine", { headers });
 }
 
 /** @param {string} code */
 function createSignIn(code) {
-  return new Request("https://example.com/washer", {
+  return new Request("https://example.com/washing-machine", {
     method: "POST",
     headers: { "CF-Connecting-IP": "203.0.113.7" },
     body: new URLSearchParams({ code }),
@@ -60,10 +60,10 @@ test("a wrong code gets a plain error and no cookie", async () => {
 test("the right code signs the phone in and sends it back to the page", async () => {
   const response = await answerRequest(createSignIn(ACCESS_CODE), createEnv(), NOW);
   assert.equal(response.status, 303);
-  assert.equal(response.headers.get("Location"), "/washer");
+  assert.equal(response.headers.get("Location"), "/washing-machine");
   assert.match(
     String(response.headers.get("Set-Cookie")),
-    /^__Host-washer=\d+\.[\w-]{43}; Max-Age=\d+; Path=\/; Secure; HttpOnly; SameSite=Lax$/,
+    /^__Host-session=\d+\.[\w-]{43}; Max-Age=\d+; Path=\/; Secure; HttpOnly; SameSite=Lax$/,
   );
 });
 
@@ -95,7 +95,7 @@ test("serves the home-screen manifest and icon", async () => {
   );
   assert.equal(manifest.headers.get("Content-Type"), "application/manifest+json");
   const parsed = await manifest.json();
-  assert.equal(parsed.start_url, "/washer");
+  assert.equal(parsed.start_url, "/washing-machine");
   assert.equal(parsed.display, "standalone");
   const icon = await answerRequest(new Request("https://example.com/icon.png"), createEnv(), NOW);
   const bytes = new Uint8Array(await icon.arrayBuffer());
@@ -107,6 +107,13 @@ test("a Worker with no access code says the washer page isn't open yet", async (
   const response = await answerRequest(createSignIn("anything"), env, NOW);
   assert.equal(response.status, 503);
   const page = await response.text();
-  assert.match(page, /The washer page isn&#39;t open yet/);
+  assert.match(page, /The washing machine page isn&#39;t open yet/);
   assert.doesNotMatch(page, /Sign-up/);
+});
+
+test("the old /washer address sends home-screen icons and bookmarks to the new page", async () => {
+  const response = await answerRequest(new Request("https://example.com/washer"), createEnv(), NOW);
+  assert.equal(response.status, 301);
+  assert.equal(response.headers.get("Location"), "/washing-machine");
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
 });

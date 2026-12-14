@@ -33,7 +33,8 @@ const ALLOWED_METHODS = {
   "/privacy": ["GET"],
   "/terms": ["GET"],
   "/sms": ["GET", "POST"],
-  "/washer": ["GET", "POST"],
+  "/washing-machine": ["GET", "POST"],
+  "/washer": ["GET"],
   "/manifest.webmanifest": ["GET"],
   "/icon.png": ["GET"],
   "/twilio": ["POST"],
@@ -59,7 +60,14 @@ export async function answerRequest(request, env, now, fetcher = fetch) {
   if (pathname === "/status") return answerStatus(request, env, now);
   if (pathname === "/admin/forget") return answerForget(request, env, now);
   if (pathname === "/readings") return answerReading(request, env, now);
-  if (pathname === "/washer") return answerWasherPage(request, env, now);
+  if (pathname === "/washing-machine") return answerWasherPage(request, env, now);
+  // The page's old address, still saved in home-screen icons and bookmarks.
+  if (pathname === "/washer") {
+    return new Response(null, {
+      status: 301,
+      headers: { Location: "/washing-machine", "Cache-Control": "no-store" },
+    });
+  }
   if (pathname === "/manifest.webmanifest") {
     return new Response(writeManifest(), {
       headers: {
