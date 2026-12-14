@@ -25,8 +25,14 @@ const YES_WORDS = /\b(yes|yeah|yea|yep|yup|ya|sure|please|pls)\b/i;
  * A text that is only a yes or an acknowledgement, like "Yes please", "Yeah" or "Ok thanks", with
  * nothing else in it. A text that goes on to ask something, like "ok, is it done?", isn't a yes.
  */
-const ONLY_AGREEMENT =
-  /^\s*(?:(?:yes|yeah|yea|yep|yup|ya|sure|please|pls|ok|okay|k|kk|sounds good|cool|great|perfect|thanks|thank you|thx|ty)[\s,.!]*)+$/i;
+const AGREEMENT_WORD =
+  "(?:yes|yeah|yea|yep|yup|ya|sure|please|pls|ok|okay|k|kk|sounds good|cool|great|perfect|thanks|thank you|thx|ty)";
+// Words must be split by spaces or punctuation, so each text can be read only one way and the
+// match stays fast however long the text.
+const ONLY_AGREEMENT = new RegExp(
+  `^\\s*${AGREEMENT_WORD}(?:[\\s,.!]+${AGREEMENT_WORD})*[\\s,.!]*$`,
+  "i",
+);
 
 /** Words that turn a reply down, like "no thanks" or "ok, not now", even when it starts with ok. */
 const DECLINE = /\b(no|nah|nope|not|don't|dont|never mind|nevermind)\b/i;

@@ -91,6 +91,7 @@ test("knows a request to be texted when the washer is done", () => {
     "ok?",
     "yes is it running",
     "Thanks for the info, what about tomorrow",
+    "k" + "kk".repeat(5000) + "?",
   ]) {
     assert.equal(readWatchAnswer(body), null, body);
   }
