@@ -9,6 +9,7 @@
 #include <RadioLib.h>
 #include <SPI.h>
 #include <WiFi.h>
+#include <time.h>
 #include <counter_key.h>
 #include <radio_settings.h>
 #include <reading_json.h>
@@ -33,12 +34,15 @@ constexpr int GREEN_LED_PIN = 46;
 
 constexpr uint32_t HTTP_TIMEOUT_MS = 10000;
 constexpr uint32_t WIFI_RETRY_MS = 30000;
+// Any time after late 2023 means the clock has been set; the board starts at 1970.
+constexpr time_t CLOCK_SET_AFTER = 1700000000;
 
 SPIClass loraSpi(HSPI);
 SX1262 radio = new Module(LORA_CS_PIN, LORA_DIO1_PIN, LORA_RESET_PIN, LORA_BUSY_PIN, loraSpi);
 Preferences counters;
 volatile bool packetArrived = false;
 uint32_t lastWifiAttemptAt = 0;
+bool isClockRequested = false;
 
 void stopWithError(const char *what) {
   Serial.print("Stopped: ");
@@ -63,8 +67,15 @@ void startRadio() {
   if (radio.startReceive() != RADIOLIB_ERR_NONE) stopWithError("the LoRa radio can't listen");
 }
 
+// Sets the clock from the network once Wi-Fi is up, so certificate dates can be checked.
 void connectWifi(uint32_t now) {
-  if (WiFi.status() == WL_CONNECTED) return;
+  if (WiFi.status() == WL_CONNECTED) {
+    if (!isClockRequested) {
+      configTime(0, 0, "pool.ntp.org", "time.google.com");
+      isClockRequested = true;
+    }
+    return;
+  }
   if (lastWifiAttemptAt != 0 && now - lastWifiAttemptAt < WIFI_RETRY_MS) return;
   lastWifiAttemptAt = now;
   Serial.println("Connecting to Wi-Fi");
@@ -92,6 +103,10 @@ void postReading(const ReadingMessage &message) {
   size_t length = writeReadingJson(message, json, sizeof(json));
   if (length == 0 || WiFi.status() != WL_CONNECTED) {
     Serial.println("Not posted: no Wi-Fi");
+    return;
+  }
+  if (time(nullptr) < CLOCK_SET_AFTER) {
+    Serial.println("Not posted: waiting for the clock to be set from the network");
     return;
   }
   NetworkClientSecure client;
