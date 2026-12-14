@@ -11,6 +11,9 @@ const CLOCK_TIME = /\b\d{1,2}:\d{2} [AP]M\b/g;
 const NUMBER_WORDS =
   /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|forty-five|fifty|sixty|half|quarter|hour|hours|noon|midnight)\b/i;
 
+/** Cheerful openers and exclamations; answers stay plain and direct, as the owner asked. */
+const CHEERY = /!|^\s*(good|great|nice|lucky|perfect|awesome|heads up|hooray|yay)\b/i;
+
 /** Links, addresses and markup a text never carries. */
 const LINK_OR_MARKUP = /https?:|www\.|[<>@*#_`[\]{}]/i;
 
@@ -45,6 +48,7 @@ function listNumbers(text) {
 export function isPhrasingSafe(phrased, statusSentence, kind) {
   if (phrased.length === 0 || phrased.length > MAX_PHRASED_LENGTH) return false;
   if (!PLAIN_ASCII_LINE.test(phrased) || LINK_OR_MARKUP.test(phrased)) return false;
+  if (CHEERY.test(phrased)) return false;
   if (PRONOUNS.test(phrased) || BANNED_WORDS.test(phrased) || NUMBER_WORDS.test(phrased)) {
     return false;
   }

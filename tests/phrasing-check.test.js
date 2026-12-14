@@ -14,7 +14,7 @@ test("accepts a rewording that keeps every fact and the status's meaning", () =>
   assert.ok(isPhrasingSafe(GOOD_RUNNING, RUNNING, "running"));
   assert.ok(
     isPhrasingSafe(
-      "Good news: the washing machine is available right now.",
+      "Right now the washing machine is available.",
       "The washing machine is available right now.",
       "available",
     ),
@@ -82,6 +82,9 @@ test("refuses a rewording that breaks the wording rules", () => {
     "The washing machine is free and available right now.",
     "The washing machine is available right now. See https://example.com",
     "The washing machine is **available** right now.",
+    "Good timing: the washing machine is available right now.",
+    "Great news, the washing machine is available right now.",
+    "The washing machine is available right now!",
     "The washing machine is available right now.\nGo ahead.",
     "The washing machine is available right now — go ahead.",
     "The washing machine is available right now." + " Go ahead.".repeat(MAX_PHRASED_LENGTH / 10),

@@ -4,7 +4,7 @@ import { phraseStatus } from "../worker/src/phrase-status.js";
 
 const AVAILABLE = /** @type {const} */ ({ kind: "available" });
 const FIXED = "The washing machine is available right now.";
-const PHRASED = "Good news: the washing machine is available right now.";
+const PHRASED = "Right now the washing machine is available.";
 const VOICE = { now: 1_000_000, timeZone: "UTC" };
 
 test("keeps the fixed wording when no phraser is set up", async () => {
