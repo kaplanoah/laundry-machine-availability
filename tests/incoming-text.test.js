@@ -107,12 +107,16 @@ test("leaves HELP to Twilio's own reply", async () => {
   assert.equal(await readReply(createIncomingText(SIGNED_UP, "HELP"), env), NO_REPLY);
 });
 
-test("refuses a text without Twilio's signature, and records nothing", async () => {
+test("refuses a forged or unsigned text, and records nothing", async () => {
   const { env, store } = createSetup();
   const forged = createIncomingText(SIGNED_UP, "STOP", { signature: "forged" });
-  const response = await answerRequest(forged, env, NOW);
-  assert.equal(response.status, 403);
-  assert.doesNotMatch(await response.text(), /Washer|washer/);
+  const unsigned = createIncomingText(SIGNED_UP, "STOP");
+  unsigned.headers.delete("X-Twilio-Signature");
+  for (const request of [forged, unsigned]) {
+    const response = await answerRequest(request, env, NOW);
+    assert.equal(response.status, 403);
+    assert.doesNotMatch(await response.text(), /Washer|washer/);
+  }
   assert.deepEqual(store.sql.exec("SELECT * FROM sms_opt_outs").toArray(), []);
 });
 
