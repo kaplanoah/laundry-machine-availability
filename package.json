@@ -19,6 +19,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -p .",
     "deadcode": "knip",
+    "twilio-replies": "node scripts/print-twilio-replies.js",
     "build": "wrangler deploy --config worker/wrangler.toml --dry-run --outdir ../dist",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run deadcode && npm test && npm run build",
     "test:mutation": "stryker run"

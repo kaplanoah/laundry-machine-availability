@@ -4,6 +4,7 @@ import { escapeHtml } from "../worker/src/html.js";
 import {
   writePrivacyPage,
   writeSignUpPage,
+  writeSignedUpPage,
   writeSmsConsentText,
   writeTermsPage,
 } from "../worker/src/pages.js";
@@ -72,4 +73,8 @@ test("pages escape what the owner and the visitor typed", () => {
     escapeHtml(`<a href="x">'&'</a>`),
     "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;",
   );
+});
+
+test("the signed-up page tells someone who texted STOP to text START first", () => {
+  assert.match(writeSignedUpPage(SITE), /texted STOP[^<]*text START/);
 });
