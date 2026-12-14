@@ -39,7 +39,7 @@ Every number is in `worker/src/detection-settings.js`, a first guess until real 
 
 The sensor lives in a shared room, so it is built to be boring:
 
-- **No audio leaves the chip.** The microphone is only used to measure how loud the room is in 8 broad frequency bands, so detection can tell a motor's hum from running water. The firmware turns each 64 ms of sound into band levels, adds them to 30-second averages, and discards the samples. Nothing that could hold a conversation is stored or sent.
+- **No audio leaves the chip.** The microphone is only used to measure how loud the room is in 8 broad frequency bands, so detection can tell a motor's hum from running water. The firmware turns each 64 ms of sound into band levels, sums them into each band's average, loudest moment and variation over 30 seconds, plus the strongest tone's frequency, and discards the samples. Nothing that could hold a conversation is stored or sent.
 - **Answers need an access code**, and wrong guesses are rate-limited.
 - Ask your landlord before installing, and consider labeling the box, for example: "Laundry availability sensor. Measures vibration, light and loudness only. No audio is recorded." with a link to this repository.
 
