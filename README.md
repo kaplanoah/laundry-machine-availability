@@ -35,21 +35,23 @@ See [SECURITY.md](SECURITY.md) for details.
 
 ## Hardware
 
-About $130 for one machine. US parts use the 915 MHz band; elsewhere, buy your region's version.
+About $130 for one machine. These are the parts this project's own sensor uses. US parts use the 915 MHz band; elsewhere, buy your region's version. Rokland sells most of them in the US; the RAK18000 microphone is sold only by [RAKwireless](https://store.rakwireless.com), which also sells the rest.
 
 | Part | Qty | For | Approx. cost |
 | --- | --- | --- | --- |
-| RAK WisBlock Meshtastic Starter Kit (RAK19007 base + RAK4631 core) | 1 | Sensor board | $35 |
-| RAK1904 accelerometer (LIS3DH) | 1 | Vibration | $7 |
-| RAK12010 light sensor (VEML7700) | 1 | Room light | $7 |
-| RAK18000 PDM microphone | 1 | Loudness | $3 |
-| 3.7 V LiPo, 2000 to 3000 mAh, JST PH 2.0 plug | 1 | Sensor battery | $10 to $15 |
+| RAK WisBlock Meshtastic Starter Kit, US915 (RAK19007 base, RAK4631 core, LoRa and BLE antennas, USB-C cable, screws) | 1 | Sensor board | $35 |
+| RAK1904 accelerometer (LIS3DH), in sensor slot A or B | 1 | Vibration | $3 to $7 |
+| RAK12010 light sensor (VEML7700), in sensor slot A or B | 1 | Room light | $7 |
+| RAK18000 PDM microphone, in the IO slot | 1 | Loudness | $3 |
+| PKCELL 3.7 V 2000 mAh LiPo with JST PH 2.0 plug | 1 | Sensor battery | $13 |
 | Rubber-coated magnet pads | 2 | Mounting | $10 to $20 |
-| RAK19007 base board | 1 | Bridge | $15 |
-| RAK3312 core (ESP32-S3 + LoRa) | 1 | Bridge | $20 |
-| USB-C wall adapter | 1 | Bridge power |  |
+| RAK19007 base board (ver B or C) | 1 | Bridge | $10 to $15 |
+| RAK3312 core (ESP32-S3 + SX1262), 900 MHz version, with antennas | 1 | Bridge | $15 to $20 |
+| USB-C cable and USB wall adapter | 1 | Bridge power |  |
 
-Check the battery's polarity against the board before plugging it in; JST PH plugs are not wired the same by every seller. Before buying magnets, check that a magnet sticks to the back of your machine; some have plastic panels.
+WisBlock modules snap onto the base boards and screw down, so there is no soldering, breadboard or wiring. The bridge stays plugged in; the sensor's battery recharges from a USB-C power bank.
+
+Check the battery's polarity against the + and - marks on the base board before plugging it in; JST PH plugs are not wired the same by every seller. Before buying magnets, check that a magnet sticks to the back of your machine; some have plastic panels. An enclosure comes later (see the [Roadmap](#roadmap)): choose one that fits the board and the battery side by side, with a small hole over the microphone.
 
 ## Setup
 
@@ -105,7 +107,27 @@ The Worker serves the public pages a US texting campaign (A2P 10DLC) needs:
 - `/terms`: Terms & Conditions, with SMS terms
 - `/sms`: the sign-up form. It asks for a phone number, the household access code, and two separate, unchecked agreements: one to receive texts and one to the Privacy Policy and Terms. Each sign-up is stored with its time and the exact words agreed to.
 
-The service only replies to texts from people who signed up; it never starts a conversation. Replies to texts through Twilio are next on the [Roadmap](#roadmap).
+The service only replies to texts from people who signed up, and hasn't texted STOP since; it never starts a conversation.
+
+To connect a Twilio number:
+
+1. **Register the campaign.** US numbers need an A2P 10DLC brand and campaign in Twilio. Point the campaign at the pages above, and use the replies below and the status reply in `worker/src/texting.js` as its sample messages.
+2. **Give the Worker your auth token**, from the Twilio Console's Account Info, so it can check that each webhook request really comes from Twilio:
+
+   ```sh
+   npx wrangler secret put TWILIO_AUTH_TOKEN --config worker/wrangler.toml
+   ```
+
+   Twilio signs webhooks with the account's auth token, so an API key can't stand in for it; the Worker only checks signatures and replies in the webhook's answer, so it needs no other Twilio credential. When you rotate the auth token in Twilio, put the new one in this secret right away: Twilio signs with the new token at once, and the Worker refuses every text until the secret matches.
+
+3. **Send incoming texts to the Worker.** In the Messaging Service that holds your number, under Integration, choose "Send a webhook" and set the request URL to `https://<your domain>/twilio` with method POST. Use the exact address Twilio will call: the signature covers it.
+4. **Set Twilio's keyword replies.** Twilio itself answers STOP, START and HELP and blocks texts to anyone who sent STOP; the Worker records each STOP and START and adds no reply of its own. Print the replies, worded with your brand, and paste each into the Messaging Service's Opt-Out Management (Advanced Opt-Out):
+
+   ```sh
+   npm run twilio-replies -- "<brand name>" <contact email>
+   ```
+
+5. **Try it.** Sign up at `/sms`, then text the number anything. The reply opens with your brand name and, like every message, carries no link. Text STOP and the replies stop until you text START or sign up again.
 
 ### Optional: Claude review on pull requests
 
@@ -116,6 +138,7 @@ The service only replies to texts from people who signed up; it never starts a c
 ```sh
 npm run check   # format, lint, types, dead code, tests, and a dry-run build
 npm test        # tests only
+npm run test:mutation  # Stryker mutation testing, also run weekly in CI
 npm run dev     # run the Worker locally
 ```
 

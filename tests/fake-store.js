@@ -1,6 +1,12 @@
 import { DatabaseSync } from "node:sqlite";
 import { countRecentFailures, createAttemptsTable, recordFailure } from "../worker/src/attempts.js";
-import { createConsentsTable, recordConsent } from "../worker/src/consents.js";
+import {
+  createConsentsTable,
+  readTextingStatus,
+  recordConsent,
+  recordOptIn,
+  recordOptOut,
+} from "../worker/src/consents.js";
 
 /**
  * The store's SQLite storage, played by an in-memory node:sqlite database.
@@ -34,6 +40,9 @@ export function createFakeStore() {
     countRecentFailures: (client, now) => countRecentFailures(sql, client, now),
     recordFailure: (client, now) => recordFailure(sql, client, now),
     recordConsent: (consent) => recordConsent(sql, consent),
+    recordOptOut: (phoneNumber, now) => recordOptOut(sql, phoneNumber, now),
+    recordOptIn: (phoneNumber) => recordOptIn(sql, phoneNumber),
+    readTextingStatus: (phoneNumber) => readTextingStatus(sql, phoneNumber),
   };
   return { binding: { getByName: () => store }, sql };
 }

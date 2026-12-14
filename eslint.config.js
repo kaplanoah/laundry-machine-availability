@@ -17,7 +17,7 @@ export default [
     languageOptions: { globals: { ...globals.serviceworker } },
   },
   {
-    files: ["tests/**/*.js", "*.js"],
+    files: ["tests/**/*.js", "scripts/**/*.js", "*.js"],
     languageOptions: { globals: { ...globals.node } },
   },
 ];
