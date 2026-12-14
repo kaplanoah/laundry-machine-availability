@@ -52,6 +52,8 @@ ${bodyHtml}
     status,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
+      // A sign-up page can show back the phone number someone typed, so nothing keeps a copy.
+      "Cache-Control": "no-store",
       "Content-Security-Policy": PAGE_POLICY,
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
