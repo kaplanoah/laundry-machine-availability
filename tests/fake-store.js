@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { beginAttempt, createAttemptsTable, forgetAttempt } from "../worker/src/attempts.js";
 import {
   createConsentsTable,
+  forgetPhoneNumber,
   readTextingStatus,
   recordConsent,
   recordOptIn,
@@ -43,6 +44,7 @@ export function createFakeStore() {
     recordOptOut: (phoneNumber, now) => recordOptOut(sql, phoneNumber, now),
     recordOptIn: (phoneNumber) => recordOptIn(sql, phoneNumber),
     readTextingStatus: (phoneNumber) => readTextingStatus(sql, phoneNumber),
+    forgetPhoneNumber: (phoneNumber) => forgetPhoneNumber(sql, phoneNumber),
   };
   return { binding: { getByName: () => store }, sql };
 }

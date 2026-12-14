@@ -129,6 +129,22 @@ To connect a Twilio number:
 
 5. **Try it.** Sign up at `/sms`, then text the number anything. The reply opens with your brand name and, like every message, carries no link. Text STOP and the replies stop until you text START or sign up again.
 
+### Deleting a number
+
+The Privacy Policy tells people to email you to have their number deleted. To do it, set an owner-only code once (at least 16 characters, different from `ACCESS_CODE`, and never shared with the household):
+
+```sh
+npx wrangler secret put ADMIN_CODE --config worker/wrangler.toml
+```
+
+Then delete everything kept about a number, its consents and any opt-out:
+
+```sh
+curl -X POST -H "Authorization: Bearer <your admin code>" --data-urlencode "phone=212-555-0123" https://<your domain>/admin/forget
+```
+
+The number gets no more replies until it signs up again. Wrong codes count against the same limit as the access code.
+
 ### Optional: Claude review on pull requests
 
 `.github/workflows/review.yml` has Claude review each pull request against [AGENTS.md](AGENTS.md). Add a `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` repository secret to turn it on; without one, the review is skipped.

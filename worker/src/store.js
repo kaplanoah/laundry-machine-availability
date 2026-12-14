@@ -8,6 +8,7 @@ import {
 } from "./attempts.js";
 import {
   createConsentsTable,
+  forgetPhoneNumber,
   readTextingStatus,
   recordConsent,
   recordOptIn,
@@ -73,5 +74,10 @@ export class LaundryStore extends DurableObject {
   /** @param {string} phoneNumber */
   readTextingStatus(phoneNumber) {
     return readTextingStatus(this.ctx.storage.sql, phoneNumber);
+  }
+
+  /** @param {string} phoneNumber */
+  forgetPhoneNumber(phoneNumber) {
+    return forgetPhoneNumber(this.ctx.storage.sql, phoneNumber);
   }
 }
