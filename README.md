@@ -1,0 +1,129 @@
+# Laundry machine availability
+
+Find out whether the shared washing machine is free without walking to the basement. Text a number or ask Siri, and get an answer like "Washer: busy since 7:42 PM, normal cycle ends around 8:35."
+
+A small battery sensor sits on the back of the machine, held on by magnets. It feels the machine vibrate, sees whether the room light is on, and measures how loud it is. It reports over LoRa, a long-range low-power radio, to a receiver in your apartment, which passes the readings to a Cloudflare Worker. The Worker decides whether the machine is running and answers your questions.
+
+> **Status:** early. The Worker answers `/status` behind an access code, with a placeholder answer. The sensor firmware, machine detection, texting, and Siri come next; see [Roadmap](#roadmap).
+
+## How it works
+
+```
+ basement                      your apartment                internet
++------------------+  LoRa   +------------------+  HTTPS   +---------------------+
+| sensor on washer | ------> | bridge, on Wi-Fi | -------> | Cloudflare Worker   |
+| vibration, light,|         | plugged into USB |          | decides busy / free |
+| loudness, battery|         +------------------+          | stores cycles       |
++------------------+                                       +---------------------+
+                                                              ^             ^
+                                                    text (Twilio)    Siri Shortcut
+```
+
+- **Sensor:** a battery-powered [RAK WisBlock](https://docs.rakwireless.com/product-categories/wisblock/) board with an accelerometer, a light sensor and a microphone. It sleeps until the machine starts shaking or the light changes, then sends a short summary every 30 seconds while something is happening, plus a daily heartbeat.
+- **Bridge:** a second WisBlock board with LoRa and Wi-Fi that forwards readings to the Worker. Most basements have no Wi-Fi; LoRa gets through several floors of concrete.
+- **Worker:** a [Cloudflare Worker](https://developers.cloudflare.com/workers/) with a SQLite [Durable Object](https://developers.cloudflare.com/durable-objects/) that keeps the machine's state and cycle history. All the "is it running?" logic lives here, so tuning it never means a trip to the basement. It fits Cloudflare's free plan.
+
+## Privacy
+
+The sensor lives in a shared room, so it is built to be boring:
+
+- **No audio leaves the chip.** The microphone is only used to measure loudness. The firmware turns sound into one number and discards the samples. Nothing that could hold a conversation is stored or sent.
+- **Answers need an access code**, and wrong guesses are rate-limited.
+- Ask your landlord before installing, and consider labeling the box, for example: "Laundry availability sensor. Measures vibration, light and loudness only. No audio is recorded." with a link to this repository.
+
+See [SECURITY.md](SECURITY.md) for details.
+
+## Hardware
+
+About $130 for one machine. US parts use the 915 MHz band; elsewhere, buy your region's version.
+
+| Part | Qty | For | Approx. cost |
+| --- | --- | --- | --- |
+| RAK WisBlock Meshtastic Starter Kit (RAK19007 base + RAK4631 core) | 1 | Sensor board | $35 |
+| RAK1904 accelerometer (LIS3DH) | 1 | Vibration | $7 |
+| RAK12010 light sensor (VEML7700) | 1 | Room light | $7 |
+| RAK18000 PDM microphone | 1 | Loudness | $3 |
+| 3.7 V LiPo, 2000 to 3000 mAh, JST PH 2.0 plug | 1 | Sensor battery | $10 to $15 |
+| Rubber-coated magnet pads | 2 | Mounting | $10 to $20 |
+| RAK19007 base board | 1 | Bridge | $15 |
+| RAK3312 core (ESP32-S3 + LoRa) | 1 | Bridge | $20 |
+| USB-C wall adapter | 1 | Bridge power |  |
+
+Check the battery's polarity against the board before plugging it in; JST PH plugs are not wired the same by every seller. Before buying magnets, check that a magnet sticks to the back of your machine; some have plastic panels.
+
+## Setup
+
+You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a GitHub account, and [Node.js](https://nodejs.org/) 22 or newer.
+
+1. **Fork this repository**, then clone your fork and install:
+
+   ```sh
+   npm ci
+   ```
+
+2. **Make a Cloudflare API token.** In the Cloudflare dashboard, go to My Profile > API Tokens > Create Token and use the "Edit Cloudflare Workers" template. Copy the token and your Account ID (shown on the Workers & Pages overview).
+
+3. **Give GitHub the token.** In your fork, go to Settings > Environments, create an environment named `production`, and limit it to the `main` branch. Add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+
+4. **Deploy.** Push to `main`, or re-run the latest CI run on `main`. When CI passes, the Deploy workflow publishes the Worker at `https://laundry-machine-availability.<subdomain>.workers.dev`, where `<subdomain>` is your account's workers.dev subdomain.
+
+5. **Set an access code.** Pick a long random code and store it as a Worker secret:
+
+   ```sh
+   npx wrangler login
+   npx wrangler secret put ACCESS_CODE --config worker/wrangler.toml
+   ```
+
+6. **Try it:**
+
+   ```sh
+   curl -H "Authorization: Bearer <your code>" https://laundry-machine-availability.<subdomain>.workers.dev/status
+   ```
+
+   You should see `Washer: unknown. The sensor isn't reporting yet.` Without the code, you get a 401.
+
+### Ask Siri
+
+1. Open the Shortcuts app and create a shortcut named **Is the washer free**.
+2. Add **Get Contents of URL** with your `/status` address. Under Headers, add `Authorization` with the value `Bearer <your code>`.
+3. Add **Speak Text** and choose **Contents of URL**.
+4. Say "Hey Siri, is the washer free?"
+
+To share it with your household, share the shortcut from the Shortcuts app. The shared copy contains the access code, so share it only with people you'd give the code to.
+
+### Optional: Claude review on pull requests
+
+`.github/workflows/review.yml` has Claude review each pull request against [AGENTS.md](AGENTS.md). Add a `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` repository secret to turn it on; without one, the review is skipped.
+
+## Development
+
+```sh
+npm run check   # format, lint, types, dead code, tests, and a dry-run build
+npm test        # tests only
+npm run dev     # run the Worker locally
+```
+
+For `npm run dev`, put a local code in `worker/.dev.vars` (ignored by git):
+
+```
+ACCESS_CODE=any-local-code
+```
+
+[AGENTS.md](AGENTS.md) has the rules for changes.
+
+## Roadmap
+
+1. Worker with access code and rate limit (done)
+2. Texting through a Twilio number
+3. Siri Shortcut
+4. LoRa range test, basement to apartment
+5. Data logger: record real cycles
+6. Busy/free detection, tuned and replayed against the recorded cycles
+7. Live answers with start time and estimated end
+8. Battery mode, low-battery and offline alerts
+9. Enclosure
+10. More machines
+
+## License
+
+[MIT](LICENSE)

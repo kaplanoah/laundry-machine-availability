@@ -1,0 +1,14 @@
+name = "laundry-machine-availability"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[observability]
+enabled = true
+
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "LaundryStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LaundryStore"]
