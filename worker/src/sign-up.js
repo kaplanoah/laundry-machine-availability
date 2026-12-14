@@ -78,8 +78,7 @@ export async function answerSignUp(request, env, site, now, fetcher) {
   });
   if (access !== "allowed") {
     const refusal = ACCESS_REFUSALS[access];
-    const shown = refusal.keepsCode ? values : { ...values, code: "" };
-    const page = writeSignUpPage(site, { values: shown, errors: refusal.errors });
+    const page = writeSignUpPage(site, { values, errors: refusal.errors });
     return answerPage(SIGN_UP_TITLE, page, refusal.status);
   }
   const phoneNumber = /** @type {string} */ (normalizeUsPhoneNumber(values.phoneNumber));

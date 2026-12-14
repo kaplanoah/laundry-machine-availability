@@ -48,9 +48,25 @@ test("text fields have a thin, clean outline", async () => {
   assert.equal(PALETTES.light.border, "#8e8e93");
 });
 
-test("the checkmark is centered in its box, not placed at fixed offsets that Safari shifts", async () => {
+test("the Tabler checkmark is centered in its box", async () => {
   const page = await answerPage("Test", "<p>Hi</p>").text();
   const checkmark = page.match(/\.check input:checked::after \{([^}]*)\}/)?.[1] ?? "";
   assert.match(checkmark, /left: 50%; top: 50%/);
-  assert.match(checkmark, /transform: translate\(-50%, -60%\) rotate\(45deg\)/);
+  assert.match(checkmark, /transform: translate\(-50%, -50%\)/);
+  assert.match(checkmark, /mask: url\("\/icons\/check\.svg"\)/);
+});
+
+test("gives shared pages a skip link and a main landmark", async () => {
+  const page = await answerPage("Test", "<h1>Example page</h1>").text();
+  assert.match(page, /<a class="skip-link" href="#main">Skip to main content<\/a>/);
+  assert.match(page, /<main id="main" tabindex="-1">\s*<h1>Example page<\/h1>\s*<\/main>/);
+  assert.match(page, /<footer><nav aria-label="Footer">/);
+});
+
+test("links to the browser icons and allows them through its content policy", async () => {
+  const response = answerPage("Test", "<h1>Example page</h1>");
+  const page = await response.text();
+  assert.match(page, /<link rel="icon" href="\/favicon\.ico"/);
+  assert.match(page, /<link rel="icon" href="\/favicon\.svg" type="image\/svg\+xml"/);
+  assert.match(response.headers.get("Content-Security-Policy") ?? "", /img-src 'self'/);
 });

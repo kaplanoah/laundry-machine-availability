@@ -27,6 +27,7 @@ Rules for anyone changing this repository, people and coding agents alike. The s
 - Comment only a non-obvious why, and keep comments true as the code changes.
 - Messages people see say what went wrong and how to fix it, in plain words.
 - Texts and Siri answers use no personal pronouns, like we, us, I or you (`tests/no-pronouns.test.js`). Only the registered consent sentence and Twilio's START and HELP replies keep the wording the campaign registered, and the reply to YES keeps the owner's chosen wording, "Got it. Will text you when this cycle finishes."
+- Use [Tabler Icons](https://tabler.io/icons), outline style, for website icons. Keep the SVG shapes as published and name the icon with `data-tabler-icon`. The favicon puts the Tabler wash mark on a blue tile. `tests/icons.test.js` checks the markup against the pinned Tabler package in CI.
 - Use plain ASCII in code, comments, docs, and commit messages.
 
 ## Tests
