@@ -50,6 +50,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # The runner is on UTC. Answers give cycle start and end times, so check far behind
+      # and far ahead of it too.
+      - name: Test in other time zones
+        run: TZ=Pacific/Honolulu npm test && TZ=Pacific/Kiritimati npm test
 
   # Bundles the Worker the way a deploy would, without deploying, so a broken import or
   # configuration fails here rather than in the deploy.
