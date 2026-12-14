@@ -5,7 +5,7 @@ export { LaundryStore } from "./store.js";
 export default {
   /**
    * @param {Request} request
-   * @param {import("./answer.js").Env} env
+   * @param {import("./env.js").Env} env
    */
   fetch: (request, env) => answerRequest(request, env, Date.now()),
 };

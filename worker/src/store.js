@@ -1,9 +1,10 @@
 import { DurableObject } from "cloudflare:workers";
 import { countRecentFailures, createAttemptsTable, recordFailure } from "./attempts.js";
+import { createConsentsTable, recordConsent } from "./consents.js";
 
 /**
- * The Worker's one store, a SQLite Durable Object. It keeps recent wrong access codes now, and will
- * keep the machines' readings and cycles.
+ * The Worker's one store, a SQLite Durable Object. It keeps recent wrong access codes and SMS consents,
+ * and will keep the machines' readings and cycles.
  */
 export class LaundryStore extends DurableObject {
   /**
@@ -13,6 +14,7 @@ export class LaundryStore extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     createAttemptsTable(ctx.storage.sql);
+    createConsentsTable(ctx.storage.sql);
   }
 
   /**
@@ -29,5 +31,10 @@ export class LaundryStore extends DurableObject {
    */
   recordFailure(client, now) {
     recordFailure(this.ctx.storage.sql, client, now);
+  }
+
+  /** @param {import("./consents.js").Consent} consent */
+  recordConsent(consent) {
+    recordConsent(this.ctx.storage.sql, consent);
   }
 }

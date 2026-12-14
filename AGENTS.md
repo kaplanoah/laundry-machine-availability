@@ -25,7 +25,7 @@ Rules for anyone changing this repository, people and coding agents alike. CI's 
 ## Tests
 
 - Every behavior change comes with tests that fail without it, in the same pull request. Break the code a new test guards and watch it fail before pushing.
-- Tests run in Node with `node:test`. The store's SQLite is played by `node:sqlite` (`tests/fake-attempt-log.js`), so store logic is tested with real SQL.
+- Tests run in Node with `node:test`. The store's SQLite is played by `node:sqlite` (`tests/fake-store.js`), so store logic is tested with real SQL.
 - Tests never reach the network or a real Worker.
 
 ## Shipping a change

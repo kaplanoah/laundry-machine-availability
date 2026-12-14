@@ -1,5 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { countRecentFailures, createAttemptsTable, recordFailure } from "../worker/src/attempts.js";
+import { createConsentsTable, recordConsent } from "../worker/src/consents.js";
 
 /**
  * The store's SQLite storage, played by an in-memory node:sqlite database.
@@ -20,14 +21,19 @@ export function createSqlStorage() {
   };
 }
 
-/** The store binding the Worker sees, backed by the same attempt log the store keeps. */
+/**
+ * The store binding the Worker sees, running the same functions the store does on real SQL, and
+ * the SQL itself, so a test can read what was kept.
+ */
 export function createFakeStore() {
   const sql = createSqlStorage();
   createAttemptsTable(sql);
-  /** @type {import("../worker/src/answer.js").AttemptLog} */
-  const attempts = {
+  createConsentsTable(sql);
+  /** @type {import("../worker/src/env.js").Store} */
+  const store = {
     countRecentFailures: (client, now) => countRecentFailures(sql, client, now),
     recordFailure: (client, now) => recordFailure(sql, client, now),
+    recordConsent: (consent) => recordConsent(sql, consent),
   };
-  return { getByName: () => attempts };
+  return { binding: { getByName: () => store }, sql };
 }
