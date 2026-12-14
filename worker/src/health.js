@@ -129,6 +129,9 @@ function readOpenAlerts(sql, sensor) {
  * @returns {import("./twilio-send.js").OutgoingText[]}
  */
 export function collectHealthTexts(sql, ownerPhoneNumber, now, settings, timeZone) {
+  // Leave alerts untouched until the owner can hear them, so signing up later still brings
+  // news of a problem that's still going on.
+  if (readTextingStatus(sql, ownerPhoneNumber) !== "signed-up") return [];
   /** @type {string[]} */
   const bodies = [];
   for (const health of readSensorHealth(sql)) {
@@ -147,7 +150,6 @@ export function collectHealthTexts(sql, ownerPhoneNumber, now, settings, timeZon
       if (kind === "offline") bodies.push(writeHealthText("back", health, now, timeZone));
     }
   }
-  if (readTextingStatus(sql, ownerPhoneNumber) !== "signed-up") return [];
   return bodies.map((body) => ({ phoneNumber: ownerPhoneNumber, body }));
 }
 

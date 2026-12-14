@@ -97,11 +97,15 @@ test("texts the owner once when the sensor goes quiet, and again when it's back"
   assert.deepEqual(collect(NOW + 2 * OFFLINE_MS), ["The washer sensor is reporting again."]);
 });
 
-test("texts the owner only while signed up, as with anyone", () => {
+test("texts the owner only while signed up, and tells them once they sign up again", () => {
   const { sql } = createOwnerStore();
   recordOptOut(sql, OWNER, NOW);
   recordReading(sql, createReading(3.4), NOW, DETECTION_SETTINGS);
   assert.deepEqual(collectHealthTexts(sql, OWNER, NOW, DETECTION_SETTINGS, "UTC"), []);
+  recordConsent(sql, { phoneNumber: OWNER, consentedAt: NOW + 1, consentText: "I agree." });
+  const texts = collectHealthTexts(sql, OWNER, NOW + 2, DETECTION_SETTINGS, "UTC");
+  assert.equal(texts.length, 1);
+  assert.match(texts[0].body, /battery is low/);
 });
 
 test("knows when to look next, and when a reading calls for a look now", () => {
