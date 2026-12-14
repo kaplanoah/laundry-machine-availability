@@ -116,6 +116,13 @@ On an iPhone (or iPad, Mac or Apple Watch with the same Apple account):
 2. Add the action **Get Contents of URL**. Set the URL to your `/status` address, like `https://<your domain>/status`. Tap the arrow beside it, leave Method as **GET**, and under Headers add one: key `Authorization`, value `Bearer ` followed by your access code (one space after `Bearer`).
 3. Add the action **Show Result** and leave it showing **Contents of URL**. Siri reads the result aloud when you ask by voice, and shows it when you tap the shortcut.
 4. Say "Hey Siri, is the washing machine available?" You should hear one of the same answers the texts give, like "The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM."
+5. To get a text when a running cycle is done, add these after **Show Result**:
+   - **If**, with **Contents of URL** **contains** `in use`.
+   - Inside it, **Choose from Menu** with the prompt `Want a text when this cycle is done?` and two items, **Yes** and **No**.
+   - Under **Yes**: **Get Contents of URL** with your `/notify` address, like `https://<your domain>/notify`. Set Method to **POST**, add the same `Authorization` header as step 2, and set Request Body to **Form** with one field: key `phone`, value your mobile number. Then **Show Result**.
+   - Leave **No** empty.
+
+   The number must be signed up for texts at `/sms`. Siri answers "Got it. A text will come when this cycle is done.", and the text comes when the cycle ends.
 
 If Siri says "Send the access code as an Authorization: Bearer header", the header is missing or the code is wrong; check step 2. After you change `ACCESS_CODE`, update the header the same way.
 
@@ -125,12 +132,13 @@ To share it with your household, share the shortcut from the Shortcuts app. The 
 
 The Worker serves the public pages a US texting campaign (A2P 10DLC) needs:
 
+- `/notify` (POST): one text when the running cycle is done, for the Siri Shortcut's Yes (see Ask Siri)
 - `/washing-machine`: the washing machine page, for a phone signed in with the access code (see Washing machine page)
 - `/privacy`: Privacy Policy
 - `/terms`: Terms & Conditions, with SMS terms
 - `/sms`: the sign-up form. It asks for a phone number, the household access code, and two separate, unchecked agreements: one to receive texts and one to the Privacy Policy and Terms. Each sign-up is stored with its time and the exact words agreed to.
 
-The service only replies to texts from people who signed up, and hasn't texted STOP since. The one text it sends unasked is a single confirmation right after someone signs up. While the washing machine runs, a reply offers to text when it's done; answering "notify" (or "let me know", "text me when...") opens a watch, and the store's alarm checks every minute and sends one text when the cycle ends, or after 4 hours if it never seems to. Watches need the Twilio API key from step 6 below; without it, replies don't offer them.
+The service only replies to texts from people who signed up, and hasn't texted STOP since. The one text it sends unasked is a single confirmation right after someone signs up. While the washing machine runs, a reply ends "Want a text when this cycle is done? Reply YES."; answering YES (or "notify me", "let me know", "text me when...") opens a watch, and the store's alarm checks every minute and sends one text when the cycle ends, or after 4 hours if it never seems to. Watches need the Twilio API key from step 6 below; without it, replies don't offer them.
 
 To connect a Twilio number:
 
@@ -144,7 +152,7 @@ To connect a Twilio number:
    Twilio signs webhooks with the account's auth token, so an API key can't stand in for it; the Worker only checks signatures and replies in the webhook's answer, so it needs no other Twilio credential. When you rotate the auth token in Twilio, put the new one in this secret right away: Twilio signs with the new token at once, and the Worker refuses every text until the secret matches.
 
 3. **Send incoming texts to the Worker.** In the Messaging Service that holds your number, under Integration, choose "Send a webhook" and set the request URL to `https://<your domain>/twilio` with method POST. Use the exact address Twilio will call: the signature covers it.
-4. **Set Twilio's keyword replies.** Twilio itself answers STOP, START and HELP and blocks texts to anyone who sent STOP; the Worker records each STOP and START and adds no reply of its own. Print the replies, worded with your brand, and paste each into the Messaging Service's Opt-Out Management (Advanced Opt-Out):
+4. **Set Twilio's keyword replies.** Twilio itself answers STOP, START and HELP and blocks texts to anyone who sent STOP; the Worker records each STOP and START and adds no reply of its own. In the Messaging Service's Opt-Out Management (Advanced Opt-Out), remove YES from the opt-in keywords, since YES answers the "Want a text when this cycle is done?" question instead. Then print the replies, worded with your brand, and paste each in:
 
    ```sh
    npm run twilio-replies -- "<brand name>" <contact email>

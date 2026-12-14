@@ -25,6 +25,7 @@ Rules for anyone changing this repository, people and coding agents alike. CI's 
 - A rule or limit two places share lives in one place, like `MAX_FAILED_ATTEMPTS`.
 - Comment only a non-obvious why, and keep comments true as the code changes.
 - Messages people see say what went wrong and how to fix it, in plain words.
+- Texts and Siri answers use no personal pronouns, like we, us, I or you (`tests/no-pronouns.test.js`). Only the registered consent sentence and Twilio's START and HELP replies keep the wording the campaign registered.
 - Use plain ASCII in code, comments, docs, and commit messages.
 
 ## Tests

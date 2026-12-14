@@ -4,9 +4,9 @@ import { WATCH_EXPIRES_MS } from "./watches.js";
 const MINUTE_MS = 60_000;
 
 /** What a reply about a running washing machine adds about texting when it's done. */
-const WATCH_NOTES = {
-  offer: 'Reply "notify" to get a text when it\'s done.',
-  started: "We'll text you when it finishes.",
+export const WATCH_NOTES = {
+  offer: "Want a text when this cycle is done? Reply YES.",
+  started: "Got it. A text will come when this cycle is done.",
 };
 
 /**
@@ -118,5 +118,5 @@ export function writeStatusReply(brandName, status, now, timeZone, watch = null)
 export function writeWatchText(reason) {
   if (reason === "finished")
     return "The washing machine just finished. Clothes may still be inside.";
-  return `The washing machine still looks in use after ${WATCH_EXPIRES_MS / (60 * MINUTE_MS)} hours, so we've stopped watching it. Text us to check again.`;
+  return `The washing machine still looks in use after ${WATCH_EXPIRES_MS / (60 * MINUTE_MS)} hours, so watching has stopped. Text again to check.`;
 }

@@ -7,6 +7,7 @@ import { normalizeUsPhoneNumber } from "./phone.js";
 import { answerText } from "./responses.js";
 import { answerSignUp } from "./sign-up.js";
 import { answerStatus } from "./status.js";
+import { answerWatchRequest } from "./watch-request.js";
 import { readAppIcon } from "./app-icon.js";
 import { answerWasherPage } from "./washer-page.js";
 import { writeManifest } from "./washer-pages.js";
@@ -30,6 +31,7 @@ const ALLOWED_METHODS = {
   "/": ["GET"],
   "/health": ["GET"],
   "/status": ["GET"],
+  "/notify": ["POST"],
   "/privacy": ["GET"],
   "/terms": ["GET"],
   "/sms": ["GET", "POST"],
@@ -57,6 +59,7 @@ export async function answerRequest(request, env, now, fetcher = fetch) {
   }
   if (pathname === "/health") return answerText("ok");
   if (pathname === "/status") return answerStatus(request, env, now);
+  if (pathname === "/notify") return answerWatchRequest(request, env, now);
   if (pathname === "/admin/forget") return answerForget(request, env, now);
   if (pathname === "/readings") return answerReading(request, env, now);
   if (pathname === "/washing-machine") return answerWasherPage(request, env, now);
