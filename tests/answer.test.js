@@ -276,7 +276,7 @@ function readSiriCode(page) {
 test("a sign-up gets its own Siri setup code, which then answers the status", async () => {
   const env = { ...createEnv(), SHORTCUT_URL };
   const page = await (await answerRequest(createSignUp(COMPLETE_SIGN_UP), env, NOW)).text();
-  assert.match(page, new RegExp(`href="${SHORTCUT_URL}" data-copy="siri-code"`));
+  assert.ok(page.includes(`href="${SHORTCUT_URL}" data-copy="siri-code"`));
   const code = readSiriCode(page);
   assert.match(code, /^\w{4}-\w{4}-\w{4}-\w{4}$/);
   const status = await answerRequest(createRequest("/status", { code }), env, NOW);

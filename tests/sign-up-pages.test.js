@@ -44,7 +44,7 @@ test("the form escapes what the visitor typed and the errors it shows", () => {
     values: { phoneNumber: '"><script>', smsConsent: true, policyConsent: false },
     errors: { form: "bad <script>", phoneNumber: "bad <script>", code: "bad <script>" },
   });
-  assert.doesNotMatch(page, /<script>/);
+  assert.doesNotMatch(page, /<script/i);
 });
 
 test("a returned form keeps what was entered and shows each error by its field", () => {
