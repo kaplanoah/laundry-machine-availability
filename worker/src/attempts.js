@@ -7,12 +7,19 @@ import { hashClientAddress } from "./access.js";
  * @property {(query: string, ...bindings: (string | number)[]) => { toArray(): Record<string, unknown>[] }} exec
  */
 
-/** How many access codes one client may try in the window before it has to wait. */
+/**
+ * The secret a code is checked against. Each has its own limits, so wrong guesses at one code,
+ * like the household's ACCESS_CODE, never hold off another, like the bridge's BRIDGE_KEY.
+ * @typedef {"ACCESS_CODE" | "BRIDGE_KEY" | "ADMIN_CODE"} CodeName
+ */
+
+/** How many wrong tries at a code one client may make in the window before it has to wait. */
 export const MAX_FAILED_ATTEMPTS = 5;
 
 /**
- * How many wrong codes all clients together may try in the window. Someone with many addresses
- * can't get more guesses than this, at the cost of making everyone wait while it lasts.
+ * How many wrong tries at a code all clients together may make in the window. Someone with many
+ * addresses can't get more guesses than this, at the cost of making everyone who uses that code
+ * wait while it lasts.
  */
 export const MAX_FAILED_ATTEMPTS_OVERALL = 50;
 
@@ -24,8 +31,18 @@ export function createAttemptsTable(sql) {
   sql.exec(
     "CREATE TABLE IF NOT EXISTS failed_attempts (client TEXT NOT NULL, attempted_at INTEGER NOT NULL)",
   );
+  const columns = sql
+    .exec("PRAGMA table_info(failed_attempts)")
+    .toArray()
+    .map((column) => column.name);
+  // Attempts logged before codes had their own limits expire within the window, so they can sit
+  // under no code's name until then.
+  if (!columns.includes("code_name")) {
+    sql.exec("ALTER TABLE failed_attempts ADD COLUMN code_name TEXT NOT NULL DEFAULT ''");
+  }
+  sql.exec("DROP INDEX IF EXISTS failed_attempts_by_client");
   sql.exec(
-    "CREATE INDEX IF NOT EXISTS failed_attempts_by_client ON failed_attempts (client, attempted_at)",
+    "CREATE INDEX IF NOT EXISTS failed_attempts_by_code ON failed_attempts (code_name, client, attempted_at)",
   );
   sql.exec("CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL)");
 }
@@ -57,29 +74,32 @@ export function purgeOldAttempts(sql, now) {
 }
 
 /**
- * Counts an attempt against a client before its code is checked, so parallel requests can't all
- * slip under the limit. Returns the attempt's id, to forget it if the code turns out right, or
- * null when the client, or everyone together, has to wait.
+ * Counts an attempt at a code against a client before the code is checked, so parallel requests
+ * can't all slip under the limit. Returns the attempt's id, to forget it if the code turns out
+ * right, or null when the client, or everyone trying that code, has to wait.
  * @param {SqlStorage} sql
+ * @param {CodeName} codeName
  * @param {string} address The client's internet address, grouped as `groupClientAddress` does.
  * @param {number} now
  * @returns {Promise<number | null>}
  */
-export async function beginAttempt(sql, address, now) {
+export async function beginAttempt(sql, codeName, address, now) {
   const client = await hashClientAddress(address, readClientHashKey(sql));
   // From here on nothing awaits, so no other request can run between the count and the insert.
   purgeOldAttempts(sql, now);
   const [counts] = sql
     .exec(
-      "SELECT COUNT(*) AS overall, COALESCE(SUM(client = ?), 0) AS mine FROM failed_attempts",
+      "SELECT COUNT(*) AS overall, COALESCE(SUM(client = ?), 0) AS mine FROM failed_attempts WHERE code_name = ?",
       client,
+      codeName,
     )
     .toArray();
   if (Number(counts.mine) >= MAX_FAILED_ATTEMPTS) return null;
   if (Number(counts.overall) >= MAX_FAILED_ATTEMPTS_OVERALL) return null;
   const [row] = sql
     .exec(
-      "INSERT INTO failed_attempts (client, attempted_at) VALUES (?, ?) RETURNING rowid AS id",
+      "INSERT INTO failed_attempts (code_name, client, attempted_at) VALUES (?, ?, ?) RETURNING rowid AS id",
+      codeName,
       client,
       now,
     )
