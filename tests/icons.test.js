@@ -13,7 +13,6 @@ const FAVICON = "worker/public/favicon.svg";
 /** @param {string} markup */
 function readShape(markup) {
   return markup
-    .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/<(metadata|title|desc)\b[^>]*>[\s\S]*?<\/\1>/g, "")
     .replace(/<path stroke="none" d="M0 0h24v24H0z" fill="none"\s*\/>/g, "")
     .replace(/\s+/g, " ")
