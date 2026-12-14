@@ -143,7 +143,15 @@ To connect a Twilio number:
    npm run twilio-replies -- "<brand name>" <contact email>
    ```
 
-5. **Try it.** Sign up at `/sms`, then text the number anything. The reply opens with your brand name and, like every message, carries no link. Text STOP and the replies stop until you text START or sign up again.
+5. **Show the number after sign-up.** The page someone sees after signing up has a button that opens their messages app with "washer?" already written to your number. Give the Worker the number; it stays out of the repository like the other settings:
+
+   ```sh
+   npx wrangler secret put TEXTING_NUMBER --config worker/wrangler.toml
+   ```
+
+   Without it, the page just tells people to text the number.
+
+6. **Try it.** Sign up at `/sms`, then text the number anything. The reply opens with your brand name and, like every message, carries no link. Text STOP and the replies stop until you text START or sign up again.
 
 ### Deleting a number
 

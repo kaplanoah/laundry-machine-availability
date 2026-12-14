@@ -3,6 +3,7 @@ import { answerPage } from "./html.js";
 import { answerReading } from "./incoming-reading.js";
 import { answerIncomingText } from "./incoming-text.js";
 import { writeHomePage, writePrivacyPage, writeTermsPage } from "./pages.js";
+import { normalizeUsPhoneNumber } from "./phone.js";
 import { answerText } from "./responses.js";
 import { answerSignUp } from "./sign-up.js";
 import { answerStatus } from "./status.js";
@@ -14,7 +15,11 @@ import { answerStatus } from "./status.js";
  */
 function readSite(env) {
   if (!env.BRAND_NAME || !env.CONTACT_EMAIL) return null;
-  return { brandName: env.BRAND_NAME, contactEmail: env.CONTACT_EMAIL };
+  return {
+    brandName: env.BRAND_NAME,
+    contactEmail: env.CONTACT_EMAIL,
+    textingNumber: normalizeUsPhoneNumber(env.TEXTING_NUMBER ?? ""),
+  };
 }
 
 /** @type {Record<string, string[]>} */
