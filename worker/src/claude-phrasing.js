@@ -17,7 +17,7 @@ const PHRASING_TIMEOUT_MS = 6000;
  * @callback Phraser
  * @param {string} statusTemplate
  * @param {import("./machine-status.js").MachineStatus["kind"]} kind
- * @param {string | null} question The text's words, or null when none were given, as from Siri.
+ * @param {string | null} question The text's or Siri's words, or null when none were given.
  * @returns {Promise<string | null>}
  */
 

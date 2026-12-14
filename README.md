@@ -125,6 +125,16 @@ On an iPhone (or iPad, Mac or Apple Watch with the same Apple account):
    - **Apple Watch:** the text goes through the paired iPhone, or over the Watch's own cellular connection if it has one.
    - **Each person** needs their own copy of the shortcut (share it as described below) and their own sign-up at `/sms`.
 
+To ask Siri a question, like "When will it be done?", and get an answer that fits it, make a second shortcut. Siri can't hand a shortcut the words said after its name, so this one listens once more after you name it:
+
+1. Make a new shortcut named **Ask about the washing machine**.
+2. Add the action **Dictate Text**, with Stop Listening set to **After Pause**.
+3. Add **Get Contents of URL** with the same URL and `Authorization` header as above, but set Method to **POST** and Request Body to **Form**, with one text field: key `question`, value **Dictated Text**.
+4. Add **Show Result** showing **Contents of URL**, and the same YES steps as step 5 above if you want them.
+5. Say "Hey Siri, ask about the washing machine", wait for Siri to listen, then ask your question.
+
+The question goes to the Worker in the request body, never in the address. The Worker passes its words to Claude to word the answer (see [Answers worded by Claude](#answers-worded-by-claude)) and keeps the fixed wording if Claude's fails a check. An empty question gets the plain status.
+
 If Siri says "Send the access code as an Authorization: Bearer header", the header is missing or the code is wrong; check step 2. After you change `ACCESS_CODE`, update the header the same way.
 
 To share it with your household, share the shortcut from the Shortcuts app. The shared copy contains the access code, so share it only with people you'd give the code to.
@@ -198,7 +208,7 @@ Create a key in the [Claude Console](https://platform.claude.com/settings/keys),
 npx wrangler secret put ANTHROPIC_API_KEY --config worker/wrangler.toml
 ```
 
-Claude gets a text's words and the status sentence, never a phone number. Without the key, every answer uses the fixed wording.
+Claude gets a text's or Siri question's words and the status template, never a phone number. Without the key, every answer uses the fixed wording.
 
 ### Deleting a number
 

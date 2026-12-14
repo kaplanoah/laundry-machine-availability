@@ -35,7 +35,7 @@ Reply with the reworded answer only.`;
 
 /**
  * The request's system prompt and message, for a status template and the question that asked
- * for it, or null for a question-less ask, like Siri's.
+ * for it, or null when none was asked, like a plain Siri status check.
  * @param {string} statusTemplate
  * @param {import("./machine-status.js").MachineStatus["kind"]} kind
  * @param {string | null} question

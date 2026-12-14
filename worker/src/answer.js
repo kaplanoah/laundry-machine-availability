@@ -26,7 +26,7 @@ function readSite(env) {
 const ALLOWED_METHODS = {
   "/": ["GET"],
   "/health": ["GET"],
-  "/status": ["GET"],
+  "/status": ["GET", "POST"],
   "/privacy": ["GET"],
   "/terms": ["GET"],
   "/sms": ["GET", "POST"],
