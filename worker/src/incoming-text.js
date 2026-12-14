@@ -1,4 +1,5 @@
 import { STORE_NAME } from "./env.js";
+import { readForm } from "./form.js";
 import { normalizeUsPhoneNumber } from "./phone.js";
 import { findKeyword, writeStatusReply } from "./texting.js";
 import { isTwilioSignatureValid, writeTwiml } from "./twilio.js";
@@ -31,7 +32,14 @@ export async function answerIncomingText(request, env, site, now) {
       "text/plain; charset=utf-8",
     );
   }
-  const form = await request.formData();
+  const form = await readForm(request);
+  if (form === null) {
+    return answerTwilio(
+      "Send Twilio's webhook as a form (application/x-www-form-urlencoded) POST.",
+      400,
+      "text/plain; charset=utf-8",
+    );
+  }
   /** @type {[string, string][]} */
   const fields = [];
   for (const [name, value] of form) if (typeof value === "string") fields.push([name, value]);

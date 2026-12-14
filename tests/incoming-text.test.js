@@ -122,6 +122,18 @@ test("refuses a forged or unsigned text, and records nothing", async () => {
   assert.deepEqual(store.sql.exec("SELECT * FROM sms_opt_outs").toArray(), []);
 });
 
+test("answers 400, not a crash, to a body that isn't a form", async () => {
+  const { env } = createSetup();
+  const request = new Request(WEBHOOK_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Twilio-Signature": "forged" },
+    body: JSON.stringify({ From: SIGNED_UP, Body: "washer?" }),
+  });
+  const response = await answerRequest(request, env, NOW);
+  assert.equal(response.status, 400);
+  assert.match(await response.text(), /form/);
+});
+
 test("says how to set up a Worker without a Twilio auth token", async () => {
   const { env } = createSetup();
   const response = await answerRequest(

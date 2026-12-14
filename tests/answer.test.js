@@ -170,6 +170,17 @@ test("records nothing when a box is unchecked, the number is wrong, or the code 
   assert.deepEqual(readConsents(store), []);
 });
 
+test("answers 400, not a crash, to a sign-up that isn't a form", async () => {
+  const request = new Request("https://example.com/sms", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.7" },
+    body: JSON.stringify(COMPLETE_SIGN_UP),
+  });
+  const response = await answerRequest(request, createEnv(), NOW);
+  assert.equal(response.status, 400);
+  assert.match(await response.text(), /form didn&#39;t arrive|form didn't arrive/);
+});
+
 test("sign-up and status share one limit on wrong codes", async () => {
   const env = createEnv();
   for (let attempt = 0; attempt < MAX_FAILED_ATTEMPTS; attempt += 1) {
