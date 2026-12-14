@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Rules for anyone changing this repository, people and coding agents alike. CI's Claude review checks pull requests against them.
+Rules for anyone changing this repository, people and coding agents alike. The selected CI reviewer checks pull requests against them.
 
 ## Privacy and security (never break these)
 
@@ -39,4 +39,4 @@ Rules for anyone changing this repository, people and coding agents alike. CI's 
 2. Before pushing, run `npm run check` (format, lint, types, dead code, tests, and a dry-run build).
 3. Merge only when CI's `check` and `review` jobs are green and review comments are resolved. Squash-merge.
 4. Merging deploys the live Worker once CI passes on `main` (`.github/workflows/deploy.yml`). Never deploy by hand.
-5. The Claude review can't run on a pull request that changes `.github/workflows/review.yml`, and says so on the pull request. Review those changes yourself.
+5. CI skips automated review of changes to `.github/workflows/review.yml` or `scripts/review-provider.js`. Review those changes yourself.
