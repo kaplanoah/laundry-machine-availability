@@ -15,7 +15,7 @@ const NOW = 1_000_000;
 const VOICE = { brandName: "Alex Sample", timeZone: "UTC", canSendTexts: true, phrase: null };
 const NO_REPLY = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>';
 const STATUS_REPLY =
-  "<Message>Alex Sample&#39;s Washing Machine Availability: The sensor hasn&#39;t reported yet, so the washing machine&#39;s status is unknown. Check the machine directly or try again later.</Message>";
+  "<Message>Alex Sample&#39;s Washing Machine Availability: The sensor hasn&#39;t reported yet, so the washing machine&#39;s status is unknown. Check the machine directly or try again later. Reply STOP to opt out.</Message>";
 
 function createSetup() {
   const store = createFakeStore();
@@ -179,7 +179,7 @@ test("replyToText records STOP and START and replies only to signed-up numbers",
   );
 });
 
-test("only the first reply after each opt-in opens with the brand name", async () => {
+test("only the first reply after each opt-in opens with the brand name and says how to opt out", async () => {
   const { store, sql } = createFakeStore();
   const phoneNumber = "+12125550123";
   /** @param {number} at */
@@ -188,6 +188,7 @@ test("only the first reply after each opt-in opens with the brand name", async (
   recordConsent(sql, { phoneNumber, consentedAt: 1, consentText: "I agree." });
   assert.match(await ask(2), /^Alex Sample's Washing Machine Availability: The sensor/);
   assert.match(await ask(3), /^The sensor hasn't reported yet/);
+  assert.doesNotMatch(await ask(3), /STOP/);
   assert.match(await ask(4), /^The sensor/);
   // STOP then START is a new opt-in, so the next reply names the brand again.
   await replyToText({ phoneNumber, body: "washer?", keyword: "stop" }, store, VOICE, 5);

@@ -66,7 +66,7 @@ export async function replyToText({ phoneNumber, body, keyword }, store, voice, 
   const isFirstReply = await store.claimIntroduction(phoneNumber, now);
   const brandName = isFirstReply ? voice.brandName : null;
   const statusSentence = await phraseStatus(status, body, { ...voice, now });
-  return writeStatusReply(brandName, status, statusSentence, watch);
+  return writeStatusReply(brandName, statusSentence, watch);
 }
 
 /**

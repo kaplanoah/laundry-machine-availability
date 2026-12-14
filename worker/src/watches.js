@@ -10,11 +10,14 @@ export const WATCH_CHECK_MS = 60_000;
 export const WATCH_EXPIRES_MS = 4 * 60 * 60 * 1000;
 
 /**
- * Words that ask to be texted when the washing machine is done: YES, the answer the status reply
- * asks for, or a phrase like "notify me" or "let me know".
+ * Words that ask to be texted when the washing machine is done: a plain yes to the status reply's
+ * question, like "Yes", "Yeah" or "Ok thanks", or a phrase like "notify me" or "let me know".
  */
 const WATCH_REQUEST =
-  /^\s*yes\b|\b(notify|alert|remind|let me know|tell me when|text me when|ping me)\b/i;
+  /^\s*(yes|yeah|yea|yep|yup|ya|yes please|sure|ok|okay|k|kk|please|pls|sounds good|thanks|thank you|thx|ty)\b|\b(notify|alert|remind|let me know|tell me when|text me when|ping me)\b/i;
+
+/** Words that turn a reply down, like "no thanks" or "ok, not now", even when it starts with ok. */
+const DECLINE = /\b(no|nah|nope|not|don't|dont|never mind|nevermind)\b/i;
 
 /**
  * What to text a watcher, and to whom.
@@ -35,7 +38,7 @@ export function createWatchesTable(sql) {
  * @param {string} body
  */
 export function isWatchRequest(body) {
-  return WATCH_REQUEST.test(body);
+  return WATCH_REQUEST.test(body) && !DECLINE.test(body);
 }
 
 /**

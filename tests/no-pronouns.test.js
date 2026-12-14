@@ -33,7 +33,6 @@ function listWorkerTexts() {
       [null, "offer", "started"].map((watch) =>
         writeStatusReply(
           "Alex Sample",
-          status,
           writeStatusSentence(status, NOW, "UTC"),
           /** @type {"offer" | "started" | null} */ (watch),
         ),
@@ -56,12 +55,7 @@ test("texts and Siri answers use no personal pronouns, like we or you", () => {
   }
 });
 
-test("the in-use reply ends with a question that YES answers", () => {
-  const reply = writeStatusReply(
-    null,
-    STATUSES[1],
-    writeStatusSentence(STATUSES[1], NOW, "UTC"),
-    "offer",
-  );
-  assert.match(reply, /\? Reply YES\.$/);
+test("the in-use reply ends with a plain question, with no keyword to reply with", () => {
+  const reply = writeStatusReply(null, writeStatusSentence(STATUSES[1], NOW, "UTC"), "offer");
+  assert.match(reply, /\. Want a text when this cycle is done\?$/);
 });

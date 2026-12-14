@@ -5,7 +5,7 @@ const MINUTE_MS = 60_000;
 
 /** What a reply about a running washing machine adds about texting when it's done. */
 const WATCH_NOTES = {
-  offer: "Want a text when this cycle is done? Reply YES.",
+  offer: "Want a text when this cycle is done?",
   started: "Got it. Will text you when this cycle finishes.",
 };
 
@@ -94,18 +94,18 @@ export function writeStatusSentence(status, now, timeZone) {
 }
 
 /**
- * The text the service sends back around the status sentence, with the opt-out reminder on the
- * message about an available washing machine. The first reply after someone opts in opens with the
- * brand name so they know who is texting; later ones leave it out.
- * @param {string | null} brandName The brand to open with, or null for no opening.
- * @param {import("./machine-status.js").MachineStatus} status
+ * The text the service sends back around the status sentence. The first message after someone
+ * opts in opens with the brand name and says how to opt out, so they know who is texting and how
+ * to stop it. That is usually the sign-up confirmation, so later replies leave both out; when no
+ * confirmation went out, the first reply carries them.
+ * @param {string | null} brandName The brand to open with, or null for no opening or reminder.
  * @param {string} statusSentence The status in words, from `phraseStatus`.
  * @param {"offer" | "started" | null} [watch] Whether to offer a text when the cycle ends, or say
  *   one is coming.
  */
-export function writeStatusReply(brandName, status, statusSentence, watch = null) {
+export function writeStatusReply(brandName, statusSentence, watch = null) {
   const opening = brandName === null ? "" : `${writeSender(brandName)}: `;
-  const optOut = status.kind === "available" ? " Reply STOP to opt out." : "";
+  const optOut = brandName === null ? "" : " Reply STOP to opt out.";
   const watchNote = watch === null ? "" : ` ${WATCH_NOTES[watch]}`;
   return `${opening}${statusSentence}${optOut}${watchNote}`;
 }
