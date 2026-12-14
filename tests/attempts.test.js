@@ -106,7 +106,9 @@ test("keeps only a keyed hash of the address, the same for each attempt", async 
   await beginAttempt(sql, "ACCESS_CODE", "203.0.113.7", 2_000);
   const [first, second] = readAttempts(sql);
   assert.equal(first.client, second.client);
-  assert.doesNotMatch(String(first.client), /203/);
+  // A random key can put any digits in the hash, so check its shape, not for "203".
+  assert.match(String(first.client), /^[0-9a-f]{64}$/);
+  assert.doesNotMatch(String(first.client), /203\.0\.113/);
   const otherStore = createLog();
   await beginAttempt(otherStore, "ACCESS_CODE", "203.0.113.7", 1_000);
   assert.notEqual(readAttempts(otherStore)[0].client, first.client, "each store has its own key");
