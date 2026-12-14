@@ -164,7 +164,7 @@ test("serves the home, privacy, terms and sign-up pages without a code", async (
     ["/", "Laundry Machine Availability"],
     ["/privacy", "Privacy Policy"],
     ["/terms", "Terms &amp; Conditions"],
-    ["/sms", "Sign up for washer status texts"],
+    ["/sms", "Sign up for washing machine availability texts"],
   ]) {
     const response = await answerRequest(createRequest(path), env, NOW);
     assert.equal(response.status, 200, path);
