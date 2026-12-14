@@ -132,6 +132,7 @@ test("serves the home, privacy, terms and sign-up pages without a code", async (
     assert.equal(response.status, 200, path);
     assert.match(response.headers.get("Content-Type") ?? "", /text\/html/);
     assert.match(response.headers.get("Content-Security-Policy") ?? "", /default-src 'none'/);
+    assert.equal(response.headers.get("Cache-Control"), "no-store", path);
     assert.ok((await response.text()).includes(`<title>${title}</title>`), path);
   }
 });

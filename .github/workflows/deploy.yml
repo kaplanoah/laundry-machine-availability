@@ -34,7 +34,24 @@ jobs:
       # CI already ran the tests on this code, and no package's install script runs where the
       # token is.
       - run: npm ci --ignore-scripts
+      # CI runs can finish out of order, so an older commit's deploy could land after a newer
+      # one's. Deploy only the commit that is main's tip now.
+      - name: Check this is main's newest commit
+        id: newest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          tip=$(gh api "repos/$REPO/commits/main" --jq .sha)
+          if [ "$tip" != "$HEAD_SHA" ]; then
+            echo "::notice::Not deployed: main has moved on to $tip, which deploys after its own CI."
+            echo "newest=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "newest=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Deploy the Worker
+        if: steps.newest.outputs.newest == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
