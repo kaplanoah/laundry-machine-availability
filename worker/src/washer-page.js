@@ -16,6 +16,10 @@ import { HOME_SCREEN_HEAD, writeWasherPage, writeWasherSignInPage } from "./wash
 
 const TITLE = "Washer";
 
+/** The sign-up form's message for a Worker with no code talks about signing up, so this page has its own. */
+const NOT_SET_UP =
+  "The washer page isn't open yet: this service has no access code. Please try again later.";
+
 /**
  * @param {string | null} error
  * @param {number} [status]
@@ -46,7 +50,8 @@ export async function answerWasherPage(request, env, now) {
     });
     if (access !== "allowed") {
       const refusal = ACCESS_REFUSALS[access];
-      return answerSignIn(refusal.errors.code ?? refusal.errors.form ?? null, refusal.status);
+      const message = access === "not-set-up" ? NOT_SET_UP : (refusal.errors.code ?? null);
+      return answerSignIn(message, refusal.status);
     }
     const session = await signSession(accessCode, now + SESSION_LASTS_MS);
     return new Response(null, {

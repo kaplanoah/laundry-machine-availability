@@ -101,3 +101,12 @@ test("serves the home-screen manifest and icon", async () => {
   const bytes = new Uint8Array(await icon.arrayBuffer());
   assert.deepEqual([...bytes.slice(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
 });
+
+test("a Worker with no access code says the washer page isn't open yet", async () => {
+  const env = { ...createEnv(), ACCESS_CODE: undefined };
+  const response = await answerRequest(createSignIn("anything"), env, NOW);
+  assert.equal(response.status, 503);
+  const page = await response.text();
+  assert.match(page, /The washer page isn&#39;t open yet/);
+  assert.doesNotMatch(page, /Sign-up/);
+});
