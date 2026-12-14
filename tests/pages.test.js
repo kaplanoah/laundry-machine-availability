@@ -39,9 +39,9 @@ test("the privacy page says what the microphone sends and that no audio leaves t
 
 test("the privacy page keeps its promise about internet addresses without describing the limits", () => {
   const page = writePrivacyPage(SITE);
-  assert.ok(page.includes("A one-way hash of your internet address"));
+  assert.ok(page.includes("An irreversible one-way hash of your internet address"));
   assert.ok(page.includes("Your address itself is never stored"));
-  assert.ok(page.includes("can't be turned back into the address"));
+  assert.ok(page.includes("can't be turned back into your address"));
   assert.ok(page.includes("To stop people from guessing the access code"));
   assert.ok(page.includes("delete it within an hour"));
   assert.ok(
