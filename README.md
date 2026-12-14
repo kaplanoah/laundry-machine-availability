@@ -119,10 +119,10 @@ On an iPhone (or iPad, Mac or Apple Watch with the same Apple account):
 5. To get a text when a running cycle is done, add these after **Show Result**:
    - **If**, with **Contents of URL** **contains** `in use`.
    - Inside it, **Choose from Menu** with the prompt `Want a text when this cycle is done?` and two items, **Yes** and **No**.
-   - Under **Yes**: **Get Contents of URL** with your `/notify` address, like `https://<your domain>/notify`. Set Method to **POST**, add the same `Authorization` header as step 2, and set Request Body to **Form** with one field: key `phone`, value your mobile number. Then **Show Result**.
+   - Under **Yes**: **Send Message** with the text `YES` to the number you text for the status, and turn off **Show When Run** so it sends without asking.
    - Leave **No** empty.
 
-   The number must be signed up for texts at `/sms`. Siri answers "Got it. A text will come when this cycle is done.", and the text comes when the cycle ends.
+   Siri sends YES from your own phone, the same as replying to a text, so only a number that signed up at `/sms` can ask, and only for itself. The reply comes back as a text: "Got it. A text will come when this cycle is done."
 
 If Siri says "Send the access code as an Authorization: Bearer header", the header is missing or the code is wrong; check step 2. After you change `ACCESS_CODE`, update the header the same way.
 
@@ -132,7 +132,6 @@ To share it with your household, share the shortcut from the Shortcuts app. The 
 
 The Worker serves the public pages a US texting campaign (A2P 10DLC) needs:
 
-- `/notify` (POST): one text when the running cycle is done, for the Siri Shortcut's Yes (see Ask Siri)
 - `/washing-machine`: the washing machine page, for a phone signed in with the access code (see Washing machine page)
 - `/privacy`: Privacy Policy
 - `/terms`: Terms & Conditions, with SMS terms

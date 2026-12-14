@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { writeHealthText } from "../worker/src/health.js";
 import { writeStatusReply, writeWatchText } from "../worker/src/status-text.js";
-import { WATCH_REQUEST_REPLIES } from "../worker/src/watch-request.js";
 
 const MINUTE_MS = 60_000;
 const NOW = Date.UTC(2026, 11, 14, 2, 2);
@@ -42,7 +41,6 @@ function listWorkerTexts() {
     writeHealthText("offline", health, NOW, "UTC"),
     writeHealthText("low-battery", health, NOW, "UTC"),
     writeHealthText("back", health, NOW, "UTC"),
-    ...Object.values(WATCH_REQUEST_REPLIES),
   ];
 }
 

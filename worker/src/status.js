@@ -7,7 +7,7 @@ import { answerCodeRefusal, answerText } from "./responses.js";
 import { writeStatusSentence } from "./status-text.js";
 
 /** @type {import("./responses.js").CodeKind} */
-export const ACCESS_CODE_KIND = {
+const ACCESS_CODE_KIND = {
   secretName: "ACCESS_CODE",
   label: "access code",
   readmeSection: "Setup",
