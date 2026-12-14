@@ -20,7 +20,7 @@ export const PALETTES = {
     field: "#ffffff",
     text: "#1a1a1a",
     muted: "#555555",
-    border: "#6b6b6b",
+    border: "#8e8e93",
     accent: "#0b57d0",
     onAccent: "#ffffff",
     error: "#a00000",
@@ -53,14 +53,14 @@ const STYLE = `
   h2 { font-size: 1.2rem; margin-top: 2rem; }
   a { color: var(--accent); }
   label { display: block; margin-top: 1rem; font-weight: 600; }
-  input[type="tel"], input[type="password"] { -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; width: 100%; max-width: 20rem; font: inherit; color: var(--text); background: var(--field); border: 2px solid var(--border); border-radius: 6px; padding: 0.5rem 0.6rem; margin-top: 0.35rem; }
+  input[type="tel"], input[type="password"] { -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; width: 100%; max-width: 20rem; font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.7rem; margin-top: 0.35rem; }
   .check { display: flex; gap: 0.75rem; align-items: flex-start; font-weight: 400; }
-  .check input { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 1.4rem; height: 1.4rem; margin: 0.1rem 0 0; background: var(--field); border: 2px solid var(--border); border-radius: 4px; }
+  .check input { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 1.4rem; height: 1.4rem; margin: 0.1rem 0 0; background: var(--field); border: 1.5px solid var(--border); border-radius: 4px; }
   input[aria-invalid="true"] { border-color: var(--error); }
   .check input:checked { background: var(--accent); border-color: var(--accent); }
   .check input:checked::after { content: ""; position: absolute; left: 0.4rem; top: 0.1rem; width: 0.35rem; height: 0.75rem; border: solid var(--onAccent); border-width: 0 3px 3px 0; transform: rotate(45deg); }
   input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  input[type="tel"]:focus, input[type="password"]:focus { border-color: var(--accent); outline: 3px solid var(--accent); outline-offset: 2px; }
+  input[type="tel"]:focus, input[type="password"]:focus { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
   button, .button { display: inline-block; margin-top: 1.5rem; font: inherit; font-weight: 600; padding: 0.6rem 1.4rem; color: var(--onAccent); background: var(--accent); border: 2px solid var(--accent); border-radius: 6px; text-decoration: none; }
   .button { font-size: 1.15rem; padding: 0.8rem 1.6rem; margin-top: 0.5rem; }
   .error { color: var(--error); font-weight: 600; margin: 0.4rem 0 0; }

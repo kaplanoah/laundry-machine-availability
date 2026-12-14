@@ -1,14 +1,18 @@
 import { openStore } from "./env.js";
 import { checkCode } from "./gate.js";
 import { answerPage } from "./html.js";
-import { EMPTY_SIGN_UP, writeSignUpPage, writeSignedUpPage, writeSmsConsentText } from "./pages.js";
+import {
+  EMPTY_SIGN_UP,
+  SIGN_UP_TITLE,
+  writeSignUpPage,
+  writeSignedUpPage,
+  writeSmsConsentText,
+} from "./pages.js";
 import { normalizeUsPhoneNumber } from "./phone.js";
 import { ACCESS_REFUSALS } from "./page-refusals.js";
 import { readClientAddress, readForm } from "./request.js";
 import { confirmSignUp } from "./sign-up-confirmation.js";
 import { readTwilioSender } from "./twilio-send.js";
-
-const SIGN_UP_TITLE = "Sign up for washer status texts";
 
 /**
  * @param {FormData} form
