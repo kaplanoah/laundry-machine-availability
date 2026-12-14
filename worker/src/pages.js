@@ -49,7 +49,7 @@ export function writePrivacyPage(site) {
 <ul>
 <li><strong>Your phone number</strong>, when you sign up for texts, with the time you signed up and the consent wording you agreed to. We keep it to know whom we may reply to and as a record of your opt-in.</li>
 <li><strong>The texts you send us.</strong> We read each text only to reply to it with the washer's status. We do not keep its content after replying. Our texting provider, Twilio, keeps message records as described in its own privacy policy.</li>
-<li><strong>Readings from the sensor on the washing machine:</strong> vibration, room light, loudness, and battery level. The sensor's microphone measures only loudness. No audio is recorded, stored, or sent, so no conversations are ever captured.</li>
+<li><strong>Readings from the sensor on the washing machine:</strong> vibration, room light, loudness in 8 broad frequency bands, the sensor's guess at the washer's stage, and battery level. The sensor's microphone measures only how loud the room is: for each 30 seconds, each band's average, loudest moment and variation, and the frequency of the strongest tone. No audio is recorded, stored, or sent, so no conversations are ever captured.</li>
 <li><strong>A one-way hash of your internet address</strong> for up to ten minutes after a wrong access code, to stop guessing. We never keep the address itself.</li>
 </ul>
 

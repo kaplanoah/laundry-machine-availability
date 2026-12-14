@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { answerRequest } from "../worker/src/answer.js";
 import { MAX_FAILED_ATTEMPTS, FAILURE_WINDOW_MS } from "../worker/src/attempts.js";
 import { createFakeStore } from "./fake-store.js";
+import { createSensorReading } from "./sensor-reading-fixture.js";
 
 const ACCESS_CODE = "c".repeat(16);
 const NOW = 1_000_000;
@@ -246,7 +247,7 @@ test("answers the status from the sensor's readings, in the Worker's time zone",
   const startedAt = Date.UTC(2026, 11, 14, 1, 40);
   for (let at = startedAt; at <= startedAt + 5 * 60_000; at += 30_000) {
     await store.recordReading(
-      { sensor: "washer", vibration: 50, loudness: -40, light: 100, battery: 3.9 },
+      createSensorReading({ vibration: 50, loudness: -40, light: 100 }),
       at,
     );
   }
@@ -265,10 +266,7 @@ test("gives times in UTC when TIME_ZONE isn't a real time zone", async () => {
   const env = { ...createEnv(), TIME_ZONE: "Mars/Olympus" };
   const store = env.STORE.getByName();
   const at = Date.UTC(2026, 11, 14, 1, 40);
-  await store.recordReading(
-    { sensor: "washer", vibration: 1, loudness: -70, light: 100, battery: 3.9 },
-    at,
-  );
+  await store.recordReading(createSensorReading({ vibration: 1, loudness: -70, light: 100 }), at);
   const response = await answerRequest(
     createRequest("/status", { code: ACCESS_CODE }),
     env,
