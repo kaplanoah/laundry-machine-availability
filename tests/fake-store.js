@@ -46,5 +46,5 @@ export function createFakeStore() {
     readTextingStatus: (phoneNumber) => readTextingStatus(sql, phoneNumber),
     forgetPhoneNumber: (phoneNumber) => forgetPhoneNumber(sql, phoneNumber),
   };
-  return { binding: { getByName: () => store }, sql };
+  return { binding: { getByName: () => store }, store, sql };
 }

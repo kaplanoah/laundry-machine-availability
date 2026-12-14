@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { answerRequest } from "../worker/src/answer.js";
 import { recordConsent } from "../worker/src/consents.js";
+import { replyToText } from "../worker/src/incoming-text.js";
 import { createFakeStore } from "./fake-store.js";
 import { signLikeTwilio } from "./twilio-sign.js";
 
@@ -143,4 +144,20 @@ test("says how to set up a Worker without a Twilio auth token", async () => {
   );
   assert.equal(response.status, 503);
   assert.match(await response.text(), /TWILIO_AUTH_TOKEN/);
+});
+
+test("replyToText records STOP and START and replies only to signed-up numbers", async () => {
+  const { store, sql } = createFakeStore();
+  const phoneNumber = "+12125550123";
+  assert.equal(await replyToText({ phoneNumber, keyword: null }, store, "Alex Sample", 1), null);
+  recordConsent(sql, { phoneNumber, consentedAt: 1, consentText: "I agree." });
+  assert.match(
+    String(await replyToText({ phoneNumber, keyword: null }, store, "Alex Sample", 2)),
+    /^Alex Sample Laundry:/,
+  );
+  assert.equal(await replyToText({ phoneNumber, keyword: "stop" }, store, "Alex Sample", 3), null);
+  assert.equal(await replyToText({ phoneNumber, keyword: null }, store, "Alex Sample", 4), null);
+  assert.equal(await replyToText({ phoneNumber, keyword: "start" }, store, "Alex Sample", 5), null);
+  assert.equal(store.readTextingStatus(phoneNumber), "signed-up");
+  assert.equal(await replyToText({ phoneNumber, keyword: "help" }, store, "Alex Sample", 6), null);
 });

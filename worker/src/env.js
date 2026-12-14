@@ -24,4 +24,12 @@
  */
 
 /** The one store object, which holds everything the Worker keeps. */
-export const STORE_NAME = "laundry";
+const STORE_NAME = "laundry";
+
+/**
+ * The store, the one place the Worker keeps anything.
+ * @param {Env} env
+ */
+export function openStore(env) {
+  return env.STORE.getByName(STORE_NAME);
+}

@@ -1,43 +1,24 @@
-import { MIN_ACCESS_CODE_LENGTH, readAccessCode } from "./access.js";
-import { FAILURE_WINDOW_MS } from "./attempts.js";
-import { STORE_NAME } from "./env.js";
-import { readForm } from "./form.js";
+import { readAccessCode } from "./access.js";
+import { openStore } from "./env.js";
 import { checkCode } from "./gate.js";
 import { normalizeUsPhoneNumber } from "./phone.js";
+import { readClientAddress, readForm } from "./request.js";
+import { answerCodeRefusal, answerText } from "./responses.js";
 
-/** What each refused admin code check says. */
-const REFUSALS = {
-  "not-set-up": {
-    status: 503,
-    text: `This Worker has no ADMIN_CODE of at least ${MIN_ACCESS_CODE_LENGTH} characters yet. See Deleting a number in the README.`,
-    headers: {},
-  },
-  "held-off": {
-    status: 429,
-    text: "Too many wrong codes. Try again in a few minutes.",
-    headers: { "Retry-After": String(FAILURE_WINDOW_MS / 1000) },
-  },
-  "wrong-code": {
-    status: 401,
-    text: "Send the admin code as an Authorization: Bearer header.",
-    headers: { "WWW-Authenticate": "Bearer" },
-  },
+/** @type {import("./responses.js").CodeKind} */
+const ADMIN_CODE_KIND = {
+  secretName: "ADMIN_CODE",
+  label: "admin code",
+  readmeSection: "Deleting a number",
 };
 
 /**
- * @param {string} text
- * @param {number} [status]
- * @param {Record<string, string>} [headers]
+ * What the owner is told after a deletion.
+ * @param {number} deleted How many records were deleted.
  */
-function answerText(text, status = 200, headers = {}) {
-  return new Response(text, {
-    status,
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "no-store",
-      ...headers,
-    },
-  });
+export function writeForgetResult(deleted) {
+  if (deleted === 0) return "Nothing was kept for that number.";
+  return `Deleted ${deleted} record${deleted === 1 ? "" : "s"} for that number. It gets no more replies.`;
 }
 
 /**
@@ -48,12 +29,15 @@ function answerText(text, status = 200, headers = {}) {
  * @param {number} now
  */
 export async function answerForget(request, env, now) {
-  const code = readAccessCode(request.headers.get("Authorization"));
-  const access = await checkCode(code, env.ADMIN_CODE, request, env, now);
-  if (access !== "allowed") {
-    const { status, text, headers } = REFUSALS[access];
-    return answerText(text, status, headers);
-  }
+  const store = openStore(env);
+  const access = await checkCode({
+    code: readAccessCode(request.headers.get("Authorization")),
+    expectedCode: env.ADMIN_CODE,
+    address: readClientAddress(request),
+    store,
+    now,
+  });
+  if (access !== "allowed") return answerCodeRefusal(access, ADMIN_CODE_KIND);
   const form = await readForm(request);
   const phoneNumber = normalizeUsPhoneNumber(String(form?.get("phone") ?? ""));
   if (phoneNumber === null) {
@@ -62,10 +46,5 @@ export async function answerForget(request, env, now) {
       400,
     );
   }
-  const deleted = await env.STORE.getByName(STORE_NAME).forgetPhoneNumber(phoneNumber);
-  return answerText(
-    deleted === 0
-      ? "Nothing was kept for that number."
-      : `Deleted ${deleted} record${deleted === 1 ? "" : "s"} for that number. It gets no more replies.`,
-  );
+  return answerText(writeForgetResult(await store.forgetPhoneNumber(phoneNumber)));
 }
