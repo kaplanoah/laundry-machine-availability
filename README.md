@@ -35,21 +35,23 @@ See [SECURITY.md](SECURITY.md) for details.
 
 ## Hardware
 
-About $130 for one machine. US parts use the 915 MHz band; elsewhere, buy your region's version.
+About $130 for one machine. These are the parts this project's own sensor uses. US parts use the 915 MHz band; elsewhere, buy your region's version. Rokland sells most of them in the US; the RAK18000 microphone is sold only by [RAKwireless](https://store.rakwireless.com), which also sells the rest.
 
 | Part | Qty | For | Approx. cost |
 | --- | --- | --- | --- |
-| RAK WisBlock Meshtastic Starter Kit (RAK19007 base + RAK4631 core) | 1 | Sensor board | $35 |
-| RAK1904 accelerometer (LIS3DH) | 1 | Vibration | $7 |
-| RAK12010 light sensor (VEML7700) | 1 | Room light | $7 |
-| RAK18000 PDM microphone | 1 | Loudness | $3 |
-| 3.7 V LiPo, 2000 to 3000 mAh, JST PH 2.0 plug | 1 | Sensor battery | $10 to $15 |
+| RAK WisBlock Meshtastic Starter Kit, US915 (RAK19007 base, RAK4631 core, LoRa and BLE antennas, USB-C cable, screws) | 1 | Sensor board | $35 |
+| RAK1904 accelerometer (LIS3DH), in sensor slot A or B | 1 | Vibration | $3 to $7 |
+| RAK12010 light sensor (VEML7700), in sensor slot A or B | 1 | Room light | $7 |
+| RAK18000 PDM microphone, in the IO slot | 1 | Loudness | $3 |
+| PKCELL 3.7 V 2000 mAh LiPo with JST PH 2.0 plug | 1 | Sensor battery | $13 |
 | Rubber-coated magnet pads | 2 | Mounting | $10 to $20 |
-| RAK19007 base board | 1 | Bridge | $15 |
-| RAK3312 core (ESP32-S3 + LoRa) | 1 | Bridge | $20 |
-| USB-C wall adapter | 1 | Bridge power |  |
+| RAK19007 base board (ver B or C) | 1 | Bridge | $10 to $15 |
+| RAK3312 core (ESP32-S3 + SX1262), 900 MHz version, with antennas | 1 | Bridge | $15 to $20 |
+| USB-C cable and USB wall adapter | 1 | Bridge power |  |
 
-Check the battery's polarity against the board before plugging it in; JST PH plugs are not wired the same by every seller. Before buying magnets, check that a magnet sticks to the back of your machine; some have plastic panels.
+WisBlock modules snap onto the base boards and screw down, so there is no soldering, breadboard or wiring. The bridge stays plugged in; the sensor's battery recharges from a USB-C power bank.
+
+Check the battery's polarity against the + and - marks on the base board before plugging it in; JST PH plugs are not wired the same by every seller. Before buying magnets, check that a magnet sticks to the back of your machine; some have plastic panels. An enclosure comes later (see the [Roadmap](#roadmap)): choose one that fits the board and the battery side by side, with a small hole over the microphone.
 
 ## Setup
 
