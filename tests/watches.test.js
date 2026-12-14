@@ -48,10 +48,18 @@ function createSignedUpStore() {
 }
 
 test("knows a request to be texted when the washer is done", () => {
-  for (const body of ["notify me", "Notify", "let me know when it's done", "text me when free"]) {
+  for (const body of [
+    "YES",
+    "yes",
+    "Yes please",
+    "notify me",
+    "Notify",
+    "let me know when it's done",
+    "text me when free",
+  ]) {
     assert.equal(isWatchRequest(body), true, body);
   }
-  for (const body of ["washer?", "is it free", "known issue?"]) {
+  for (const body of ["washer?", "is it free", "known issue?", "yesterday's load?"]) {
     assert.equal(isWatchRequest(body), false, body);
   }
 });
@@ -70,10 +78,10 @@ test("a busy washer's reply offers a text, and asking for one opens a watch", as
   const busyStore = { ...store, readMachineStatus: () => RUNNING };
   const asked = { phoneNumber: PHONE, keyword: null };
   const status = await replyToText({ ...asked, body: "washer?" }, busyStore, VOICE, START);
-  assert.match(String(status), /Reply "notify" to get a text when it's done\.$/);
+  assert.match(String(status), /Want a text when this cycle is done\? Reply YES\.$/);
   assert.deepEqual(listWatchedSensors(sql), []);
-  const watching = await replyToText({ ...asked, body: "notify me" }, busyStore, VOICE, START);
-  assert.match(String(watching), /We'll text you when it finishes\.$/);
+  const watching = await replyToText({ ...asked, body: "YES" }, busyStore, VOICE, START);
+  assert.match(String(watching), /Got it\. Will text you when this cycle finishes\.$/);
   assert.deepEqual(listWatchedSensors(sql), ["washer"]);
 });
 
