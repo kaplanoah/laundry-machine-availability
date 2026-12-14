@@ -124,6 +124,11 @@ On an iPhone (or iPad, Mac or Apple Watch with the same Apple account):
 
    Siri sends YES from your own phone, the same as replying to a text, so only a number that signed up at `/sms` can ask, and only for itself. The reply comes back as a text: "Got it. Will text you when this cycle finishes."
 
+   Shortcuts syncs through iCloud, so the shortcut also runs on that person's Mac, iPad and Apple Watch. The YES text always goes from their iPhone's number, which is the one that must be signed up:
+   - **Mac or iPad:** turn on Text Message Forwarding for it on the iPhone (Settings > Apps > Messages > Text Message Forwarding). The service's number is a plain SMS number, so the text is relayed through the iPhone, which must be on and online.
+   - **Apple Watch:** the text goes through the paired iPhone, or over the Watch's own cellular connection if it has one.
+   - **Each person** needs their own copy of the shortcut (share it as described below) and their own sign-up at `/sms`.
+
 If Siri says "Send the access code as an Authorization: Bearer header", the header is missing or the code is wrong; check step 2. After you change `ACCESS_CODE`, update the header the same way.
 
 To share it with your household, share the shortcut from the Shortcuts app. The shared copy contains the access code, so share it only with people you'd give the code to.
