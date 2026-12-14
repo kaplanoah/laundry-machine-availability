@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PALETTES } from "../worker/src/html.js";
+import { answerPage, PALETTES } from "../worker/src/html.js";
 
 /**
  * WCAG 2.2's relative luminance of a #rrggbb color.
@@ -41,3 +41,9 @@ for (const [scheme, palette] of Object.entries(PALETTES)) {
     }
   });
 }
+
+test("text fields have a thin, clean outline", async () => {
+  const page = await answerPage("Test", "<p>Hi</p>").text();
+  assert.match(page, /input\[type="password"\] \{[^}]*border: 1px solid var\(--border\)/);
+  assert.equal(PALETTES.light.border, "#8e8e93");
+});
