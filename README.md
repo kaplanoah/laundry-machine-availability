@@ -225,9 +225,14 @@ curl -X POST -H "Authorization: Bearer <your bridge key>" -H "Content-Type: appl
 
 `vibration` is average movement in milli-g with gravity removed, `loudness` is average loudness in dBFS, `light` is lux, and `battery` is volts. The three band lists give, for each of 8 frequency bands from 62.5 Hz to 8 kHz (lowest first), the average level and the loudest 64 ms in dBFS, and how much the level moved, in dB. `tone` is the strongest tone's frequency in Hz, and `stage` is the sensor's own guess: `idle`, `water`, `tumbling` or `spinning`. The Worker still decides in use or available itself; it logs the sensor's guess beside its readings so the two can be compared. The Worker stamps each reading when it arrives, keeps readings for 90 days to tune detection, and keeps every cycle it finds.
 
-### Optional: Claude review on pull requests
+### Automated pull request reviews
 
-`.github/workflows/review.yml` has Claude review each pull request against [AGENTS.md](AGENTS.md). Add a `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` repository secret to turn it on; without one, the review is skipped.
+The required `review` check can use Claude or Codex. Claude is the default. Set the repository variable `TRUSTED_REVIEW_DEFAULT_PROVIDER` to `codex` to change the default.
+
+- Claude uses the repository secret `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`.
+- Codex uses the repository secret `TRUSTED_REVIEW_OPENAI_API_KEY`. Its review is posted as a PR comment with the commit SHA.
+- The owner can switch a PR with the `review-provider:codex` or `review-provider:claude` label. The most recently added active owner label wins and starts a fresh review. A selected provider's error fails the check.
+- Drafts, Dependabot PRs and forks are skipped. Changes to the review workflow or provider selection need a manual review.
 
 ## Firmware
 
