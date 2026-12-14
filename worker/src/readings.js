@@ -8,11 +8,32 @@ const CYCLES_TO_READ = 100;
 /** How long raw readings are kept, long enough to tune detection on a season of real cycles. */
 export const READINGS_KEPT_MS = 90 * 24 * 60 * 60 * 1000;
 
+/**
+ * Columns added to readings after it was first made, with their types. Rows kept from before have
+ * them empty.
+ */
+const ADDED_READING_COLUMNS = [
+  ["band_means", "TEXT"],
+  ["band_peaks", "TEXT"],
+  ["band_spreads", "TEXT"],
+  ["tone", "REAL"],
+  ["stage", "TEXT"],
+];
+
 /** @param {import("./attempts.js").SqlStorage} sql */
 export function createReadingsTables(sql) {
   sql.exec(
     "CREATE TABLE IF NOT EXISTS readings (sensor TEXT NOT NULL, received_at INTEGER NOT NULL, vibration REAL NOT NULL, loudness REAL NOT NULL, light REAL NOT NULL, battery REAL NOT NULL)",
   );
+  const columns = new Set(
+    sql
+      .exec("PRAGMA table_info(readings)")
+      .toArray()
+      .map((column) => column.name),
+  );
+  for (const [name, type] of ADDED_READING_COLUMNS) {
+    if (!columns.has(name)) sql.exec(`ALTER TABLE readings ADD COLUMN ${name} ${type}`);
+  }
   sql.exec("CREATE INDEX IF NOT EXISTS readings_by_time ON readings (received_at)");
   sql.exec(
     "CREATE TABLE IF NOT EXISTS detection_states (sensor TEXT PRIMARY KEY, state TEXT NOT NULL)",
@@ -43,14 +64,20 @@ export function readDetectionState(sql, sensor) {
  */
 export function recordReading(sql, reading, now, settings) {
   const { sensor, vibration, loudness, light, battery } = reading;
+  // The band lists are kept as JSON text; SQLite's json_extract reads them back for tuning.
   sql.exec(
-    "INSERT INTO readings (sensor, received_at, vibration, loudness, light, battery) VALUES (?, ?, ?, ?, ?, ?)",
+    "INSERT INTO readings (sensor, received_at, vibration, loudness, light, battery, band_means, band_peaks, band_spreads, tone, stage) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     sensor,
     now,
     vibration,
     loudness,
     light,
     battery,
+    JSON.stringify(reading.bandMeans),
+    JSON.stringify(reading.bandPeaks),
+    JSON.stringify(reading.bandSpreads),
+    reading.tone,
+    reading.stage,
   );
   sql.exec("DELETE FROM readings WHERE received_at < ?", now - READINGS_KEPT_MS);
   const step = advanceDetection(

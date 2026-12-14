@@ -16,13 +16,14 @@
 
 /**
  * The Worker's bindings, secrets and settings. ACCESS_CODE, ADMIN_CODE, BRIDGE_KEY and TWILIO_AUTH_TOKEN are secrets;
- * BRAND_NAME, CONTACT_EMAIL and TIME_ZONE are set on the Worker too, so the public repository names none.
+ * BRAND_NAME, CONTACT_EMAIL, TEXTING_NUMBER and TIME_ZONE are set on the Worker too, so the public repository names none.
  * @typedef {object} Env
  * @property {string} [ACCESS_CODE]
  * @property {string} [ADMIN_CODE] Only the owner's: lets them delete a number on request.
  * @property {string} [BRIDGE_KEY] Only the bridge's: lets it send readings.
  * @property {string} [BRAND_NAME]
  * @property {string} [CONTACT_EMAIL]
+ * @property {string} [TEXTING_NUMBER] The Twilio number people text, like 212-555-0123.
  * @property {string} [TIME_ZONE] The household's IANA time zone, like America/Chicago.
  * @property {string} [TWILIO_AUTH_TOKEN]
  * @property {{ getByName(name: string): Store }} STORE

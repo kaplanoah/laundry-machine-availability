@@ -3,26 +3,68 @@ import assert from "node:assert/strict";
 import { DETECTION_SETTINGS } from "../worker/src/detection-settings.js";
 import {
   READINGS_KEPT_MS,
+  createReadingsTables,
   readDetectionState,
   readMachineStatus,
   readRecentCycles,
   recordReading,
 } from "../worker/src/readings.js";
-import { createFakeStore } from "./fake-store.js";
+import { createFakeStore, createSqlStorage } from "./fake-store.js";
+import { QUIET_SOUND, createSensorReading } from "./sensor-reading-fixture.js";
 import { FRONT_LOADER_CYCLE, IDLE, simulateReadings } from "./simulated-readings.js";
 
 const START = 1_800_000_000_000;
 
-/** @param {{ vibration: number, loudness: number }} measurements */
+/**
+ * @param {{ vibration: number, loudness: number }} measurements
+ * @returns {import("../worker/src/sensor-reading.js").SensorReading}
+ */
 function createReading(measurements) {
-  return { sensor: "washer", light: 80, battery: 3.9, ...measurements };
+  return createSensorReading({ light: 80, ...measurements });
 }
 
 test("keeps each reading, stamped when it arrived", () => {
   const { sql } = createFakeStore();
   recordReading(sql, createReading({ vibration: 30, loudness: -40 }), START, DETECTION_SETTINGS);
   assert.deepEqual(sql.exec("SELECT * FROM readings").toArray(), [
-    { sensor: "washer", received_at: START, vibration: 30, loudness: -40, light: 80, battery: 3.9 },
+    {
+      sensor: "washer",
+      received_at: START,
+      vibration: 30,
+      loudness: -40,
+      light: 80,
+      battery: 3.9,
+      band_means: JSON.stringify(QUIET_SOUND.bandMeans),
+      band_peaks: JSON.stringify(QUIET_SOUND.bandPeaks),
+      band_spreads: JSON.stringify(QUIET_SOUND.bandSpreads),
+      tone: 93.75,
+      stage: "idle",
+    },
+  ]);
+  const [row] = sql
+    .exec("SELECT json_extract(band_means, '$[1]') AS second_band FROM readings")
+    .toArray();
+  assert.equal(row?.second_band, -82.5);
+});
+
+test("adds the sound and stage columns to a readings table made before them", () => {
+  const sql = createSqlStorage();
+  sql.exec(
+    "CREATE TABLE readings (sensor TEXT NOT NULL, received_at INTEGER NOT NULL, vibration REAL NOT NULL, loudness REAL NOT NULL, light REAL NOT NULL, battery REAL NOT NULL)",
+  );
+  sql.exec("INSERT INTO readings VALUES ('washer', ?, 30, -40, 80, 3.9)", START);
+  createReadingsTables(sql);
+  createReadingsTables(sql);
+  recordReading(
+    sql,
+    createReading({ vibration: 30, loudness: -40 }),
+    START + 1,
+    DETECTION_SETTINGS,
+  );
+  const rows = sql.exec("SELECT received_at, stage FROM readings ORDER BY received_at").toArray();
+  assert.deepEqual(rows, [
+    { received_at: START, stage: null },
+    { received_at: START + 1, stage: "idle" },
   ]);
 });
 

@@ -7,6 +7,7 @@ import {
   writeSignedUpPage,
   writeSmsConsentText,
   writeTermsPage,
+  writeTextLink,
 } from "../worker/src/pages.js";
 
 const SITE = { brandName: "Alex Sample", contactEmail: "help@example.com" };
@@ -56,7 +57,10 @@ test("the sign-up form has two separate unchecked boxes and links to both polici
   const page = writeSignUpPage(SITE);
   const boxes = page.match(/<input type="checkbox"[^>]*>/g) ?? [];
   assert.equal(boxes.length, 2);
-  for (const box of boxes) assert.doesNotMatch(box, /checked/);
+  for (const box of boxes) {
+    assert.doesNotMatch(box, /checked/);
+    assert.match(box, /required/, "the browser points at an unchecked box before sending");
+  }
   assert.match(page, /name="sms_consent"/);
   assert.match(page, /name="policy_consent"/);
   assert.match(page, /href="\/privacy"/);
@@ -66,13 +70,59 @@ test("the sign-up form has two separate unchecked boxes and links to both polici
 test("pages escape what the owner and the visitor typed", () => {
   const page = writeSignUpPage(
     { brandName: "<b>Alex</b>", contactEmail: "a@example.com" },
-    { error: "bad <script>", phoneNumber: '"><script>' },
+    {
+      values: {
+        phoneNumber: '"><script>',
+        code: '"><script>',
+        smsConsent: true,
+        policyConsent: false,
+      },
+      errors: { form: "bad <script>", phoneNumber: "bad <script>", code: "bad <script>" },
+    },
   );
   assert.doesNotMatch(page, /<b>Alex<\/b>|<script>/);
   assert.equal(
     escapeHtml(`<a href="x">'&'</a>`),
     "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;",
   );
+});
+
+test("a returned form keeps what was entered and shows each error by its field", () => {
+  const page = writeSignUpPage(SITE, {
+    values: {
+      phoneNumber: "212-555-0123",
+      code: "c".repeat(16),
+      smsConsent: false,
+      policyConsent: true,
+    },
+    errors: { smsConsent: "To get texts, check this box." },
+  });
+  assert.match(page, /id="phone"[^>]*value="212-555-0123"/);
+  assert.match(page, /id="code"[^>]*value="c{16}"/);
+  assert.match(page, /<input [^>]*id="policy-consent"[^>]* checked/);
+  assert.doesNotMatch(page, /<input [^>]*id="sms-consent"[^>]* checked/);
+  assert.match(
+    page,
+    /<input [^>]*id="sms-consent"[^>]*aria-invalid="true" aria-describedby="sms-consent-error">/,
+  );
+  assert.match(
+    page,
+    /<p class="error" id="sms-consent-error" role="alert">To get texts, check this box.<\/p>/,
+  );
+  assert.equal(page.match(/aria-invalid/g)?.length, 1, "only the box that's wrong is marked");
+  // The error sits right after its box, before the next one.
+  assert.ok(page.indexOf('sms-consent-error"') < page.indexOf('id="policy-consent"'));
+});
+
+test("the signed-up page has a button that writes the first question to the texting number", () => {
+  assert.equal(writeTextLink("+12125550199"), "sms:+12125550199?&body=washer%3F");
+  const page = writeSignedUpPage({ ...SITE, textingNumber: "+12125550199" });
+  assert.match(
+    page,
+    /<a class="button" href="sms:\+12125550199\?&amp;body=washer%3F">Text "washer\?"<\/a>/,
+  );
+  assert.doesNotMatch(writeSignedUpPage(SITE), /sms:/, "no number set, no button");
+  assert.doesNotMatch(writeSignedUpPage({ ...SITE, textingNumber: null }), /sms:/);
 });
 
 test("the signed-up page tells someone who texted STOP to text START first", () => {

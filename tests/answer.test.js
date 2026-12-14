@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { answerRequest } from "../worker/src/answer.js";
 import { MAX_FAILED_ATTEMPTS, FAILURE_WINDOW_MS } from "../worker/src/attempts.js";
 import { createFakeStore } from "./fake-store.js";
+import { createSensorReading } from "./sensor-reading-fixture.js";
 
 const ACCESS_CODE = "c".repeat(16);
 const NOW = 1_000_000;
@@ -207,6 +208,43 @@ test("records nothing when a box is unchecked, the number is wrong, or the code 
   assert.deepEqual(readConsents(store), []);
 });
 
+test("after signing up, offers a button to text the Worker's number", async () => {
+  const env = { ...createEnv(), TEXTING_NUMBER: "(212) 555-0199" };
+  const response = await answerRequest(createSignUp(COMPLETE_SIGN_UP), env, NOW);
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /href="sms:\+12125550199\?&amp;body=washer%3F"/);
+});
+
+test("a missing box shows its own error and keeps everything else that was entered", async () => {
+  const response = await answerRequest(
+    createSignUp({ ...COMPLETE_SIGN_UP, sms_consent: "" }),
+    createEnv(),
+    NOW,
+  );
+  assert.equal(response.status, 400);
+  const page = await response.text();
+  assert.match(page, /id="phone"[^>]*value="\(212\) 555-0123"/);
+  assert.match(page, new RegExp(`id="code"[^>]*value="${ACCESS_CODE}"`));
+  assert.match(page, /<input [^>]*id="policy-consent"[^>]* checked/);
+  assert.match(page, /id="sms-consent-error"/);
+  assert.equal(page.match(/class="error"/g)?.length, 1);
+});
+
+test("a wrong code is cleared and marked, and the rest is kept", async () => {
+  const response = await answerRequest(
+    createSignUp({ ...COMPLETE_SIGN_UP, code: "guess" }),
+    createEnv(),
+    NOW,
+  );
+  assert.equal(response.status, 403);
+  const page = await response.text();
+  assert.match(page, /id="code"[^>]*value=""[^>]*aria-invalid="true"/);
+  assert.match(page, /id="code-error"[^>]*>That access code isn&#39;t right/);
+  assert.doesNotMatch(page, /guess/);
+  assert.match(page, /<input [^>]*id="sms-consent"[^>]* checked/);
+  assert.match(page, /<input [^>]*id="policy-consent"[^>]* checked/);
+});
+
 test("answers 400, not a crash, to a sign-up that isn't a form", async () => {
   const request = new Request("https://example.com/sms", {
     method: "POST",
@@ -246,7 +284,7 @@ test("answers the status from the sensor's readings, in the Worker's time zone",
   const startedAt = Date.UTC(2026, 11, 14, 1, 40);
   for (let at = startedAt; at <= startedAt + 5 * 60_000; at += 30_000) {
     await store.recordReading(
-      { sensor: "washer", vibration: 50, loudness: -40, light: 100, battery: 3.9 },
+      createSensorReading({ vibration: 50, loudness: -40, light: 100 }),
       at,
     );
   }
@@ -265,10 +303,7 @@ test("gives times in UTC when TIME_ZONE isn't a real time zone", async () => {
   const env = { ...createEnv(), TIME_ZONE: "Mars/Olympus" };
   const store = env.STORE.getByName();
   const at = Date.UTC(2026, 11, 14, 1, 40);
-  await store.recordReading(
-    { sensor: "washer", vibration: 1, loudness: -70, light: 100, battery: 3.9 },
-    at,
-  );
+  await store.recordReading(createSensorReading({ vibration: 1, loudness: -70, light: 100 }), at);
   const response = await answerRequest(
     createRequest("/status", { code: ACCESS_CODE }),
     env,

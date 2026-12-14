@@ -1,8 +1,9 @@
 #include <Arduino.h>
 // The basement sensor: a RAK4631 with a RAK1904 accelerometer, a RAK12010 light sensor and a
 // RAK18000 microphone. It only reads its sensors, hands the samples to the core's summaries, and
-// sends each summary over LoRa. The microphone's samples are summed into a loudness number as
-// they arrive and then overwritten; they are never stored, printed or sent.
+// sends each summary over LoRa. The microphone's samples are turned into loudness and sound band
+// numbers as they arrive and then overwritten; they are never kept past one 64 ms frame, and
+// never printed or sent.
 #include <Adafruit_LittleFS.h>
 #include <Adafruit_VEML7700.h>
 #include <InternalFileSystem.h>
@@ -14,6 +15,8 @@
 #include <radio_settings.h>
 #include <reading_message.h>
 #include <send_policy.h>
+#include <sound_bands.h>
+#include <stage_guess.h>
 #include <summaries.h>
 
 #include "config.h"
@@ -33,7 +36,7 @@ constexpr int BATTERY_PIN = PIN_A0;   // The battery divider, on AIN3.
 constexpr int MICROPHONE_DATA_PIN = 21;
 constexpr int MICROPHONE_CLOCK_PIN = 4;
 constexpr uint8_t ACCELEROMETER_ADDRESS = 0x18;
-constexpr int MICROPHONE_SAMPLE_RATE = 16000;
+constexpr int MICROPHONE_SAMPLE_RATE = SOUND_SAMPLE_RATE;
 constexpr size_t MICROPHONE_BUFFER_SAMPLES = 256;
 
 constexpr uint32_t WINDOW_MS = RANGE_TEST_MODE ? 5000 : 30000;
@@ -48,8 +51,10 @@ Adafruit_VEML7700 lightSensor;
 RunningStatistics vibration;
 RunningStatistics light;
 LoudnessSums loudness;
+SoundBands soundBands;
 
 int16_t microphoneBuffer[MICROPHONE_BUFFER_SAMPLES];
+int16_t microphoneSamples[MICROPHONE_BUFFER_SAMPLES];  // Taken out of the buffer, then summarized.
 volatile size_t microphoneSamplesReady = 0;
 
 uint32_t bootCount = 0;
@@ -123,16 +128,21 @@ void startWindow(uint32_t now) {
   resetStatistics(vibration);
   resetStatistics(light);
   resetLoudness(loudness);
+  resetSoundBands(soundBands);
   windowStartedAt = now;
 }
 
 void addMicrophoneSamples() {
   if (microphoneSamplesReady == 0) return;
+  // Copied out quickly with interrupts off, then summarized with them back on: an FFT takes too
+  // long to hold up the radio and I2C.
   noInterrupts();
   size_t count = microphoneSamplesReady;
-  addAudioSamples(loudness, microphoneBuffer, count);
+  memcpy(microphoneSamples, microphoneBuffer, count * sizeof(int16_t));
   microphoneSamplesReady = 0;
   interrupts();
+  addAudioSamples(loudness, microphoneSamples, count);
+  addSoundSamples(soundBands, microphoneSamples, count);
 }
 
 ReadingMessage summarizeWindow() {
@@ -143,6 +153,8 @@ ReadingMessage summarizeWindow() {
   message.vibrationMilliG = summarizeVibration(vibration);
   message.loudnessDeciDbfs = summarizeLoudness(loudness);
   message.lightDeciLux = summarizeLight(light);
+  message.sound = summarizeSound(soundBands);
+  message.stage = guessStage(DEFAULT_STAGE_SETTINGS, message.vibrationMilliG, message.sound);
   message.batteryMillivolts = convertBatteryReadingToMillivolts(uint16_t(analogRead(BATTERY_PIN)));
   return message;
 }
@@ -152,10 +164,11 @@ void sendMessage(const ReadingMessage &message) {
   size_t length = packReadingMessage(message, LORA_KEY, sizeof(LORA_KEY), packet, sizeof(packet));
   if (length == 0) stopWithError("SENSOR_ID in config.h isn't a valid id");
   int state = radio.transmit(packet, length);
-  Serial.printf("Sent #%lu: vibration %u mg, loudness %d.%d dBFS, battery %u mV, radio %d\n",
-                (unsigned long)message.sequence, message.vibrationMilliG,
-                message.loudnessDeciDbfs / 10, abs(message.loudnessDeciDbfs % 10),
-                message.batteryMillivolts, state);
+  Serial.printf(
+      "Sent #%lu: vibration %u mg, loudness %d.%d dBFS, tone %u Hz, %s, battery %u mV, radio %d\n",
+      (unsigned long)message.sequence, message.vibrationMilliG, message.loudnessDeciDbfs / 10,
+      abs(message.loudnessDeciDbfs % 10), message.sound.toneHz, nameStage(message.stage),
+      message.batteryMillivolts, state);
   radio.sleep();
 }
 

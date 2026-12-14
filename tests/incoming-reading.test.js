@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import { answerRequest } from "../worker/src/answer.js";
 import { MAX_FAILED_ATTEMPTS_OVERALL } from "../worker/src/attempts.js";
 import { createFakeStore } from "./fake-store.js";
+import { createSensorReading } from "./sensor-reading-fixture.js";
 
 const BRIDGE_KEY = "b".repeat(32);
 const NOW = 1_800_000_000_000;
-const READING = { sensor: "washer", vibration: 42.5, loudness: -38, light: 120, battery: 3.9 };
+const READING = createSensorReading();
 
 /** @param {Record<string, string | undefined>} [secrets] */
 function createSetup(secrets = { BRIDGE_KEY }) {

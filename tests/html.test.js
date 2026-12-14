@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { PALETTES } from "../worker/src/html.js";
+
+/**
+ * WCAG 2.2's relative luminance of a #rrggbb color.
+ * @param {string} color
+ */
+function findLuminance(color) {
+  const channels = [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16) / 255);
+  const [red, green, blue] = channels.map((channel) =>
+    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+  );
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+/**
+ * @param {string} first
+ * @param {string} second
+ */
+function findContrast(first, second) {
+  const [lighter, darker] = [findLuminance(first), findLuminance(second)].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+test("checks contrast the way WCAG does", () => {
+  assert.equal(findContrast("#000000", "#ffffff"), 21);
+  assert.equal(findContrast("#777777", "#777777"), 1);
+});
+
+for (const [scheme, palette] of Object.entries(PALETTES)) {
+  test(`the ${scheme} colors are readable and the fields' edges are clear`, () => {
+    for (const color of [palette.text, palette.accent, palette.error, palette.muted]) {
+      assert.ok(findContrast(color, palette.background) >= 4.5, `${color} text`);
+    }
+    assert.ok(findContrast(palette.text, palette.field) >= 4.5, "typed text");
+    assert.ok(findContrast(palette.onAccent, palette.accent) >= 4.5, "button text");
+    for (const edge of [palette.border, palette.accent, palette.error]) {
+      assert.ok(findContrast(edge, palette.background) >= 3, `${edge} on the page`);
+      assert.ok(findContrast(edge, palette.field) >= 3, `${edge} on a field`);
+    }
+  });
+}
