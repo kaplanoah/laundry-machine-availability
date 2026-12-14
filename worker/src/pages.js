@@ -80,7 +80,7 @@ export function writePrivacyPage(site) {
 <li><strong>The texts you send us.</strong> We read each text only to reply to it with the washing machine's status. We do not keep its content after replying. Our texting provider, Twilio, keeps message records as described in its own privacy policy. To word each reply so it fits the question, we send the text's words, without your phone number, to Anthropic, whose Claude model writes the wording. Anthropic handles them as described in its own policies.</li>
 <li><strong>A request to be texted when the washing machine is done</strong>, if you send one: your phone number and when you asked, until that text goes out, you text STOP, or ${WATCH_EXPIRES_HOURS} hours pass. When a reply offers that text, we also note the offer for ${WATCH_OFFER_MINUTES} minutes, so that "ok" or "thanks" can answer it, and then delete it.</li>
 <li><strong>Readings from the sensor on the washing machine.</strong> See "The sensor and its microphone" below.</li>
-<li><strong>A one-way hash of your internet address, only if a wrong access code is entered.</strong> Your address itself is never stored. To stop people from guessing the access code, we keep only a hash of it: a scrambled code, made with a secret key, that can't be turned back into the address. We delete it within an hour.</li>
+<li><strong>An irreversible one-way hash of your internet address, only if a wrong access code is entered.</strong> Your address itself is never stored. To stop people from guessing the access code, we keep a scrambled code, made with a secret key, that can't be turned back into your address. We delete it within an hour.</li>
 </ul>
 
 <h2>The sensor and its microphone</h2>
@@ -101,7 +101,7 @@ export function writePrivacyPage(site) {
 <p>Reply STOP to stop all texts. To have your phone number and consent record deleted, email ${writeContactLink(site)}.</p>
 
 <h2>Contact</h2>
-<p>${brand}, ${writeContactLink(site)}</p>`;
+<p>${writeContactLink(site)}</p>`;
 }
 
 /** @param {Site} site */
@@ -124,7 +124,7 @@ export function writeTermsPage(site) {
 <p>The washing machine's status comes from a sensor and may sometimes be wrong or out of date. The service is provided as is, without any warranty.</p>
 
 <h2>Contact</h2>
-<p>${brand}, ${writeContactLink(site)}</p>`;
+<p>${writeContactLink(site)}</p>`;
 }
 
 /**
