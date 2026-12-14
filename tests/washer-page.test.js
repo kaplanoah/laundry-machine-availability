@@ -110,3 +110,10 @@ test("a Worker with no access code says the washer page isn't open yet", async (
   assert.match(page, /The washing machine page isn&#39;t open yet/);
   assert.doesNotMatch(page, /Sign-up/);
 });
+
+test("the old /washer address sends home-screen icons and bookmarks to the new page", async () => {
+  const response = await answerRequest(new Request("https://example.com/washer"), createEnv(), NOW);
+  assert.equal(response.status, 301);
+  assert.equal(response.headers.get("Location"), "/washing-machine");
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+});
