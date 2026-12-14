@@ -40,7 +40,7 @@ const ALLOWED_METHODS = {
  * @param {Request} request
  * @param {import("./env.js").Env} env
  * @param {number} now
- * @param {typeof fetch} [fetcher] Reaches Twilio to send texts; tests pass a fake.
+ * @param {typeof fetch} [fetcher] Reaches Twilio and the Claude API; tests pass a fake.
  */
 export async function answerRequest(request, env, now, fetcher = fetch) {
   const { pathname } = new URL(request.url);
@@ -50,7 +50,7 @@ export async function answerRequest(request, env, now, fetcher = fetch) {
     return answerText(`Use ${methods.join(" or ")}.`, 405, { Allow: methods.join(", ") });
   }
   if (pathname === "/health") return answerText("ok");
-  if (pathname === "/status") return answerStatus(request, env, now);
+  if (pathname === "/status") return answerStatus(request, env, now, fetcher);
   if (pathname === "/admin/forget") return answerForget(request, env, now);
   if (pathname === "/readings") return answerReading(request, env, now);
   const site = readSite(env);
@@ -63,6 +63,6 @@ export async function answerRequest(request, env, now, fetcher = fetch) {
   if (pathname === "/") return answerPage("Laundry Machine Availability", writeHomePage(site));
   if (pathname === "/privacy") return answerPage("Privacy Policy", writePrivacyPage(site));
   if (pathname === "/terms") return answerPage("Terms & Conditions", writeTermsPage(site));
-  if (pathname === "/twilio") return answerIncomingText(request, env, site, now);
+  if (pathname === "/twilio") return answerIncomingText(request, env, site, now, fetcher);
   return answerSignUp(request, env, site, now, fetcher);
 }

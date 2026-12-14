@@ -12,13 +12,15 @@
  * @property {(phoneNumber: string, now: number) => Promise<boolean> | boolean} claimIntroduction
  * @property {(phoneNumber: string, now: number) => Promise<boolean> | boolean} claimConfirmation
  * @property {(phoneNumber: string, sensor: string, now: number) => Promise<void> | void} recordWatch
+ * @property {(phoneNumber: string, now: number) => Promise<void> | void} recordWatchOffer
+ * @property {(phoneNumber: string, now: number) => Promise<boolean> | boolean} claimWatchOffer
  * @property {(phoneNumber: string) => Promise<void> | void} releaseConfirmation
  * @property {(reading: import("./sensor-reading.js").SensorReading, now: number) => Promise<void> | void} recordReading
  * @property {(sensor: string, now: number) => Promise<import("./machine-status.js").MachineStatus> | import("./machine-status.js").MachineStatus} readMachineStatus
  */
 
 /**
- * The Worker's bindings, secrets and settings. ACCESS_CODE, ADMIN_CODE, BRIDGE_KEY, TWILIO_AUTH_TOKEN and the TWILIO_API_KEY ones are secrets;
+ * The Worker's bindings, secrets and settings. ACCESS_CODE, ADMIN_CODE, BRIDGE_KEY, TWILIO_AUTH_TOKEN, ANTHROPIC_API_KEY and the TWILIO_API_KEY ones are secrets;
  * BRAND_NAME, CONTACT_EMAIL, TEXTING_NUMBER and TIME_ZONE are set on the Worker too, so the public repository names none.
  * @typedef {object} Env
  * @property {string} [ACCESS_CODE]
@@ -35,6 +37,8 @@
  * @property {string} [TWILIO_API_KEY_SID]
  * @property {string} [TWILIO_API_KEY_SECRET]
  * @property {string} [TWILIO_MESSAGING_SERVICE_SID] The Messaging Service the texting campaign is registered on.
+ * @property {string} [ANTHROPIC_API_KEY] Lets Claude word answers to fit the question; without it,
+ *   answers keep the fixed wording.
  * @property {{ getByName(name: string): Store }} STORE
  */
 

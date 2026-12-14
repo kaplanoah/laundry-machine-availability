@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { answerRequest } from "../worker/src/answer.js";
 import { recordConsent } from "../worker/src/consents.js";
 import { replyToText } from "../worker/src/incoming-text.js";
+import { createFakeClaude } from "./fake-claude.js";
 import { createFakeStore } from "./fake-store.js";
 import { signLikeTwilio } from "./twilio-sign.js";
 
@@ -11,10 +12,10 @@ const WEBHOOK_URL = "https://example.com/twilio";
 const SIGNED_UP = "+12125550123";
 const STRANGER = "+12125550188";
 const NOW = 1_000_000;
-const VOICE = { brandName: "Alex Sample", timeZone: "UTC", canSendTexts: true };
+const VOICE = { brandName: "Alex Sample", timeZone: "UTC", canSendTexts: true, phrase: null };
 const NO_REPLY = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>';
 const STATUS_REPLY =
-  "<Message>Alex Sample&#39;s Washing Machine Availability: The sensor hasn&#39;t reported yet, so the washing machine&#39;s status is unknown. Check the machine directly or try again later.</Message>";
+  "<Message>Alex Sample&#39;s Washing Machine Availability: The sensor hasn&#39;t reported yet, so the washing machine&#39;s status is unknown. Check the machine directly or try again later. Reply STOP to opt out.</Message>";
 
 function createSetup() {
   const store = createFakeStore();
@@ -178,7 +179,7 @@ test("replyToText records STOP and START and replies only to signed-up numbers",
   );
 });
 
-test("only the first reply after each opt-in opens with the brand name", async () => {
+test("only the first reply after each opt-in opens with the brand name and says how to opt out", async () => {
   const { store, sql } = createFakeStore();
   const phoneNumber = "+12125550123";
   /** @param {number} at */
@@ -187,6 +188,7 @@ test("only the first reply after each opt-in opens with the brand name", async (
   recordConsent(sql, { phoneNumber, consentedAt: 1, consentText: "I agree." });
   assert.match(await ask(2), /^Alex Sample's Washing Machine Availability: The sensor/);
   assert.match(await ask(3), /^The sensor hasn't reported yet/);
+  assert.doesNotMatch(await ask(3), /STOP/);
   assert.match(await ask(4), /^The sensor/);
   // STOP then START is a new opt-in, so the next reply names the brand again.
   await replyToText({ phoneNumber, body: "washer?", keyword: "stop" }, store, VOICE, 5);
@@ -208,4 +210,28 @@ test("a second text through the webhook gets the reply without the brand name", 
     ),
     reply,
   );
+});
+
+test("lets Claude word the status around the brand opening, without sending the phone number", async () => {
+  const { env } = createSetup();
+  const phrased =
+    "Right now the washing machine's status is unknown, because the sensor hasn't reported yet.";
+  const claude = createFakeClaude(phrased);
+  const response = await answerRequest(
+    createIncomingText(SIGNED_UP, "is it done?"),
+    { ...env, ANTHROPIC_API_KEY: "7".repeat(32) },
+    NOW,
+    claude.fetcher,
+  );
+  const reply = await response.text();
+  assert.ok(
+    reply.includes(
+      `<Message>Alex Sample&#39;s Washing Machine Availability: Right now the washing machine&#39;s status is unknown`,
+    ),
+    reply,
+  );
+  const [request] = claude.requests;
+  assert.match(request.body.messages[0].content, /<question>is it done\?<\/question>/);
+  const sent = JSON.stringify(request.body);
+  assert.doesNotMatch(sent, /555|0123|\+1/);
 });

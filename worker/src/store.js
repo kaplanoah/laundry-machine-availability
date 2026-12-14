@@ -42,7 +42,16 @@ import {
 } from "./pending-texts.js";
 import { readTwilioSender } from "./twilio-send.js";
 import { collectWatchTexts } from "./watch-texts.js";
-import { WATCH_CHECK_MS, createWatchesTable, listWatchedSensors, recordWatch } from "./watches.js";
+import {
+  WATCH_CHECK_MS,
+  WATCH_OFFER_MS,
+  claimWatchOffer,
+  createWatchesTable,
+  listWatchedSensors,
+  purgeOldWatchOffers,
+  recordWatch,
+  recordWatchOffer,
+} from "./watches.js";
 
 /**
  * The Worker's one store, a SQLite Durable Object. It keeps recent wrong access codes, SMS consents and
@@ -97,7 +106,7 @@ export class LaundryStore extends DurableObject {
     forgetAttempt(this.ctx.storage.sql, attemptId);
   }
 
-  // Wakes to forget old attempts, text watchers and check the sensors' health, and rings again
+  // Wakes to forget old attempts and offers, text watchers and check the sensors' health, and rings again
   // by the next time any of them needs a look.
   async alarm() {
     const now = Date.now();
@@ -106,6 +115,7 @@ export class LaundryStore extends DurableObject {
     const owner = normalizeUsPhoneNumber(this.env.OWNER_PHONE_NUMBER ?? "");
     const timeZone = readTimeZone(this.env);
     purgeOldReadings(sql, now);
+    const nextOfferExpiry = purgeOldWatchOffers(sql, now);
     this.ctx.storage.transactionSync(() => {
       queueTexts(sql, collectWatchTexts(sql, now, DETECTION_SETTINGS), false, now);
       if (owner !== null) {
@@ -125,6 +135,7 @@ export class LaundryStore extends DurableObject {
       owner === null ? null : findNextHealthCheck(sql, now, DETECTION_SETTINGS);
     const next = [
       nextExpiry,
+      nextOfferExpiry,
       nextWatchCheck,
       nextHealthCheck,
       findNextReadingExpiry(sql),
@@ -141,6 +152,24 @@ export class LaundryStore extends DurableObject {
   async recordWatch(phoneNumber, sensor, now) {
     recordWatch(this.ctx.storage.sql, phoneNumber, sensor, now);
     await this.scheduleAlarmBy(now + WATCH_CHECK_MS);
+  }
+
+  /**
+   * @param {string} phoneNumber
+   * @param {number} now
+   */
+  async recordWatchOffer(phoneNumber, now) {
+    recordWatchOffer(this.ctx.storage.sql, phoneNumber, now);
+    // Delete the offer once it can't be answered, even if the number never texts again.
+    await this.scheduleAlarmBy(now + WATCH_OFFER_MS);
+  }
+
+  /**
+   * @param {string} phoneNumber
+   * @param {number} now
+   */
+  claimWatchOffer(phoneNumber, now) {
+    return claimWatchOffer(this.ctx.storage.sql, phoneNumber, now);
   }
 
   /** @param {import("./consents.js").Consent} consent */

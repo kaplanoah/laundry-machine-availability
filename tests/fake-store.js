@@ -14,7 +14,12 @@ import {
 import { DETECTION_SETTINGS } from "../worker/src/detection-settings.js";
 import { createReadingsTables, readMachineStatus, recordReading } from "../worker/src/readings.js";
 import { createAlertsTable } from "../worker/src/health.js";
-import { createWatchesTable, recordWatch } from "../worker/src/watches.js";
+import {
+  claimWatchOffer,
+  createWatchesTable,
+  recordWatch,
+  recordWatchOffer,
+} from "../worker/src/watches.js";
 
 /**
  * The store's SQLite storage, played by an in-memory node:sqlite database.
@@ -58,6 +63,8 @@ export function createFakeStore() {
     claimIntroduction: (phoneNumber, now) => claimIntroduction(sql, phoneNumber, now),
     claimConfirmation: (phoneNumber, now) => claimConfirmation(sql, phoneNumber, now),
     recordWatch: (phoneNumber, sensor, now) => recordWatch(sql, phoneNumber, sensor, now),
+    recordWatchOffer: (phoneNumber, now) => recordWatchOffer(sql, phoneNumber, now),
+    claimWatchOffer: (phoneNumber, now) => claimWatchOffer(sql, phoneNumber, now),
     releaseConfirmation: (phoneNumber) => releaseConfirmation(sql, phoneNumber),
     forgetPhoneNumber: (phoneNumber) => forgetPhoneNumber(sql, phoneNumber),
     recordReading: (reading, now) => recordReading(sql, reading, now, DETECTION_SETTINGS),

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { answerRequest } from "../worker/src/answer.js";
 import { MAX_FAILED_ATTEMPTS, FAILURE_WINDOW_MS } from "../worker/src/attempts.js";
+import { createFakeClaude } from "./fake-claude.js";
 import { createFakeStore } from "./fake-store.js";
 import { createSensorReading } from "./sensor-reading-fixture.js";
 import { TWILIO_SENDER_ENV, createFakeFetch } from "./twilio-sender.js";
@@ -38,6 +39,18 @@ test("answers the status with the right access code", async () => {
   assert.equal(response.status, 200);
   assert.match(await response.text(), /^The sensor hasn't reported yet/);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
+});
+
+test("lets Claude word the status for Siri, and keeps the fixed wording if Claude's fails", async () => {
+  const env = { ...createEnv(), ANTHROPIC_API_KEY: "7".repeat(32) };
+  const request = () => createRequest("/status", { code: ACCESS_CODE });
+  const phrased = "The washing machine's status is unknown, since the sensor hasn't reported yet.";
+  const good = createFakeClaude(phrased);
+  assert.equal(await (await answerRequest(request(), env, NOW, good.fetcher)).text(), phrased);
+  assert.match(good.requests[0].body.messages[0].content, /No question was given/);
+  const bad = createFakeClaude("The washer is free.");
+  const fallback = await (await answerRequest(request(), env, NOW, bad.fetcher)).text();
+  assert.match(fallback, /^The sensor hasn't reported yet/);
 });
 
 test("refuses the status without an access code or with a wrong one", async () => {

@@ -32,7 +32,7 @@ The Worker turns readings into one of four answers: running (with its start time
 - A cycle starts once the drum has turned for 2 minutes straight. Only movement starts one, since people and other machines make noise too.
 - While a cycle runs, movement or sound keeps it going, so a front-loader's soak and drains, when the drum is still, don't end it. Quiet readings must confirm 10 minutes of stillness before the Worker marks a cycle finished.
 - A normal cycle's end is the start plus the median of the last 10 real cycles; a long one's is the start plus the longest of them. Until 3 are logged, they're an hour and an hour and a half.
-- Siri and texts word each answer like the texting campaign's sample messages (`worker/src/status-text.js`), such as "The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM."
+- Siri and texts start from a fixed sentence like the texting campaign's sample messages (`worker/src/status-text.js`), which Claude can reword to fit the question (see [Answers worded by Claude](#answers-worded-by-claude)), such as "The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM."
 
 Every number is in `worker/src/detection-settings.js`, a first guess until real cycles are logged. `tests/detection.test.js` runs simulated cycles through the logic, so a change there shows what it breaks.
 
@@ -137,7 +137,7 @@ The Worker serves the public pages a US texting campaign (A2P 10DLC) needs:
 - `/terms`: Terms & Conditions, with SMS terms
 - `/sms`: the sign-up form. It asks for a phone number, the household access code, and two separate, unchecked agreements: one to receive texts and one to the Privacy Policy and Terms. Each sign-up is stored with its time and the exact words agreed to.
 
-The service only replies to texts from people who signed up, and hasn't texted STOP since. The one text it sends unasked is a single confirmation right after someone signs up. While the washing machine runs, a reply ends "Want a text when this cycle is done? Reply YES."; answering YES (or "notify me", "let me know", "text me when...") opens a watch, and the store's alarm checks every minute and sends one text when the cycle ends, or after 4 hours if it never seems to. The Worker retries temporary Twilio HTTP errors up to twice, one minute apart. If the connection drops before Twilio confirms the request, the Worker avoids sending a possible duplicate. Watches need the Twilio API key from step 6 below; without it, replies don't offer them.
+The service only replies to texts from people who signed up, and hasn't texted STOP since. The one text it sends unasked is a single confirmation right after someone signs up. While the washing machine runs, a reply ends "Want a text when this cycle is done?"; a plain yes, like "Yes", "Yeah" or "Sure" (or "notify me", "let me know", "text me when..."), opens a watch, and so does "Ok" or "Thanks" within 30 minutes of that question. A yes counts only when it is the whole text, so "ok, is it done yet?" just gets the status, and "no thanks" or "nah" never counts, and the store's alarm checks every minute and sends one text when the cycle ends, or after 4 hours if it never seems to. The Worker retries temporary Twilio HTTP errors up to twice, one minute apart. If the connection drops before Twilio confirms the request, the Worker avoids sending a possible duplicate. Watches need the Twilio API key from step 6 below; without it, replies don't offer them.
 
 To connect a Twilio number:
 
@@ -187,6 +187,18 @@ npx wrangler secret put OWNER_PHONE_NUMBER --config worker/wrangler.toml
 ```
 
 Each alert is sent once, not on every check. Problems with the Worker itself are for an outside uptime monitor and Cloudflare's own notifications, since a broken Worker can't report itself.
+
+### Answers worded by Claude
+
+With an Anthropic API key, the Worker asks Claude to word each status answer so it fits the question ("when will it be done?" leads with the end time) and doesn't read the same every time. Claude only rewords, and never writes a time: it gets the Worker's answer as a template with placeholders like `{start}` and `{normal_end}`, and the Worker fills in its own times afterward. `worker/src/phrasing-check.js` sends Claude's words only if they use each placeholder exactly once, write no number, keep the status's meaning, and follow the wording rules (no "washer", "free" or personal pronouns, plain ASCII, no links). Otherwise, or if Claude takes more than 6 seconds or fails, the fixed sentence goes out. The brand opening, the STOP reminder and the offer to text when the cycle is done are always added by the Worker, never worded by Claude.
+
+Create a key in the [Claude Console](https://platform.claude.com/settings/keys), ideally in a workspace of its own with a monthly spend limit, then:
+
+```sh
+npx wrangler secret put ANTHROPIC_API_KEY --config worker/wrangler.toml
+```
+
+Claude gets a text's words and the status sentence, never a phone number. Without the key, every answer uses the fixed wording.
 
 ### Deleting a number
 

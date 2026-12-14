@@ -3,11 +3,13 @@ import { WASHER_SENSOR_ID } from "./machines.js";
 import { normalizeUsPhoneNumber } from "./phone.js";
 import { readForm } from "./request.js";
 import { answerText, answerTwiml } from "./responses.js";
+import { readPhraser } from "./claude-phrasing.js";
+import { phraseStatus } from "./phrase-status.js";
 import { writeStatusReply } from "./status-text.js";
 import { findKeyword } from "./texting.js";
 import { isTwilioSignatureValid, writeTwiml } from "./twilio.js";
 import { readTwilioSender } from "./twilio-send.js";
-import { canWatch, isWatchRequest } from "./watches.js";
+import { canWatch, readWatchAnswer } from "./watches.js";
 
 /**
  * A form's text fields, the ones Twilio signs.
@@ -46,9 +48,10 @@ export function decideWatch(status, isRequest, canSendTexts) {
  * Records a STOP or START, and works out the reply to a text, or null for none. Twilio answers its
  * own keywords, and only a number that signed up and hasn't texted STOP since gets a reply.
  * @param {IncomingText} text
- * @param {Pick<import("./env.js").Store, "recordOptOut" | "recordOptIn" | "readTextingStatus" | "claimIntroduction" | "readMachineStatus" | "recordWatch">} store
- * @param {{ brandName: string, timeZone: string, canSendTexts: boolean }} voice Who replies, in
- *   which time zone, and whether the Worker can text first, as a watch needs.
+ * @param {Pick<import("./env.js").Store, "recordOptOut" | "recordOptIn" | "readTextingStatus" | "claimIntroduction" | "readMachineStatus" | "recordWatch" | "recordWatchOffer" | "claimWatchOffer">} store
+ * @param {{ brandName: string, timeZone: string, canSendTexts: boolean, phrase: import("./claude-phrasing.js").Phraser | null }} voice
+ *   Who replies, in which time zone, whether the Worker can text first, as a watch needs, and
+ *   who words the status, or null for the fixed wording.
  * @param {number} now
  * @returns {Promise<string | null>}
  */
@@ -58,11 +61,17 @@ export async function replyToText({ phoneNumber, body, keyword }, store, voice, 
   if (keyword !== null) return null;
   if ((await store.readTextingStatus(phoneNumber)) !== "signed-up") return null;
   const status = await store.readMachineStatus(WASHER_SENSOR_ID, now);
-  const watch = decideWatch(status, isWatchRequest(body), voice.canSendTexts);
+  const answer = readWatchAnswer(body);
+  const isRequest =
+    answer === "request" ||
+    (answer === "acknowledgement" && (await store.claimWatchOffer(phoneNumber, now)));
+  const watch = decideWatch(status, isRequest, voice.canSendTexts);
   if (watch === "started") await store.recordWatch(phoneNumber, WASHER_SENSOR_ID, now);
+  if (watch === "offer") await store.recordWatchOffer(phoneNumber, now);
   const isFirstReply = await store.claimIntroduction(phoneNumber, now);
   const brandName = isFirstReply ? voice.brandName : null;
-  return writeStatusReply(brandName, status, now, voice.timeZone, watch);
+  const statusSentence = await phraseStatus(status, body, { ...voice, now });
+  return writeStatusReply(brandName, statusSentence, watch);
 }
 
 /**
@@ -71,8 +80,9 @@ export async function replyToText({ phoneNumber, body, keyword }, store, voice, 
  * @param {import("./env.js").Env} env
  * @param {import("./pages.js").Site} site
  * @param {number} now
+ * @param {typeof fetch} fetcher Reaches Twilio and the Claude API; tests pass a fake.
  */
-export async function answerIncomingText(request, env, site, now) {
+export async function answerIncomingText(request, env, site, now, fetcher) {
   if (!env.TWILIO_AUTH_TOKEN) {
     return answerText("This Worker has no TWILIO_AUTH_TOKEN yet. See Texting in the README.", 503);
   }
@@ -106,6 +116,7 @@ export async function answerIncomingText(request, env, site, now) {
     brandName: site.brandName,
     timeZone: readTimeZone(env),
     canSendTexts: readTwilioSender(env) !== null,
+    phrase: readPhraser(env, fetcher),
   };
   const reply = await replyToText({ phoneNumber, body, keyword }, openStore(env), voice, now);
   return answerTwiml(writeTwiml(reply));

@@ -172,3 +172,13 @@ test('pages say "washing machine" and "available", never "washer" or "free"', ()
     assert.doesNotMatch(text, /washer|\bfree\b/i);
   }
 });
+
+test("the privacy page says text words go to Anthropic without the phone number", () => {
+  const page = writePrivacyPage(SITE);
+  assert.match(page, /to Anthropic, whose Claude model writes the wording/);
+  assert.match(page, /with Anthropic, only to word replies/);
+});
+
+test("the privacy page says how long an offer to text is kept", () => {
+  assert.match(writePrivacyPage(SITE), /note the offer for 30 minutes/);
+});

@@ -19,22 +19,23 @@ const RUNNING = {
 
 test("words each status as the campaign's sample messages registered it", () => {
   /** @param {import("../worker/src/machine-status.js").MachineStatus} status */
-  const reply = (status) => writeStatusReply("Alex Sample", status, NOW, TIME_ZONE);
+  const reply = (status) =>
+    writeStatusReply("Alex Sample", writeStatusSentence(status, NOW, TIME_ZONE));
   assert.equal(
     reply({ kind: "available" }),
     "Alex Sample's Washing Machine Availability: The washing machine is available right now. Reply STOP to opt out.",
   );
   assert.equal(
     reply(RUNNING),
-    "Alex Sample's Washing Machine Availability: The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM.",
+    "Alex Sample's Washing Machine Availability: The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM. Reply STOP to opt out.",
   );
   assert.equal(
     reply({ kind: "finished", endedAt: NOW - 10 * MINUTE_MS }),
-    "Alex Sample's Washing Machine Availability: The washing machine finished about 10 minutes ago. Clothes may still be inside.",
+    "Alex Sample's Washing Machine Availability: The washing machine finished about 10 minutes ago. Clothes may still be inside. Reply STOP to opt out.",
   );
   assert.equal(
     reply({ kind: "unknown", lastReadingAt: STARTED_AT - 92 * MINUTE_MS }),
-    "Alex Sample's Washing Machine Availability: The sensor hasn't reported since 6:10 PM, so the washing machine's status is unknown. Check the machine directly or try again later.",
+    "Alex Sample's Washing Machine Availability: The sensor hasn't reported since 6:10 PM, so the washing machine's status is unknown. Check the machine directly or try again later. Reply STOP to opt out.",
   );
 });
 
@@ -84,21 +85,18 @@ test("keeps every status text plain ASCII with no links, so a text stays cheap a
     { kind: "finished", endedAt: NOW - MINUTE_MS },
     { kind: "unknown", lastReadingAt: STARTED_AT },
   ];
-  for (const status of statuses) {
-    const reply = writeStatusReply(
-      "Alex Sample",
-      /** @type {import("../worker/src/machine-status.js").MachineStatus} */ (status),
-      NOW,
-      TIME_ZONE,
-    );
+  for (const status of /** @type {import("../worker/src/machine-status.js").MachineStatus[]} */ (
+    statuses
+  )) {
+    const reply = writeStatusReply("Alex Sample", writeStatusSentence(status, NOW, TIME_ZONE));
     assert.match(reply, /^[\x20-\x7e]+$/);
     assert.doesNotMatch(reply, /https?:|www\./);
   }
 });
 
-test("a reply after the first leaves out the brand name but keeps the opt-out reminder", () => {
+test("a reply after the first leaves out the brand name, and no reply repeats the opt-out reminder", () => {
   assert.equal(
-    writeStatusReply(null, { kind: "available" }, NOW, TIME_ZONE),
-    "The washing machine is available right now. Reply STOP to opt out.",
+    writeStatusReply(null, "The washing machine is available right now."),
+    "The washing machine is available right now.",
   );
 });
