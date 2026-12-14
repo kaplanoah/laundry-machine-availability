@@ -182,12 +182,33 @@ curl -X POST -H "Authorization: Bearer <your bridge key>" -H "Content-Type: appl
 
 ## Firmware
 
-`firmware/core/` holds everything the two boards run that doesn't touch hardware, in plain C++ that `npm run test:firmware` builds and tests on your computer:
+`firmware/core/src/` holds everything the two boards run that doesn't touch hardware, in plain C++ that `npm run test:firmware` builds and tests on your computer:
 
 - **The packet** (`reading_message.h`) is the only thing the sensor sends: its id, a counter, and the vibration, loudness, light and battery numbers. It has no room for anything else, such as audio.
 - **Signing.** Each packet carries an 8-byte HMAC-SHA256 tag made with a key that only the sensor and the bridge hold, so the bridge refuses packets from anyone else. The counter goes up with every packet and with every restart, so the bridge also refuses a recorded packet played back.
 - **Summaries** (`summaries.h`) turn 30 seconds of samples into those numbers as they arrive, keeping only running sums. Vibration is the spread of the acceleration's strength, which leaves out gravity however the sensor is mounted. Loudness is the microphone's power without its DC offset, in dBFS.
 - **The bridge's JSON** (`reading_json.h`) is exactly what `/readings` takes.
+
+`firmware/sensor/` and `firmware/bridge/` are the two boards' programs. They only read hardware and call the core. CI compiles both for their real boards on every pull request.
+
+### Flashing the boards
+
+1. Install the [Arduino IDE](https://www.arduino.cc/en/software). In Settings, add these Additional boards manager URLs:
+   - `https://raw.githubusercontent.com/RAKWireless/RAKwireless-Arduino-BSP-Index/main/package_rakwireless_index.json`
+   - `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
+2. In Boards Manager, install **RAKwireless nRF Boards** 0.21.0 and **esp32** by Espressif 3.3.13. In Library Manager, install **RadioLib** 7.8.1, **SparkFun LIS3DH Arduino Library** 1.0.3 and **Adafruit VEML7700 Library** 2.1.6. Then add `firmware/core` as a library: Sketch > Include Library > Add .ZIP Library, and pick the folder.
+3. Make the key that signs LoRa packets, already written as C bytes:
+
+   ```sh
+   openssl rand -hex 32 | sed 's/../0x&, /g'
+   ```
+
+4. Copy `firmware/sensor/config.example.h` to `config.h` in the same folder (git ignores it), and paste the key into `LORA_KEY`. Do the same for `firmware/bridge/`, with the same key, your Wi-Fi, your Worker's `/readings` address and the `BRIDGE_KEY` from [Bridge](#bridge).
+5. Flash `firmware/sensor` to the RAK4631 (board **WisBlock Core RAK4631 Board**) and `firmware/bridge` to the RAK3312 (board **RAKwireless RAK3112**). Open the Serial Monitor at 115200 baud to watch either one.
+
+### Range test
+
+Set `RANGE_TEST_MODE` to 1 in the sensor's `config.h` and flash it, so it sends every 5 seconds. Leave the bridge where it will live, with its Serial Monitor open, and take the sensor to the washer. Each packet prints its RSSI and SNR. At spreading factor 9 the radio can decode down to about -12.5 dB SNR, so steady packets with SNR above -7 dB leave a healthy margin. Set `RANGE_TEST_MODE` back to 0 and flash again before mounting.
 
 ## Development
 

@@ -5,10 +5,13 @@
 #include <cstring>
 #include <string>
 
-#include "../core/reading_json.h"
-#include "../core/reading_message.h"
-#include "../core/sha256.h"
-#include "../core/summaries.h"
+#include "../core/src/battery.h"
+#include "../core/src/counter_key.h"
+#include "../core/src/reading_json.h"
+#include "../core/src/reading_message.h"
+#include "../core/src/sha256.h"
+#include "../core/src/send_policy.h"
+#include "../core/src/summaries.h"
 
 namespace {
 
@@ -209,6 +212,40 @@ void testJsonMatchesWhatTheWorkerTakes() {
   CHECK(writeReadingJson(message, json, 20) == 0);
 }
 
+void testSendPolicySendsActivityAndHeartbeats() {
+  const SendSettings &settings = SEND_SETTINGS;
+  CHECK(shouldSendSummary(settings, 0, -1200, false, 0));  // The first summary after starting.
+  CHECK(!shouldSendSummary(settings, 9, -501, true, 60000));
+  CHECK(shouldSendSummary(settings, 10, -1200, true, 30000));
+  CHECK(shouldSendSummary(settings, 0, -500, true, 30000));
+  CHECK(!shouldSendSummary(settings, 0, -1200, true, 15u * 60u * 1000u - 1));
+  CHECK(shouldSendSummary(settings, 0, -1200, true, 15u * 60u * 1000u));
+  // The gates stay below the Worker's: 20 mg and -45 dBFS.
+  CHECK(settings.vibrationGateMilliG < 20 && settings.loudnessGateDeciDbfs < -450);
+}
+
+void testBatteryReadingConvertsToMillivolts() {
+  CHECK(convertBatteryReadingToMillivolts(0) == 0);
+  // 3.7 V through the divider reads about 2919 of 4096.
+  CHECK(convertBatteryReadingToMillivolts(2919) == 3699);
+  CHECK(convertBatteryReadingToMillivolts(4095) == 5189);
+}
+
+void testCounterKeyFitsPreferencesAndDiffersBySensor() {
+  char washer[COUNTER_KEY_BYTES];
+  char dryer[COUNTER_KEY_BYTES];
+  writeCounterKey("washer", 'b', washer);
+  writeCounterKey("dryer", 'b', dryer);
+  CHECK(strlen(washer) == 9 && washer[0] == 'b');
+  CHECK(strcmp(washer, dryer) != 0);
+  char sequence[COUNTER_KEY_BYTES];
+  writeCounterKey("washer", 's', sequence);
+  CHECK(strcmp(washer + 1, sequence + 1) == 0 && sequence[0] == 's');
+  char empty[COUNTER_KEY_BYTES];
+  writeCounterKey("", 'b', empty);
+  CHECK(strcmp(empty, "b811c9dc5") == 0);  // FNV-1a's offset basis: nothing hashed.
+}
+
 }  // namespace
 
 int main() {
@@ -223,6 +260,9 @@ int main() {
   testLoudnessIgnoresOffsetAndClamps();
   testLightAveragesAndClamps();
   testJsonMatchesWhatTheWorkerTakes();
+  testSendPolicySendsActivityAndHeartbeats();
+  testBatteryReadingConvertsToMillivolts();
+  testCounterKeyFitsPreferencesAndDiffersBySensor();
   printf("%d of %d firmware checks passed\n", checks - failures, checks);
   return failures == 0 ? 0 : 1;
 }

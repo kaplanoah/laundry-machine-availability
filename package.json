@@ -23,7 +23,7 @@
     "build": "wrangler deploy --config worker/wrangler.toml --dry-run --outdir ../dist",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run deadcode && npm test && npm run test:firmware && npm run build",
     "test:mutation": "stryker run",
-    "test:firmware": "mkdir -p .build && g++ -std=c++17 -Wall -Wextra -Werror -Wconversion -fsanitize=address,undefined -o .build/firmware-core-tests firmware/tests/core_tests.cpp firmware/core/*.cpp && .build/firmware-core-tests"
+    "test:firmware": "mkdir -p .build && g++ -std=c++17 -Wall -Wextra -Werror -Wconversion -fsanitize=address,undefined -o .build/firmware-core-tests firmware/tests/core_tests.cpp firmware/core/src/*.cpp && .build/firmware-core-tests"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
