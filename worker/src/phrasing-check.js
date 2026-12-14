@@ -14,6 +14,12 @@ const NUMBER_WORDS =
 /** Cheerful openers and exclamations; answers stay plain and direct, as the owner asked. */
 const CHEERY = /!|^\s*(good|great|nice|lucky|perfect|awesome|heads up|hooray|yay)\b/i;
 
+/**
+ * Words that flip a sentence's meaning, like "not available". The fixed unknown sentence says
+ * "hasn't", so a rewording may use only the ones its status sentence already does.
+ */
+const NEGATIONS = /\b(not|no|nor|never|nothing|none|nobody|without|\w+n't|cannot)\b/gi;
+
 /** Links, addresses and markup a text never carries. */
 const LINK_OR_MARKUP = /https?:|www\.|[<>@*#_`[\]{}]/i;
 
@@ -29,6 +35,14 @@ const CONTRADICTIONS = {
   finished: /\b(unknown|in use|running)\b/i,
   unknown: /\b(is available|in use|is running|finished)\b/i,
 };
+
+/**
+ * @param {string} text
+ * @returns {string[]}
+ */
+function listNegations(text) {
+  return (text.match(NEGATIONS) ?? []).map((word) => word.toLowerCase());
+}
 
 /**
  * @param {string} text
@@ -55,6 +69,8 @@ export function isPhrasingSafe(phrased, statusSentence, kind) {
   if (!/\bwashing machine\b/i.test(phrased)) return false;
   if (!phrased.toLowerCase().includes(REQUIRED_PHRASES[kind])) return false;
   if (CONTRADICTIONS[kind].test(phrased)) return false;
+  const givenNegations = listNegations(statusSentence);
+  if (!listNegations(phrased).every((word) => givenNegations.includes(word))) return false;
   const times = statusSentence.match(CLOCK_TIME) ?? [];
   if (!times.every((time) => phrased.includes(time))) return false;
   if (statusSentence.includes("UTC") && !phrased.includes("UTC")) return false;

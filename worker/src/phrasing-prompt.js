@@ -25,6 +25,7 @@ Rules:
 - Say "washing machine", never "washer". Say "available", never "free".
 - Use no personal pronouns: no I, me, my, we, us, our, you or your.
 - Include the phrase given as the required phrase, word for word.
+- Use no negative words, like not, no, never or any word ending in n't, unless the status sentence uses that same word.
 - Write one to three short plain sentences in plain ASCII, with no greeting, sign-off, emoji, link, list or line break.
 - Keep the tone plain and direct, like a clear notice. No opener or filler such as "Good news", "Good timing", "Great" or "Heads up", no exclamation marks, no jokes, and no persona.
 - Vary the wording from one answer to the next.

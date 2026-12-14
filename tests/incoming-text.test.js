@@ -215,7 +215,7 @@ test("a second text through the webhook gets the reply without the brand name", 
 test("lets Claude word the status around the brand opening, without sending the phone number", async () => {
   const { env } = createSetup();
   const phrased =
-    "No telling right now: the washing machine's status is unknown because the sensor hasn't reported yet.";
+    "Right now the washing machine's status is unknown, because the sensor hasn't reported yet.";
   const claude = createFakeClaude(phrased);
   const response = await answerRequest(
     createIncomingText(SIGNED_UP, "is it done?"),
@@ -225,7 +225,9 @@ test("lets Claude word the status around the brand opening, without sending the 
   );
   const reply = await response.text();
   assert.ok(
-    reply.includes(`<Message>Alex Sample&#39;s Washing Machine Availability: No telling`),
+    reply.includes(
+      `<Message>Alex Sample&#39;s Washing Machine Availability: Right now the washing machine&#39;s status is unknown`,
+    ),
     reply,
   );
   const [request] = claude.requests;

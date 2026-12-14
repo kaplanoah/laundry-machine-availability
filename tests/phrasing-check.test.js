@@ -28,7 +28,7 @@ test("accepts a rewording that keeps every fact and the status's meaning", () =>
   );
   assert.ok(
     isPhrasingSafe(
-      "The washing machine's status is unknown: the sensor last reported Dec 13 at 7:42 PM. Best to check in person.",
+      "The washing machine's status is unknown, since the sensor hasn't reported since Dec 13 at 7:42 PM. Best to check in person.",
       UNKNOWN,
       "unknown",
     ),
@@ -71,6 +71,36 @@ test("refuses a rewording that says the opposite or leaves out the status", () =
     false,
   );
   assert.equal(isPhrasingSafe("It is available right now.", available, "available"), false);
+  const negated = [
+    ["The washing machine is not available right now.", available, "available"],
+    ["The washing machine isn't available right now.", available, "available"],
+    [
+      "The washing machine is not in use. It started at 7:42 PM, a normal cycle ends around 8:35 PM and longer ones run until about 9:20 PM.",
+      RUNNING,
+      "running",
+    ],
+    [
+      "The washing machine has not finished about 5 minutes ago, and clothes may still be inside.",
+      FINISHED,
+      "finished",
+    ],
+    [
+      "The washing machine's status is not unknown: the sensor reported Dec 13 at 7:42 PM.",
+      UNKNOWN,
+      "unknown",
+    ],
+  ];
+  for (const [phrased, sentence, kind] of negated) {
+    assert.equal(
+      isPhrasingSafe(
+        phrased,
+        sentence,
+        /** @type {import("../worker/src/machine-status.js").MachineStatus["kind"]} */ (kind),
+      ),
+      false,
+      phrased,
+    );
+  }
 });
 
 test("refuses a rewording that breaks the wording rules", () => {
