@@ -155,6 +155,25 @@ curl -X POST -H "Authorization: Bearer <your admin code>" --data-urlencode "phon
 
 The number gets no more replies until it signs up again. Wrong codes count against the same limit as the access code.
 
+### Bridge
+
+The bridge sends each reading to `/readings` with a key only it knows. Make a long random one and set it on the Worker:
+
+```sh
+openssl rand -hex 32
+npx wrangler secret put BRIDGE_KEY --config worker/wrangler.toml
+```
+
+The bridge firmware gets the same key. Each reading is one JSON object, and the Worker refuses anything else, including extra fields:
+
+```sh
+curl -X POST -H "Authorization: Bearer <your bridge key>" -H "Content-Type: application/json" \
+  -d '{"sensor":"washer","vibration":42.5,"loudness":-38,"light":120,"battery":3.9}' \
+  https://<your domain>/readings
+```
+
+`vibration` is average movement in milli-g with gravity removed, `loudness` is average loudness in dBFS, `light` is lux, and `battery` is volts. The Worker stamps each reading when it arrives, keeps readings for 90 days to tune detection, and keeps every cycle it finds.
+
 ### Optional: Claude review on pull requests
 
 `.github/workflows/review.yml` has Claude review each pull request against [AGENTS.md](AGENTS.md). Add a `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` repository secret to turn it on; without one, the review is skipped.

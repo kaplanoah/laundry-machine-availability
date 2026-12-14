@@ -8,6 +8,8 @@ import {
   recordOptIn,
   recordOptOut,
 } from "../worker/src/consents.js";
+import { DETECTION_SETTINGS } from "../worker/src/detection-settings.js";
+import { createReadingsTables, recordReading } from "../worker/src/readings.js";
 
 /**
  * The store's SQLite storage, played by an in-memory node:sqlite database.
@@ -22,7 +24,8 @@ export function createSqlStorage() {
         statement.run(...bindings);
         return { toArray: () => [] };
       }
-      const rows = /** @type {Record<string, unknown>[]} */ (statement.all(...bindings));
+      // Plain objects, like the rows a Durable Object returns.
+      const rows = statement.all(...bindings).map((row) => ({ ...row }));
       return { toArray: () => rows };
     },
   };
@@ -36,6 +39,7 @@ export function createFakeStore() {
   const sql = createSqlStorage();
   createAttemptsTable(sql);
   createConsentsTable(sql);
+  createReadingsTables(sql);
   /** @type {import("../worker/src/env.js").Store} */
   const store = {
     beginAttempt: (address, now) => beginAttempt(sql, address, now),
@@ -45,6 +49,7 @@ export function createFakeStore() {
     recordOptIn: (phoneNumber) => recordOptIn(sql, phoneNumber),
     readTextingStatus: (phoneNumber) => readTextingStatus(sql, phoneNumber),
     forgetPhoneNumber: (phoneNumber) => forgetPhoneNumber(sql, phoneNumber),
+    recordReading: (reading, now) => recordReading(sql, reading, now, DETECTION_SETTINGS),
   };
   return { binding: { getByName: () => store }, store, sql };
 }
