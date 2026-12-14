@@ -103,6 +103,10 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a Git
 
    Until the sensor reports, you should see `The sensor hasn't reported yet, so the washer's status is unknown.` Without the code, you get a 401.
 
+### Washer page
+
+`/washer` shows the status in a browser, fresh each time it's opened or "Check now" is tapped. The first visit asks for the household access code; after that the phone stays signed in for 180 days, or until you change `ACCESS_CODE`, which signs every phone out. Add it to the home screen (Safari: Share > Add to Home Screen; Chrome: menu > Add to Home screen) for a one-tap answer with its own icon.
+
 ### Ask Siri
 
 On an iPhone (or iPad, Mac or Apple Watch with the same Apple account):
@@ -120,6 +124,7 @@ To share it with your household, share the shortcut from the Shortcuts app. The 
 
 The Worker serves the public pages a US texting campaign (A2P 10DLC) needs:
 
+- `/washer`: the washer page, for a phone signed in with the access code (see Washer page)
 - `/privacy`: Privacy Policy
 - `/terms`: Terms & Conditions, with SMS terms
 - `/sms`: the sign-up form. It asks for a phone number, the household access code, and two separate, unchecked agreements: one to receive texts and one to the Privacy Policy and Terms. Each sign-up is stored with its time and the exact words agreed to.

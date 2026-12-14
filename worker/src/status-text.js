@@ -16,7 +16,7 @@ const WATCH_NOTES = {
  * @param {number} at
  * @param {string} timeZone
  */
-function formatClockTime(at, timeZone) {
+export function formatClockTime(at, timeZone) {
   const time = new Intl.DateTimeFormat("en-US", {
     hour: "numeric",
     minute: "2-digit",

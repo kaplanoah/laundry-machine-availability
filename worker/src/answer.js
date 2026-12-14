@@ -7,6 +7,9 @@ import { normalizeUsPhoneNumber } from "./phone.js";
 import { answerText } from "./responses.js";
 import { answerSignUp } from "./sign-up.js";
 import { answerStatus } from "./status.js";
+import { readAppIcon } from "./app-icon.js";
+import { answerWasherPage } from "./washer-page.js";
+import { writeManifest } from "./washer-pages.js";
 
 /**
  * Who runs this copy, or null when its owner hasn't set it on the Worker yet.
@@ -30,6 +33,9 @@ const ALLOWED_METHODS = {
   "/privacy": ["GET"],
   "/terms": ["GET"],
   "/sms": ["GET", "POST"],
+  "/washer": ["GET", "POST"],
+  "/manifest.webmanifest": ["GET"],
+  "/icon.png": ["GET"],
   "/twilio": ["POST"],
   "/admin/forget": ["POST"],
   "/readings": ["POST"],
@@ -53,6 +59,24 @@ export async function answerRequest(request, env, now, fetcher = fetch) {
   if (pathname === "/status") return answerStatus(request, env, now);
   if (pathname === "/admin/forget") return answerForget(request, env, now);
   if (pathname === "/readings") return answerReading(request, env, now);
+  if (pathname === "/washer") return answerWasherPage(request, env, now);
+  if (pathname === "/manifest.webmanifest") {
+    return new Response(writeManifest(), {
+      headers: {
+        "Content-Type": "application/manifest+json",
+        "Cache-Control": "public, max-age=86400",
+      },
+    });
+  }
+  if (pathname === "/icon.png") {
+    return new Response(readAppIcon(), {
+      headers: {
+        "Content-Type": "image/png",
+        "Cache-Control": "public, max-age=86400",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
   const site = readSite(env);
   if (site === null) {
     return answerText(
