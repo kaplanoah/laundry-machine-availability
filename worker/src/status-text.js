@@ -6,7 +6,7 @@ const MINUTE_MS = 60_000;
 /** What a reply about a running washing machine adds about texting when it's done. */
 const WATCH_NOTES = {
   offer: "Want a text when this cycle is done? Reply YES.",
-  started: "Got it. A text will come when this cycle is done.",
+  started: "Got it. Will text you when this cycle finishes.",
 };
 
 /**

@@ -81,7 +81,7 @@ test("a busy washer's reply offers a text, and asking for one opens a watch", as
   assert.match(String(status), /Want a text when this cycle is done\? Reply YES\.$/);
   assert.deepEqual(listWatchedSensors(sql), []);
   const watching = await replyToText({ ...asked, body: "YES" }, busyStore, VOICE, START);
-  assert.match(String(watching), /Got it\. A text will come when this cycle is done\.$/);
+  assert.match(String(watching), /Got it\. Will text you when this cycle finishes\.$/);
   assert.deepEqual(listWatchedSensors(sql), ["washer"]);
 });
 

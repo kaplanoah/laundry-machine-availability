@@ -44,8 +44,13 @@ function listWorkerTexts() {
   ];
 }
 
+/** Noah chose this line's wording himself, "you" included. */
+const CHOSEN_WORDING = "Got it. Will text you when this cycle finishes.";
+
 test("texts and Siri answers use no personal pronouns, like we or you", () => {
-  for (const text of listWorkerTexts()) assert.doesNotMatch(text, PRONOUNS, text);
+  for (const text of listWorkerTexts()) {
+    assert.doesNotMatch(text.replace(CHOSEN_WORDING, ""), PRONOUNS, text);
+  }
 });
 
 test("the in-use reply ends with a question that YES answers", () => {

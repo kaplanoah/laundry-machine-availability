@@ -122,7 +122,7 @@ On an iPhone (or iPad, Mac or Apple Watch with the same Apple account):
    - Under **Yes**: **Send Message** with the text `YES` to the number you text for the status, and turn off **Show When Run** so it sends without asking.
    - Leave **No** empty.
 
-   Siri sends YES from your own phone, the same as replying to a text, so only a number that signed up at `/sms` can ask, and only for itself. The reply comes back as a text: "Got it. A text will come when this cycle is done."
+   Siri sends YES from your own phone, the same as replying to a text, so only a number that signed up at `/sms` can ask, and only for itself. The reply comes back as a text: "Got it. Will text you when this cycle finishes."
 
 If Siri says "Send the access code as an Authorization: Bearer header", the header is missing or the code is wrong; check step 2. After you change `ACCESS_CODE`, update the header the same way.
 
