@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { FAILURE_WINDOW_MS } from "../worker/src/attempts.js";
 import { escapeHtml } from "../worker/src/html.js";
 import {
   writePrivacyPage,
@@ -24,6 +25,26 @@ test("the privacy page has what the campaign review asks for", () => {
   assert.ok(page.includes("Alex Sample"));
   assert.match(page, /phone number/i);
   assert.match(page, /up to a few per day/);
+});
+
+test("the privacy page says what the microphone sends and that no audio leaves the sensor", () => {
+  const page = writePrivacyPage(SITE);
+  assert.match(page, /<h2>The sensor and its microphone<\/h2>/);
+  assert.ok(page.includes("No audio is ever recorded, stored, or sent"));
+  assert.ok(page.includes("8 broad pitch ranges"));
+  assert.ok(page.includes("no speech or conversation can be recovered"));
+  assert.ok(page.includes("We keep these readings for 90 days"));
+});
+
+test("the privacy page keeps its promise about internet addresses without describing the limits", () => {
+  const page = writePrivacyPage(SITE);
+  assert.ok(page.includes("To stop people from guessing the access code"));
+  assert.ok(page.includes("delete it within an hour"));
+  assert.ok(
+    FAILURE_WINDOW_MS <= 60 * 60 * 1000,
+    "addresses must be gone within the hour the page promises",
+  );
+  assert.doesNotMatch(page, /hash|attempts|ten minutes|lock/i);
 });
 
 test("the terms page has SMS terms with opt-out, help, rates and contact", () => {
