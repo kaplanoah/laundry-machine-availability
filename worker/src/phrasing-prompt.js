@@ -1,6 +1,6 @@
 /**
- * What Claude is asked when it words a status answer. The status sentence carries every fact;
- * Claude only rewords it to fit the question, and `isPhrasingSafe` checks the result.
+ * What Claude is asked when it words a status answer. Claude rewords a status template, whose
+ * placeholders the Worker fills with the facts afterward, so Claude never writes a time.
  */
 
 /** A text's words past this are cut, since no real question about the washing machine is longer. */
@@ -19,13 +19,13 @@ export const REQUIRED_PHRASES = {
 
 const SYSTEM_PROMPT = `Reword a status answer about a shared washing machine for a household member who asked about it by text message or Siri.
 
-The status sentence holds every fact. Keep each fact exactly: copy every time, date and number character for character, keep AM and PM as written, and add no fact, time, number or estimate of your own. Keep every fact the status sentence gives, even ones the question didn't ask about, but lead with what the question asks.
+The status template holds the answer, with placeholders in braces where the facts go: {start} is when the current cycle started, {normal_end} when a normal cycle ends, {long_end} the latest a long cycle runs, {finished_ago} how long ago the cycle finished (like "5 minutes ago"), and {last_report} when the sensor last reported. The placeholders are filled in later. Use every placeholder in the template exactly once, written exactly as given, each in a spot that matches what it means, and write no time, date, number or estimate yourself. Keep every point the template makes, even ones the question didn't ask about, but lead with what the question asks.
 
 Rules:
 - Say "washing machine", never "washer". Say "available", never "free".
 - Use no personal pronouns: no I, me, my, we, us, our, you or your.
 - Include the phrase given as the required phrase, word for word.
-- Use no negative words, like not, no, never or any word ending in n't, unless the status sentence uses that same word.
+- Use no negative words, like not, no, never or any word ending in n't, unless the status template uses that same word.
 - Write one to three short plain sentences in plain ASCII, with no greeting, sign-off, emoji, link, list or line break.
 - Keep the tone plain and direct, like a clear notice. No opener or filler such as "Good news", "Good timing", "Great" or "Heads up", no exclamation marks, no jokes, and no persona.
 - Vary the wording from one answer to the next.
@@ -34,17 +34,17 @@ Rules:
 Reply with the reworded answer only.`;
 
 /**
- * The request's system prompt and message, for a status sentence and the question that asked
+ * The request's system prompt and message, for a status template and the question that asked
  * for it, or null for a question-less ask, like Siri's.
- * @param {string} statusSentence
+ * @param {string} statusTemplate
  * @param {import("./machine-status.js").MachineStatus["kind"]} kind
  * @param {string | null} question
  */
-export function writePhrasingPrompt(statusSentence, kind, question) {
+export function writePhrasingPrompt(statusTemplate, kind, question) {
   const asked =
     question === null || question.trim() === ""
       ? "No question was given; the person just asked for the status."
       : `<question>${question.trim().slice(0, MAX_QUESTION_LENGTH)}</question>`;
-  const message = `Status sentence: ${statusSentence}\nRequired phrase: ${REQUIRED_PHRASES[kind]}\n${asked}`;
+  const message = `Status template: ${statusTemplate}\nRequired phrase: ${REQUIRED_PHRASES[kind]}\n${asked}`;
   return { system: SYSTEM_PROMPT, message };
 }

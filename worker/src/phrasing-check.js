@@ -1,4 +1,5 @@
 import { REQUIRED_PHRASES } from "./phrasing-prompt.js";
+import { listPlaceholders } from "./templates.js";
 import { BANNED_WORDS, PRONOUNS } from "./wording.js";
 
 /** Room for a reworded answer, a little more than the longest fixed sentence. */
@@ -50,6 +51,19 @@ function listNegations(text) {
  */
 function listNumbers(text) {
   return text.match(/\d+/g) ?? [];
+}
+
+/**
+ * Whether Claude's template uses each of the fixed template's placeholders exactly once and
+ * writes no number of its own, so every fact comes from the Worker.
+ * @param {string} phrasedTemplate
+ * @param {string} statusTemplate
+ */
+export function isTemplateSafe(phrasedTemplate, statusTemplate) {
+  if (/\d/.test(phrasedTemplate)) return false;
+  const given = listPlaceholders(statusTemplate).sort();
+  const used = listPlaceholders(phrasedTemplate).sort();
+  return given.length === used.length && given.every((name, index) => name === used[index]);
 }
 
 /**

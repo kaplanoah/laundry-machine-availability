@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isPhrasingSafe, MAX_PHRASED_LENGTH } from "../worker/src/phrasing-check.js";
+import {
+  isPhrasingSafe,
+  isTemplateSafe,
+  MAX_PHRASED_LENGTH,
+} from "../worker/src/phrasing-check.js";
 
 const RUNNING =
   "The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM.";
@@ -128,5 +132,23 @@ test("refuses a rewording that breaks the wording rules", () => {
   ];
   for (const phrased of broken) {
     assert.equal(isPhrasingSafe(phrased, available, "available"), false, phrased);
+  }
+});
+
+test("accepts a reworded template only if it uses each placeholder once and writes no number", () => {
+  const template =
+    "The washing machine is in use. It started at {start} and a normal cycle ends around {normal_end}. Longer cycles can run until about {long_end}.";
+  const reordered =
+    "A normal cycle ends around {normal_end}. The washing machine has been in use since {start}, and a longer cycle can run until about {long_end}.";
+  assert.ok(isTemplateSafe(reordered, template));
+  const broken = [
+    "The washing machine has been in use since {start} and should end around {normal_end}.",
+    "The washing machine has been in use since {start}, ending at {normal_end} or {normal_end}.",
+    "In use since {start} until {normal_end} or {long_end}, so about {minutes_left}.",
+    "In use since 7:42 PM, ending around {normal_end}, at the latest {long_end}.",
+    "In use since {start}, ending around {normal_end}, at the latest {long_end}, so 50 minutes.",
+  ];
+  for (const phrased of broken) {
+    assert.equal(isTemplateSafe(phrased, template), false, phrased);
   }
 });

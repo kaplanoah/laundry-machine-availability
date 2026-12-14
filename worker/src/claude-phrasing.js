@@ -11,10 +11,11 @@ const MODEL = "claude-opus-5-5";
 const PHRASING_TIMEOUT_MS = 6000;
 
 /**
- * Asks Claude to reword a status sentence, and gives back its words, or null when it gave none.
- * Its words are only a candidate: `isPhrasingSafe` decides whether they're sent.
+ * Asks Claude to reword a status template, and gives back its template, or null when it gave
+ * none. Its words are only a candidate: `isTemplateSafe` and `isPhrasingSafe` decide whether
+ * they're sent.
  * @callback Phraser
- * @param {string} statusSentence
+ * @param {string} statusTemplate
  * @param {import("./machine-status.js").MachineStatus["kind"]} kind
  * @param {string | null} question The text's words, or null when none were given, as from Siri.
  * @returns {Promise<string | null>}
@@ -53,8 +54,8 @@ export function readPhraser(env, fetcher) {
     timeout: PHRASING_TIMEOUT_MS,
     maxRetries: 0,
   });
-  return async (statusSentence, kind, question) => {
-    const { system, message } = writePhrasingPrompt(statusSentence, kind, question);
+  return async (statusTemplate, kind, question) => {
+    const { system, message } = writePhrasingPrompt(statusTemplate, kind, question);
     const answer = await client.messages.create({
       model: MODEL,
       max_tokens: 2000,
