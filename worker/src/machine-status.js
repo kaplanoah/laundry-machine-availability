@@ -1,5 +1,3 @@
-import { settleDetection } from "./detection.js";
-
 /**
  * What the service can say about the washer right now.
  * @typedef {{ kind: "unknown", lastReadingAt: number | null }
@@ -20,22 +18,22 @@ import { settleDetection } from "./detection.js";
  * @returns {MachineStatus}
  */
 export function describeMachine(state, now, settings, cycleLengths) {
-  if (state.lastReadingAt === null || now - state.lastReadingAt >= settings.offlineAfterMs) {
+  const maxAge = state.startedAt === null ? settings.offlineAfterMs : settings.maxReadingGapMs;
+  if (state.lastReadingAt === null || now - state.lastReadingAt >= maxAge) {
     return { kind: "unknown", lastReadingAt: state.lastReadingAt };
   }
-  const settled = settleDetection(state, now, settings).state;
-  if (settled.startedAt !== null) {
-    const expectedEndAt = settled.startedAt + cycleLengths.usualMs;
+  if (state.startedAt !== null) {
+    const expectedEndAt = state.startedAt + cycleLengths.usualMs;
     return {
       kind: "running",
-      startedAt: settled.startedAt,
+      startedAt: state.startedAt,
       expectedEndAt,
-      longEndAt: settled.startedAt + cycleLengths.longMs,
+      longEndAt: state.startedAt + cycleLengths.longMs,
       runningLong: now >= expectedEndAt,
     };
   }
-  if (settled.lastCycle !== null && now - settled.lastCycle.endedAt < settings.finishedForMs) {
-    return { kind: "finished", endedAt: settled.lastCycle.endedAt };
+  if (state.lastCycle !== null && now - state.lastCycle.endedAt < settings.finishedForMs) {
+    return { kind: "finished", endedAt: state.lastCycle.endedAt };
   }
   return { kind: "free" };
 }

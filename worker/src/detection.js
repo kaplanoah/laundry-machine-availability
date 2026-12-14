@@ -19,7 +19,7 @@
  * @property {number | null} lastReadingAt
  * @property {number | null} turningSince Start of a stretch of turning that isn't a cycle yet.
  * @property {number | null} startedAt When the running cycle started, or null when none runs.
- * @property {number | null} lastActiveAt The last reading that showed the running cycle going.
+ * @property {number | null} [quietSince] The start of a stretch confirmed by quiet readings.
  * @property {Cycle | null} lastCycle
  */
 
@@ -36,7 +36,6 @@ export function createDetectionState() {
     lastReadingAt: null,
     turningSince: null,
     startedAt: null,
-    lastActiveAt: null,
     lastCycle: null,
   };
 }
@@ -50,27 +49,7 @@ function isDrumTurning(reading, settings) {
 }
 
 /**
- * Ends the running cycle once the machine has been still and quiet long enough, whether quiet
- * readings came in or none did.
- * @param {DetectionState} state
- * @param {number} now
- * @param {import("./detection-settings.js").DetectionSettings} settings
- * @returns {DetectionStep}
- */
-export function settleDetection(state, now, settings) {
-  if (state.startedAt === null || state.lastActiveAt === null) {
-    return { state, endedCycle: null };
-  }
-  if (now - state.lastActiveAt < settings.stopAfterMs) return { state, endedCycle: null };
-  const endedCycle = { startedAt: state.startedAt, endedAt: state.lastActiveAt };
-  return {
-    state: { ...state, startedAt: null, lastActiveAt: null, lastCycle: endedCycle },
-    endedCycle,
-  };
-}
-
-/**
- * Applies one reading to a settled state. Only drum movement starts a cycle, since people and
+ * Applies one reading to the current state. Only drum movement starts a cycle, since people and
  * other machines make noise too; once a cycle runs, sound alone keeps it going through filling and
  * draining, when the drum is still.
  * @param {DetectionState} state
@@ -83,7 +62,16 @@ function applyReading(state, reading, settings) {
   const seen = { ...state, lastReadingAt: reading.at };
   if (state.startedAt !== null) {
     const going = turning || reading.loudness >= settings.loudnessOn;
-    return going ? { ...seen, lastActiveAt: reading.at } : seen;
+    if (going) return { ...seen, quietSince: null };
+
+    const previous = state.lastReadingAt ?? reading.at;
+    const gap = reading.at - previous;
+    // Two quiet heartbeats can confirm a stop after an outage or with older sensor firmware.
+    const quietSince = gap <= settings.maxQuietReadingGapMs ? state.quietSince : null;
+    return {
+      ...seen,
+      quietSince: quietSince ?? (gap <= settings.maxReadingGapMs ? previous : reading.at),
+    };
   }
   if (!turning) return { ...seen, turningSince: null };
   const continues =
@@ -92,7 +80,7 @@ function applyReading(state, reading, settings) {
     reading.at - state.lastReadingAt <= settings.maxReadingGapMs;
   const turningSince = continues ? /** @type {number} */ (state.turningSince) : reading.at;
   if (reading.at - turningSince < settings.startAfterMs) return { ...seen, turningSince };
-  return { ...seen, turningSince: null, startedAt: turningSince, lastActiveAt: reading.at };
+  return { ...seen, turningSince: null, startedAt: turningSince, quietSince: null };
 }
 
 /**
@@ -107,9 +95,18 @@ export function advanceDetection(state, reading, settings) {
   if (state.lastReadingAt !== null && reading.at <= state.lastReadingAt) {
     return { state, endedCycle: null };
   }
-  const settled = settleDetection(state, reading.at, settings);
+  const next = applyReading(state, reading, settings);
+  const quietSince = next.quietSince ?? null;
+  if (
+    next.startedAt === null ||
+    quietSince === null ||
+    reading.at - quietSince < settings.stopAfterMs
+  ) {
+    return { state: next, endedCycle: null };
+  }
+  const endedCycle = { startedAt: next.startedAt, endedAt: quietSince };
   return {
-    state: applyReading(settled.state, reading, settings),
-    endedCycle: settled.endedCycle,
+    state: { ...next, startedAt: null, quietSince: null, lastCycle: endedCycle },
+    endedCycle,
   };
 }

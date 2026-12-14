@@ -53,6 +53,20 @@ export function readDetectionState(sql, sensor) {
   return row === undefined ? createDetectionState() : JSON.parse(String(row.state));
 }
 
+/** @param {import("./attempts.js").SqlStorage} sql */
+export function findNextReadingExpiry(sql) {
+  const [row] = sql.exec("SELECT MIN(received_at) AS oldest FROM readings").toArray();
+  return typeof row?.oldest === "number" ? row.oldest + READINGS_KEPT_MS + 1 : null;
+}
+
+/**
+ * @param {import("./attempts.js").SqlStorage} sql
+ * @param {number} now
+ */
+export function purgeOldReadings(sql, now) {
+  sql.exec("DELETE FROM readings WHERE received_at < ?", now - READINGS_KEPT_MS);
+}
+
 /**
  * Keeps a reading, moves the sensor's detection forward by it, and logs any cycle it ended. The
  * reading is stamped when it arrives: the sensor has no clock, and LoRa takes well under a second.
@@ -79,7 +93,7 @@ export function recordReading(sql, reading, now, settings) {
     reading.tone,
     reading.stage,
   );
-  sql.exec("DELETE FROM readings WHERE received_at < ?", now - READINGS_KEPT_MS);
+  purgeOldReadings(sql, now);
   const step = advanceDetection(
     readDetectionState(sql, sensor),
     { at: now, vibration, loudness },

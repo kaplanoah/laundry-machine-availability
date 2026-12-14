@@ -20,16 +20,16 @@ A small battery sensor sits on the back of the machine, held on by magnets. It f
                                                     text (Twilio)    Siri Shortcut
 ```
 
-- **Sensor:** a battery-powered [RAK WisBlock](https://docs.rakwireless.com/product-categories/wisblock/) board with an accelerometer, a light sensor and a microphone. It sleeps until the machine starts shaking or the light changes, then sends a short summary every 30 seconds while something is happening, plus a heartbeat every 15 minutes while idle, so the Worker can tell a quiet machine from a dead sensor. A heartbeat costs well under 1 mAh a day.
+- **Sensor:** a battery-powered [RAK WisBlock](https://docs.rakwireless.com/product-categories/wisblock/) board with an accelerometer, a light sensor and a microphone. It sleeps until the machine starts shaking or the light changes, then sends a short summary every 30 seconds while something is happening, and for 11 minutes after the last active reading so the Worker can confirm when the machine stops. While idle it sends a heartbeat every 15 minutes.
 - **Bridge:** a second WisBlock board with LoRa and Wi-Fi that forwards readings to the Worker. Most basements have no Wi-Fi; LoRa gets through several floors of concrete.
 - **Worker:** a [Cloudflare Worker](https://developers.cloudflare.com/workers/) with a SQLite [Durable Object](https://developers.cloudflare.com/durable-objects/) that keeps the machine's state and cycle history. All the "is it running?" logic lives here, so tuning it never means a trip to the basement. It fits Cloudflare's free plan.
 
 ### Detection
 
-The Worker turns readings into one of four answers: running (with its start time, when a normal cycle ends, and how late a long one can run, or that it is running longer than usual once those pass), finished (stopped in the last half hour, so someone's laundry may still be inside), free, or unknown (no reading or heartbeat for an hour).
+The Worker turns readings into one of four answers: running (with its start time, when a normal cycle ends, and how late a long one can run, or that it is running longer than usual once those pass), finished (stopped in the last half hour, so someone's laundry may still be inside), free, or unknown (a reporting gap of 90 seconds during a cycle, or an hour while idle).
 
 - A cycle starts once the drum has turned for 2 minutes straight. Only movement starts one, since people and other machines make noise too.
-- While a cycle runs, movement or sound keeps it going, so a front-loader's soak and drains, when the drum is still, don't end it. It ends after 10 minutes of stillness and quiet.
+- While a cycle runs, movement or sound keeps it going, so a front-loader's soak and drains, when the drum is still, don't end it. Quiet readings must confirm 10 minutes of stillness before the Worker marks a cycle finished.
 - A normal cycle's end is the start plus the median of the last 10 real cycles; a long one's is the start plus the longest of them. Until 3 are logged, they're an hour and an hour and a half.
 - Siri and texts word each answer like the texting campaign's sample messages (`worker/src/status-text.js`), such as "The washer is busy. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM."
 
@@ -124,7 +124,7 @@ The Worker serves the public pages a US texting campaign (A2P 10DLC) needs:
 - `/terms`: Terms & Conditions, with SMS terms
 - `/sms`: the sign-up form. It asks for a phone number, the household access code, and two separate, unchecked agreements: one to receive texts and one to the Privacy Policy and Terms. Each sign-up is stored with its time and the exact words agreed to.
 
-The service only replies to texts from people who signed up, and hasn't texted STOP since. The one text it sends unasked is a single confirmation right after someone signs up. While the washer runs, a reply offers to text when it's done; answering "notify" (or "let me know", "text me when...") opens a watch, and the store's alarm checks every minute and sends one text when the cycle ends, or after 4 hours if it never seems to. Watches need the Twilio API key from step 6 below; without it, replies don't offer them.
+The service only replies to texts from people who signed up, and hasn't texted STOP since. The one text it sends unasked is a single confirmation right after someone signs up. While the washer runs, a reply offers to text when it's done; answering "notify" (or "let me know", "text me when...") opens a watch, and the store's alarm checks every minute and sends one text when the cycle ends, or after 4 hours if it never seems to. The Worker retries temporary Twilio HTTP errors up to twice, one minute apart. If the connection drops before Twilio confirms the request, the Worker avoids sending a possible duplicate. Watches need the Twilio API key from step 6 below; without it, replies don't offer them.
 
 To connect a Twilio number:
 

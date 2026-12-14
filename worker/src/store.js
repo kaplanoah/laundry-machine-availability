@@ -18,7 +18,13 @@ import {
   recordOptOut,
 } from "./consents.js";
 import { DETECTION_SETTINGS } from "./detection-settings.js";
-import { createReadingsTables, readMachineStatus, recordReading } from "./readings.js";
+import {
+  createReadingsTables,
+  findNextReadingExpiry,
+  purgeOldReadings,
+  readMachineStatus,
+  recordReading,
+} from "./readings.js";
 import { readTimeZone } from "./env.js";
 import {
   collectHealthTexts,
@@ -27,7 +33,14 @@ import {
   needsHealthCheck,
 } from "./health.js";
 import { normalizeUsPhoneNumber } from "./phone.js";
-import { readTwilioSender, sendTexts } from "./twilio-send.js";
+import {
+  createPendingTextsTable,
+  findNextTextAttempt,
+  forgetPendingTexts,
+  queueTexts,
+  sendPendingTexts,
+} from "./pending-texts.js";
+import { readTwilioSender } from "./twilio-send.js";
 import { collectWatchTexts } from "./watch-texts.js";
 import { WATCH_CHECK_MS, createWatchesTable, listWatchedSensors, recordWatch } from "./watches.js";
 
@@ -48,6 +61,12 @@ export class LaundryStore extends DurableObject {
     createReadingsTables(ctx.storage.sql);
     createWatchesTable(ctx.storage.sql);
     createAlertsTable(ctx.storage.sql);
+    createPendingTextsTable(ctx.storage.sql);
+    // Readings saved before expiry alarms were added still need a wakeup.
+    const nextReadingExpiry = findNextReadingExpiry(ctx.storage.sql);
+    if (nextReadingExpiry !== null) {
+      void ctx.blockConcurrencyWhile(() => this.scheduleAlarmBy(nextReadingExpiry));
+    }
   }
 
   /**
@@ -84,17 +103,32 @@ export class LaundryStore extends DurableObject {
     const nextExpiry = purgeOldAttempts(sql, now);
     const owner = normalizeUsPhoneNumber(this.env.OWNER_PHONE_NUMBER ?? "");
     const timeZone = readTimeZone(this.env);
-    const texts = [
-      ...collectWatchTexts(sql, now, DETECTION_SETTINGS),
-      ...(owner === null ? [] : collectHealthTexts(sql, owner, now, DETECTION_SETTINGS, timeZone)),
-    ];
-    const sender = readTwilioSender(this.env);
-    if (sender !== null) await sendTexts(fetch, sender, texts);
+    purgeOldReadings(sql, now);
+    this.ctx.storage.transactionSync(() => {
+      queueTexts(sql, collectWatchTexts(sql, now, DETECTION_SETTINGS), false, now);
+      if (owner !== null) {
+        queueTexts(
+          sql,
+          collectHealthTexts(sql, owner, now, DETECTION_SETTINGS, timeZone),
+          true,
+          now,
+        );
+      }
+    });
+    await sendPendingTexts(sql, now, fetch, readTwilioSender(this.env), owner, (at) =>
+      this.scheduleAlarmBy(at),
+    );
     const nextWatchCheck = listWatchedSensors(sql).length > 0 ? now + WATCH_CHECK_MS : null;
     const nextHealthCheck =
       owner === null ? null : findNextHealthCheck(sql, now, DETECTION_SETTINGS);
-    const next = [nextExpiry, nextWatchCheck, nextHealthCheck].filter((at) => at !== null);
-    if (next.length > 0) await this.ctx.storage.setAlarm(Math.min(...next));
+    const next = [
+      nextExpiry,
+      nextWatchCheck,
+      nextHealthCheck,
+      findNextReadingExpiry(sql),
+      findNextTextAttempt(sql),
+    ].filter((at) => at !== null);
+    if (next.length > 0) await this.scheduleAlarmBy(Math.min(...next));
   }
 
   /**
@@ -117,7 +151,11 @@ export class LaundryStore extends DurableObject {
    * @param {number} now
    */
   recordOptOut(phoneNumber, now) {
-    recordOptOut(this.ctx.storage.sql, phoneNumber, now);
+    const { sql } = this.ctx.storage;
+    this.ctx.storage.transactionSync(() => {
+      recordOptOut(sql, phoneNumber, now);
+      forgetPendingTexts(sql, phoneNumber);
+    });
   }
 
   /** @param {string} phoneNumber */
@@ -153,7 +191,10 @@ export class LaundryStore extends DurableObject {
 
   /** @param {string} phoneNumber */
   forgetPhoneNumber(phoneNumber) {
-    return forgetPhoneNumber(this.ctx.storage.sql, phoneNumber);
+    const { sql } = this.ctx.storage;
+    return this.ctx.storage.transactionSync(
+      () => forgetPhoneNumber(sql, phoneNumber) + forgetPendingTexts(sql, phoneNumber),
+    );
   }
 
   /**
@@ -165,7 +206,8 @@ export class LaundryStore extends DurableObject {
     recordReading(sql, reading, now, DETECTION_SETTINGS);
     // Ring when this sensor would count as offline, or now if the reading changes an alert.
     const checkAt = needsHealthCheck(sql, reading) ? now : now + DETECTION_SETTINGS.offlineAfterMs;
-    await this.scheduleAlarmBy(checkAt);
+    const expiryAt = findNextReadingExpiry(sql);
+    await this.scheduleAlarmBy(expiryAt === null ? checkAt : Math.min(checkAt, expiryAt));
   }
 
   /**

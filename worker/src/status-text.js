@@ -117,5 +117,5 @@ export function writeStatusReply(brandName, status, now, timeZone, watch = null)
  */
 export function writeWatchText(reason) {
   if (reason === "finished") return "The washer just finished. Clothes may still be inside.";
-  return `The washer still looks busy after ${WATCH_EXPIRES_MS / (60 * MINUTE_MS)} hours, so we've stopped watching it. Text us to check again.`;
+  return `We couldn't confirm the washer finished within ${WATCH_EXPIRES_MS / (60 * MINUTE_MS)} hours, so we've stopped watching it. Text us to check again.`;
 }

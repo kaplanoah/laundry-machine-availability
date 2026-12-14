@@ -4,7 +4,7 @@ import {
   buildTextRequest,
   readTwilioSender,
   sendText,
-  sendTexts,
+  trySendText,
 } from "../worker/src/twilio-send.js";
 import { TWILIO_SENDER_ENV, createFakeFetch } from "./twilio-sender.js";
 
@@ -63,12 +63,18 @@ test("logs no phone number or text when a send fails", async (context) => {
   assert.doesNotMatch(logged, /5550123|secret words/);
 });
 
-test("sends every text, even after one fails", async (context) => {
+test("only retries a temporary HTTP failure", async (context) => {
   context.mock.method(console, "warn", () => {});
-  const fake = createFakeFetch(500);
-  await sendTexts(fake.fetcher, SENDER, [
-    { phoneNumber: "+12125550123", body: "one" },
-    { phoneNumber: "+12125550188", body: "two" },
-  ]);
-  assert.equal(fake.requests.length, 2);
+  for (const status of [429, 503]) {
+    assert.equal(
+      await trySendText(createFakeFetch(status).fetcher, SENDER, "+12125550123", "Hi"),
+      "retry",
+    );
+  }
+  assert.equal(
+    await trySendText(createFakeFetch(400).fetcher, SENDER, "+12125550123", "Hi"),
+    "failed",
+  );
+  const unreachable = createFakeFetch(new Error("offline"));
+  assert.equal(await trySendText(unreachable.fetcher, SENDER, "+12125550123", "Hi"), "failed");
 });

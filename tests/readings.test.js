@@ -4,6 +4,8 @@ import { DETECTION_SETTINGS } from "../worker/src/detection-settings.js";
 import {
   READINGS_KEPT_MS,
   createReadingsTables,
+  findNextReadingExpiry,
+  purgeOldReadings,
   readDetectionState,
   readMachineStatus,
   readRecentCycles,
@@ -100,6 +102,20 @@ test("drops readings older than the keeping time", () => {
     { received_at: START + READINGS_KEPT_MS },
     { received_at: START + READINGS_KEPT_MS + 1 },
   ]);
+});
+
+test("expires stored readings at their own deadlines without a new reading", () => {
+  const { sql } = createFakeStore();
+  recordReading(sql, createReading(IDLE), START, DETECTION_SETTINGS);
+  recordReading(sql, createReading(IDLE), START + 5_000, DETECTION_SETTINGS);
+
+  const firstExpiry = START + READINGS_KEPT_MS + 1;
+  assert.equal(findNextReadingExpiry(sql), firstExpiry);
+  purgeOldReadings(sql, firstExpiry);
+  assert.equal(findNextReadingExpiry(sql), firstExpiry + 5_000);
+  purgeOldReadings(sql, firstExpiry + 5_000);
+  assert.equal(findNextReadingExpiry(sql), null);
+  assert.deepEqual(sql.exec("SELECT received_at FROM readings").toArray(), []);
 });
 
 test("reads a machine's status from its detection and its past cycles", () => {

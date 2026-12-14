@@ -141,7 +141,7 @@ test("says unknown before any reading, and when the sensor goes silent past its 
   const readings = simulateReadings(START, FRONT_LOADER_CYCLE.slice(0, 2));
   const { state } = runDetection(readings);
   const lastAt = START + 24 * MINUTE_MS;
-  assert.equal(describeAt(state, lastAt + 20 * MINUTE_MS).kind, "finished");
+  assert.equal(describeAt(state, lastAt + 20 * MINUTE_MS).kind, "unknown");
   assert.deepEqual(describeAt(state, lastAt + 60 * MINUTE_MS), {
     kind: "unknown",
     lastReadingAt: lastAt,
@@ -156,4 +156,19 @@ test("ignores a repeated or out-of-order reading", () => {
     state,
     endedCycle: null,
   });
+});
+
+test("waits for another quiet reading after the bridge comes back", () => {
+  const readings = simulateReadings(START, FRONT_LOADER_CYCLE.slice(0, 2));
+  const { state } = runDetection(readings);
+  const lastAt = START + 24 * MINUTE_MS;
+  const backAt = lastAt + 25 * MINUTE_MS;
+  const first = advanceDetection(state, { ...IDLE, at: backAt }, DETECTION_SETTINGS);
+  assert.equal(first.endedCycle, null);
+  assert.equal(describeAt(first.state, backAt + 11 * MINUTE_MS).kind, "unknown");
+
+  const heartbeatAt = backAt + 15 * MINUTE_MS;
+  const second = advanceDetection(first.state, { ...IDLE, at: heartbeatAt }, DETECTION_SETTINGS);
+  assert.deepEqual(second.endedCycle, { startedAt: START + 30_000, endedAt: backAt });
+  assert.equal(describeAt(second.state, heartbeatAt).kind, "finished");
 });

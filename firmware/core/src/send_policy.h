@@ -11,10 +11,15 @@ struct SendSettings {
   uint16_t vibrationGateMilliG;
   int16_t loudnessGateDeciDbfs;
   uint32_t heartbeatMs;
+  uint32_t quietTailMs;
 };
 
-constexpr SendSettings SEND_SETTINGS = {10, -500, 15u * 60u * 1000u};
+// The Worker needs 10 minutes of quiet readings to confirm a cycle has ended.
+constexpr SendSettings SEND_SETTINGS = {10, -500, 15u * 60u * 1000u, 11u * 60u * 1000u};
+
+bool isActiveSummary(const SendSettings &settings, uint16_t vibrationMilliG,
+                     int16_t loudnessDeciDbfs);
 
 // Whether to send this window's summary. `msSinceLastSend` is ignored before the first send.
 bool shouldSendSummary(const SendSettings &settings, uint16_t vibrationMilliG,
-                       int16_t loudnessDeciDbfs, bool hasSent, uint32_t msSinceLastSend);
+                       int16_t loudnessDeciDbfs, bool hasSent, uint32_t msSinceLastSend, uint32_t msSinceActive);
