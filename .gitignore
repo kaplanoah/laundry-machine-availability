@@ -7,3 +7,4 @@ dist/
 reports/
 .stryker-tmp/
 .build/
+firmware/*/config.h

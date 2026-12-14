@@ -1,0 +1,2 @@
+// The bridge's code is in bridge_main.cpp: a plain C++ file, which the Arduino tools compile as
+// written, without the prototypes they generate for .ino files.

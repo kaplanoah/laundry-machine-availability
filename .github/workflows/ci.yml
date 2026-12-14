@@ -73,11 +73,50 @@ jobs:
       - run: npm ci
       - run: npm run build
 
+  # Compiles the sensor and bridge firmware for their real boards, with the versions the README
+  # lists, so a change that breaks either build fails here rather than at the flashing step.
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: arduino/setup-arduino-cli@5047b2b7ae5084109726aeb5a7ff627a2019cf1d # v2.1.0
+      - name: Install the boards and libraries
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls \
+            https://raw.githubusercontent.com/RAKWireless/RAKwireless-Arduino-BSP-Index/main/package_rakwireless_index.json \
+            https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install rakwireless:nrf52@0.21.0 esp32:esp32@3.3.13
+          # RAK's core names itself 0.21.001, which arduino-cli refuses as a version.
+          sed -i 's/^version=0\.21\.001$/version=0.21.1/' \
+            ~/.arduino15/packages/rakwireless/hardware/nrf52/*/platform.txt
+          arduino-cli lib install "RadioLib@7.8.1" "SparkFun LIS3DH Arduino Library@1.0.3" \
+            "Adafruit VEML7700 Library@2.1.6"
+      - name: Use the example configs
+        run: |
+          cp firmware/sensor/config.example.h firmware/sensor/config.h
+          cp firmware/bridge/config.example.h firmware/bridge/config.h
+      # The RAK core's last step packs an upload file with adafruit-nrfutil, which a build check
+      # doesn't need.
+      - name: Compile the sensor for the RAK4631
+        run: >-
+          arduino-cli compile --fqbn rakwireless:nrf52:WisCoreRAK4631Board --warnings all
+          --library firmware/core --build-property "recipe.objcopy.zip.pattern=true"
+          firmware/sensor
+      - name: Compile the bridge for the RAK3312
+        run: >-
+          arduino-cli compile --fqbn esp32:esp32:rakwireless_rak3112 --warnings all
+          --library firmware/core firmware/bridge
+
   # The check to require before merging, with review.yml's review. It runs even when a job
   # fails, because GitHub counts a skipped required check as passing.
   check:
     if: always()
-    needs: [static, test, build]
+    needs: [static, test, build, firmware]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
