@@ -21,6 +21,13 @@ test("accepts Twilio's signature, whatever order the fields came in", async () =
   assert.equal(await isTwilioSignatureValid(URL_SIGNED, reversed, signature, AUTH_TOKEN), true);
 });
 
+test("accepts a signature over the address with its default port written out", async () => {
+  const signature = signLikeTwilio("https://example.com:443/twilio", FIELDS, AUTH_TOKEN);
+  assert.equal(await isTwilioSignatureValid(URL_SIGNED, FIELDS, signature, AUTH_TOKEN), true);
+  const otherPort = signLikeTwilio("https://example.com:8443/twilio", FIELDS, AUTH_TOKEN);
+  assert.equal(await isTwilioSignatureValid(URL_SIGNED, FIELDS, otherPort, AUTH_TOKEN), false);
+});
+
 test("refuses a missing signature, another token's, a changed field, or another address", async () => {
   const signature = signLikeTwilio(URL_SIGNED, FIELDS, AUTH_TOKEN);
   const changed = FIELDS.map(([name, value]) => [name, name === "From" ? "+12125550199" : value]);

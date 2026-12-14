@@ -121,5 +121,6 @@ ${errorHtml}
 /** @param {Site} site */
 export function writeSignedUpPage(site) {
   return `<h1>You're signed up</h1>
-<p>Text any question, like "washer?", to get the washing machine's status from ${escapeHtml(site.brandName)}. ${RATES_NOTICE} Reply STOP to opt out, HELP for help.</p>`;
+<p>Text any question, like "washer?", to get the washing machine's status from ${escapeHtml(site.brandName)}. ${RATES_NOTICE} Reply STOP to opt out, HELP for help.</p>
+<p>If you texted STOP to this number before, text START to it first. Until you do, the phone company's system blocks every reply to you.</p>`;
 }

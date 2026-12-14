@@ -36,7 +36,27 @@ async function signTwilioRequest(url, fields, authToken) {
  */
 export async function isTwilioSignatureValid(url, fields, signature, authToken) {
   if (!signature) return false;
-  return isAccessCodeCorrect(signature, await signTwilioRequest(url, fields, authToken));
+  for (const signedUrl of listSignedUrls(url)) {
+    if (
+      await isAccessCodeCorrect(signature, await signTwilioRequest(signedUrl, fields, authToken))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * The address as the Worker sees it, and with the default port written out or left off. Twilio
+ * signs the address exactly as it calls it, which may name the port the Worker never sees, so its
+ * own libraries check both forms too.
+ * @param {string} url
+ */
+function listSignedUrls(url) {
+  const parsed = new URL(url);
+  const defaultPort = parsed.protocol === "https:" ? "443" : "80";
+  const withPort = `${parsed.protocol}//${parsed.hostname}:${defaultPort}${parsed.pathname}${parsed.search}`;
+  return parsed.port === "" ? [url, withPort] : [url];
 }
 
 /**
