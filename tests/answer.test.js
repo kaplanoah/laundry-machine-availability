@@ -71,6 +71,42 @@ test("holds off a client after too many wrong codes, even with the right one", a
   assert.equal(later.status, 200);
 });
 
+test("parallel wrong codes get no more checks than the limit allows", async () => {
+  const env = createEnv();
+  const responses = await Promise.all(
+    Array.from({ length: 200 }, () =>
+      answerRequest(createRequest("/status", { code: "guess" }), env, NOW),
+    ),
+  );
+  const checked = responses.filter((response) => response.status === 401).length;
+  assert.equal(checked, MAX_FAILED_ATTEMPTS);
+  assert.equal(responses.length - checked, 200 - MAX_FAILED_ATTEMPTS);
+});
+
+test("counts every address in one IPv6 /64 as one client", async () => {
+  const env = createEnv();
+  for (let attempt = 0; attempt < MAX_FAILED_ATTEMPTS; attempt += 1) {
+    const address = `2001:db8:1:2::${attempt + 1}`;
+    await answerRequest(createRequest("/status", { code: "guess", address }), env, NOW);
+  }
+  const held = await answerRequest(
+    createRequest("/status", { code: ACCESS_CODE, address: "2001:db8:1:2:ffff::9" }),
+    env,
+    NOW,
+  );
+  assert.equal(held.status, 429);
+});
+
+test("refuses to run with an access code shorter than the minimum", async () => {
+  const response = await answerRequest(
+    createRequest("/status", { code: "s".repeat(15) }),
+    { ...createEnv(), ACCESS_CODE: "s".repeat(15) },
+    NOW,
+  );
+  assert.equal(response.status, 503);
+  assert.match(await response.text(), /16 characters/);
+});
+
 test("says how to set up a Worker that has no access code", async () => {
   const response = await answerRequest(
     createRequest("/status", { code: ACCESS_CODE }),

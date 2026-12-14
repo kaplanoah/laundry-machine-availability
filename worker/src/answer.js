@@ -14,7 +14,7 @@ const STATUS_TEXT = "Washer: unknown. The sensor isn't reporting yet.";
 const STATUS_REFUSALS = {
   "not-set-up": {
     status: 503,
-    text: "This Worker has no access code yet. See Setup in the README.",
+    text: "This Worker has no ACCESS_CODE of at least 16 characters yet. See Setup in the README.",
     headers: {},
   },
   "held-off": {

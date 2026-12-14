@@ -1,5 +1,11 @@
 import { DurableObject } from "cloudflare:workers";
-import { countRecentFailures, createAttemptsTable, recordFailure } from "./attempts.js";
+import {
+  FAILURE_WINDOW_MS,
+  beginAttempt,
+  createAttemptsTable,
+  forgetAttempt,
+  purgeOldAttempts,
+} from "./attempts.js";
 import { createConsentsTable, recordConsent } from "./consents.js";
 
 /**
@@ -18,19 +24,26 @@ export class LaundryStore extends DurableObject {
   }
 
   /**
-   * @param {string} client
+   * @param {string} address
    * @param {number} now
    */
-  countRecentFailures(client, now) {
-    return countRecentFailures(this.ctx.storage.sql, client, now);
+  async beginAttempt(address, now) {
+    const attemptId = await beginAttempt(this.ctx.storage.sql, address, now);
+    // Forget each attempt once its window ends, even if no one sends another code.
+    if (attemptId !== null && (await this.ctx.storage.getAlarm()) === null) {
+      await this.ctx.storage.setAlarm(now + FAILURE_WINDOW_MS);
+    }
+    return attemptId;
   }
 
-  /**
-   * @param {string} client
-   * @param {number} now
-   */
-  recordFailure(client, now) {
-    recordFailure(this.ctx.storage.sql, client, now);
+  /** @param {number} attemptId */
+  forgetAttempt(attemptId) {
+    forgetAttempt(this.ctx.storage.sql, attemptId);
+  }
+
+  async alarm() {
+    const nextExpiry = purgeOldAttempts(this.ctx.storage.sql, Date.now());
+    if (nextExpiry !== null) await this.ctx.storage.setAlarm(nextExpiry);
   }
 
   /** @param {import("./consents.js").Consent} consent */

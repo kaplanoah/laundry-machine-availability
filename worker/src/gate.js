@@ -1,5 +1,4 @@
-import { hashClientAddress, isAccessCodeCorrect } from "./access.js";
-import { MAX_FAILED_ATTEMPTS } from "./attempts.js";
+import { MIN_ACCESS_CODE_LENGTH, groupClientAddress, isAccessCodeCorrect } from "./access.js";
 import { STORE_NAME } from "./env.js";
 
 /** @typedef {"allowed" | "not-set-up" | "held-off" | "wrong-code"} AccessOutcome */
@@ -14,11 +13,14 @@ import { STORE_NAME } from "./env.js";
  * @returns {Promise<AccessOutcome>}
  */
 export async function checkAccessCode(code, request, env, now) {
-  if (!env.ACCESS_CODE) return "not-set-up";
-  const client = await hashClientAddress(request.headers.get("CF-Connecting-IP") ?? "unknown");
+  if (!env.ACCESS_CODE || env.ACCESS_CODE.length < MIN_ACCESS_CODE_LENGTH) return "not-set-up";
+  const address = groupClientAddress(request.headers.get("CF-Connecting-IP") ?? "unknown");
   const store = env.STORE.getByName(STORE_NAME);
-  if ((await store.countRecentFailures(client, now)) >= MAX_FAILED_ATTEMPTS) return "held-off";
-  if (code !== null && (await isAccessCodeCorrect(code, env.ACCESS_CODE))) return "allowed";
-  await store.recordFailure(client, now);
+  const attemptId = await store.beginAttempt(address, now);
+  if (attemptId === null) return "held-off";
+  if (code !== null && (await isAccessCodeCorrect(code, env.ACCESS_CODE))) {
+    await store.forgetAttempt(attemptId);
+    return "allowed";
+  }
   return "wrong-code";
 }
