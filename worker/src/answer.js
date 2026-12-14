@@ -1,7 +1,8 @@
-import { readAccessCode } from "./access.js";
+import { MIN_ACCESS_CODE_LENGTH, readAccessCode } from "./access.js";
 import { FAILURE_WINDOW_MS } from "./attempts.js";
 import { checkAccessCode } from "./gate.js";
 import { answerPage } from "./html.js";
+import { answerIncomingText } from "./incoming-text.js";
 import { writeHomePage, writePrivacyPage, writeTermsPage } from "./pages.js";
 import { answerSignUp } from "./sign-up.js";
 
@@ -14,7 +15,7 @@ const STATUS_TEXT = "Washer: unknown. The sensor isn't reporting yet.";
 const STATUS_REFUSALS = {
   "not-set-up": {
     status: 503,
-    text: "This Worker has no ACCESS_CODE of at least 16 characters yet. See Setup in the README.",
+    text: `This Worker has no ACCESS_CODE of at least ${MIN_ACCESS_CODE_LENGTH} characters yet. See Setup in the README.`,
     headers: {},
   },
   "held-off": {
@@ -72,6 +73,7 @@ const ALLOWED_METHODS = {
   "/privacy": ["GET"],
   "/terms": ["GET"],
   "/sms": ["GET", "POST"],
+  "/twilio": ["POST"],
 };
 
 /**
@@ -98,5 +100,6 @@ export async function answerRequest(request, env, now) {
   if (pathname === "/") return answerPage("Laundry Machine Availability", writeHomePage(site));
   if (pathname === "/privacy") return answerPage("Privacy Policy", writePrivacyPage(site));
   if (pathname === "/terms") return answerPage("Terms & Conditions", writeTermsPage(site));
+  if (pathname === "/twilio") return answerIncomingText(request, env, site, now);
   return answerSignUp(request, env, site, now);
 }

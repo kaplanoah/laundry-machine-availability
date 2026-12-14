@@ -168,6 +168,7 @@ test("serves the home, privacy, terms and sign-up pages without a code", async (
     assert.equal(response.status, 200, path);
     assert.match(response.headers.get("Content-Type") ?? "", /text\/html/);
     assert.match(response.headers.get("Content-Security-Policy") ?? "", /default-src 'none'/);
+    assert.equal(response.headers.get("Cache-Control"), "no-store", path);
     assert.ok((await response.text()).includes(`<title>${title}</title>`), path);
   }
 });
@@ -204,6 +205,17 @@ test("records nothing when a box is unchecked, the number is wrong, or the code 
   );
   assert.equal(wrongCode.status, 403);
   assert.deepEqual(readConsents(store), []);
+});
+
+test("answers 400, not a crash, to a sign-up that isn't a form", async () => {
+  const request = new Request("https://example.com/sms", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.7" },
+    body: JSON.stringify(COMPLETE_SIGN_UP),
+  });
+  const response = await answerRequest(request, createEnv(), NOW);
+  assert.equal(response.status, 400);
+  assert.match(await response.text(), /form didn&#39;t arrive|form didn't arrive/);
 });
 
 test("sign-up and status share one limit on wrong codes", async () => {

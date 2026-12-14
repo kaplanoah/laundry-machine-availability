@@ -1,4 +1,5 @@
 import { STORE_NAME } from "./env.js";
+import { readForm } from "./form.js";
 import { checkAccessCode } from "./gate.js";
 import { answerPage } from "./html.js";
 import { writeSignUpPage, writeSignedUpPage, writeSmsConsentText } from "./pages.js";
@@ -39,7 +40,11 @@ function findFormProblem(form) {
  */
 export async function answerSignUp(request, env, site, now) {
   if (request.method === "GET") return answerPage(SIGN_UP_TITLE, writeSignUpPage(site));
-  const form = await request.formData();
+  const form = await readForm(request);
+  if (form === null) {
+    const error = "The form didn't arrive. Reload this page and try again.";
+    return answerPage(SIGN_UP_TITLE, writeSignUpPage(site, { error, phoneNumber: "" }), 400);
+  }
   const phoneNumber = String(form.get("phone") ?? "");
   const problem = findFormProblem(form);
   if (problem !== null) {

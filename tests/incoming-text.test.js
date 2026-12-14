@@ -1,0 +1,146 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { answerRequest } from "../worker/src/answer.js";
+import { recordConsent } from "../worker/src/consents.js";
+import { createFakeStore } from "./fake-store.js";
+import { signLikeTwilio } from "./twilio-sign.js";
+
+const AUTH_TOKEN = "7".repeat(32);
+const WEBHOOK_URL = "https://example.com/twilio";
+const SIGNED_UP = "+12125550123";
+const STRANGER = "+12125550188";
+const NOW = 1_000_000;
+const NO_REPLY = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>';
+const STATUS_REPLY =
+  "<Message>Alex Sample Laundry: The sensor hasn&#39;t reported yet, so the washer&#39;s status is unknown.</Message>";
+
+function createSetup() {
+  const store = createFakeStore();
+  recordConsent(store.sql, {
+    phoneNumber: SIGNED_UP,
+    consentedAt: NOW - 1000,
+    consentText: "I agree.",
+  });
+  const env = {
+    ACCESS_CODE: "c".repeat(16),
+    BRAND_NAME: "Alex Sample",
+    CONTACT_EMAIL: "help@example.com",
+    TWILIO_AUTH_TOKEN: AUTH_TOKEN,
+    STORE: store.binding,
+  };
+  return { env, store };
+}
+
+/**
+ * A text as Twilio's webhook delivers it, signed unless a signature is given.
+ * @param {string} from
+ * @param {string} body
+ * @param {{ signature?: string, optOutType?: string }} [options]
+ */
+function createIncomingText(from, body, { signature, optOutType } = {}) {
+  /** @type {[string, string][]} */
+  const fields = [
+    ["MessageSid", "SM" + "1".repeat(32)],
+    ["From", from],
+    ["To", "+12125550100"],
+    ["Body", body],
+  ];
+  if (optOutType !== undefined) fields.push(["OptOutType", optOutType]);
+  return new Request(WEBHOOK_URL, {
+    method: "POST",
+    headers: { "X-Twilio-Signature": signature ?? signLikeTwilio(WEBHOOK_URL, fields, AUTH_TOKEN) },
+    body: new URLSearchParams(fields),
+  });
+}
+
+/**
+ * @param {Request} request
+ * @param {import("../worker/src/env.js").Env} env
+ */
+async function readReply(request, env) {
+  const response = await answerRequest(request, env, NOW);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("Content-Type") ?? "", /text\/xml/);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  return response.text();
+}
+
+test("replies with the washer's status to a number that signed up", async () => {
+  const { env } = createSetup();
+  const reply = await readReply(createIncomingText(SIGNED_UP, "washer?"), env);
+  assert.ok(reply.includes(STATUS_REPLY), reply);
+});
+
+test("never replies to a number that didn't sign up, and keeps nothing about it", async () => {
+  const { env, store } = createSetup();
+  assert.equal(await readReply(createIncomingText(STRANGER, "washer?"), env), NO_REPLY);
+  assert.equal(await readReply(createIncomingText(STRANGER, "STOP"), env), NO_REPLY);
+  assert.deepEqual(store.sql.exec("SELECT * FROM sms_opt_outs").toArray(), []);
+  assert.equal(await readReply(createIncomingText(STRANGER, "START"), env), NO_REPLY);
+  assert.equal(await readReply(createIncomingText(STRANGER, "washer?"), env), NO_REPLY);
+});
+
+test("stops replying after STOP until START or a new sign-up", async () => {
+  const { env, store } = createSetup();
+  assert.equal(await readReply(createIncomingText(SIGNED_UP, "Stop"), env), NO_REPLY);
+  assert.equal(await readReply(createIncomingText(SIGNED_UP, "washer?"), env), NO_REPLY);
+  const [optOut] = store.sql.exec("SELECT opted_out_at FROM sms_opt_outs").toArray();
+  assert.equal(optOut.opted_out_at, NOW);
+
+  assert.equal(await readReply(createIncomingText(SIGNED_UP, "start"), env), NO_REPLY);
+  assert.ok(
+    (await readReply(createIncomingText(SIGNED_UP, "washer?"), env)).includes(STATUS_REPLY),
+  );
+
+  await readReply(createIncomingText(SIGNED_UP, "anything", { optOutType: "STOP" }), env);
+  assert.equal(await readReply(createIncomingText(SIGNED_UP, "washer?"), env), NO_REPLY);
+  recordConsent(store.sql, {
+    phoneNumber: SIGNED_UP,
+    consentedAt: NOW,
+    consentText: "I agree.",
+  });
+  assert.ok(
+    (await readReply(createIncomingText(SIGNED_UP, "washer?"), env)).includes(STATUS_REPLY),
+  );
+});
+
+test("leaves HELP to Twilio's own reply", async () => {
+  const { env } = createSetup();
+  assert.equal(await readReply(createIncomingText(SIGNED_UP, "HELP"), env), NO_REPLY);
+});
+
+test("refuses a forged or unsigned text, and records nothing", async () => {
+  const { env, store } = createSetup();
+  const forged = createIncomingText(SIGNED_UP, "STOP", { signature: "forged" });
+  const unsigned = createIncomingText(SIGNED_UP, "STOP");
+  unsigned.headers.delete("X-Twilio-Signature");
+  for (const request of [forged, unsigned]) {
+    const response = await answerRequest(request, env, NOW);
+    assert.equal(response.status, 403);
+    assert.doesNotMatch(await response.text(), /Washer|washer/);
+  }
+  assert.deepEqual(store.sql.exec("SELECT * FROM sms_opt_outs").toArray(), []);
+});
+
+test("answers 400, not a crash, to a body that isn't a form", async () => {
+  const { env } = createSetup();
+  const request = new Request(WEBHOOK_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Twilio-Signature": "forged" },
+    body: JSON.stringify({ From: SIGNED_UP, Body: "washer?" }),
+  });
+  const response = await answerRequest(request, env, NOW);
+  assert.equal(response.status, 400);
+  assert.match(await response.text(), /form/);
+});
+
+test("says how to set up a Worker without a Twilio auth token", async () => {
+  const { env } = createSetup();
+  const response = await answerRequest(
+    createIncomingText(SIGNED_UP, "washer?"),
+    { ...env, TWILIO_AUTH_TOKEN: undefined },
+    NOW,
+  );
+  assert.equal(response.status, 503);
+  assert.match(await response.text(), /TWILIO_AUTH_TOKEN/);
+});
