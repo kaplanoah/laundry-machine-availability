@@ -31,6 +31,7 @@ export function writeForgetResult(deleted) {
 export async function answerForget(request, env, now) {
   const store = openStore(env);
   const access = await checkCode({
+    codeName: "ADMIN_CODE",
     code: readAccessCode(request.headers.get("Authorization")),
     expectedCode: env.ADMIN_CODE,
     address: readClientAddress(request),

@@ -42,7 +42,7 @@ export function createFakeStore() {
   createReadingsTables(sql);
   /** @type {import("../worker/src/env.js").Store} */
   const store = {
-    beginAttempt: (address, now) => beginAttempt(sql, address, now),
+    beginAttempt: (codeName, address, now) => beginAttempt(sql, codeName, address, now),
     forgetAttempt: (attemptId) => forgetAttempt(sql, attemptId),
     recordConsent: (consent) => recordConsent(sql, consent),
     recordOptOut: (phoneNumber, now) => recordOptOut(sql, phoneNumber, now),

@@ -9,14 +9,15 @@ const NOW = 1_000_000;
 
 /** @param {Partial<import("../worker/src/gate.js").CodeAttempt>} [overrides] */
 function createAttempt(overrides = {}) {
-  return {
+  return /** @type {import("../worker/src/gate.js").CodeAttempt} */ ({
+    codeName: "ACCESS_CODE",
     code: EXPECTED_CODE,
     expectedCode: EXPECTED_CODE,
     address: "203.0.113.7",
     store: createFakeStore().store,
     now: NOW,
     ...overrides,
-  };
+  });
 }
 
 test("allows the expected code and forgets the attempt", async () => {

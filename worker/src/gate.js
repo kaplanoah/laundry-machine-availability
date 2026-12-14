@@ -5,6 +5,8 @@ import { MIN_ACCESS_CODE_LENGTH, isAccessCodeCorrect } from "./access.js";
 /**
  * One try at a code, with everything the check needs handed in so tests can supply each part.
  * @typedef {object} CodeAttempt
+ * @property {import("./attempts.js").CodeName} codeName Which secret the code is for, so each
+ *   code's wrong tries are limited apart from the others'.
  * @property {string | null} code What the client sent, or null when it sent none.
  * @property {string | undefined} expectedCode The secret the code must match.
  * @property {string} address The client's grouped address, from readClientAddress.
@@ -14,13 +16,13 @@ import { MIN_ACCESS_CODE_LENGTH, isAccessCodeCorrect } from "./access.js";
 
 /**
  * Checks a code against the one expected, holding off a client that has sent too many wrong ones.
- * Every place that takes a code goes through here, so they share one limit.
+ * Every place that takes a code goes through here, so each code has one limit wherever it's used.
  * @param {CodeAttempt} attempt
  * @returns {Promise<AccessOutcome>}
  */
-export async function checkCode({ code, expectedCode, address, store, now }) {
+export async function checkCode({ codeName, code, expectedCode, address, store, now }) {
   if (!expectedCode || expectedCode.length < MIN_ACCESS_CODE_LENGTH) return "not-set-up";
-  const attemptId = await store.beginAttempt(address, now);
+  const attemptId = await store.beginAttempt(codeName, address, now);
   if (attemptId === null) return "held-off";
   if (code !== null && (await isAccessCodeCorrect(code, expectedCode))) {
     await store.forgetAttempt(attemptId);
