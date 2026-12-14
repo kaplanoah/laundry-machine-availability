@@ -82,31 +82,32 @@ export function buildTextRequest(sender, to, body) {
 }
 
 /**
- * Sends one text and says whether Twilio took it. Never throws: a text that can't be sent must
- * not break what the person was doing. Logs only the status, never the number or the text.
+ * @param {typeof fetch} fetcher
+ * @param {TwilioSender} sender
+ * @param {string} to
+ * @param {string} body
+ * @returns {Promise<"accepted" | "retry" | "failed">}
+ */
+export async function trySendText(fetcher, sender, to, body) {
+  const { url, init } = buildTextRequest(sender, to, body);
+  try {
+    const response = await fetcher(url, { ...init, signal: AbortSignal.timeout(SEND_TIMEOUT_MS) });
+    if (response.ok) return "accepted";
+    console.warn(`Twilio rejected the text: HTTP ${response.status}.`);
+    return response.status === 429 || response.status >= 500 ? "retry" : "failed";
+  } catch {
+    // Twilio might have accepted the message before the connection went away.
+    console.warn("Twilio did not confirm whether it accepted the text.");
+    return "failed";
+  }
+}
+
+/**
  * @param {typeof fetch} fetcher
  * @param {TwilioSender} sender
  * @param {string} to
  * @param {string} body
  */
 export async function sendText(fetcher, sender, to, body) {
-  const { url, init } = buildTextRequest(sender, to, body);
-  try {
-    const response = await fetcher(url, { ...init, signal: AbortSignal.timeout(SEND_TIMEOUT_MS) });
-    if (!response.ok) console.warn(`Twilio didn't send the text: HTTP ${response.status}.`);
-    return response.ok;
-  } catch (error) {
-    console.warn(`Couldn't reach Twilio to send the text: ${String(error)}`);
-    return false;
-  }
-}
-
-/**
- * Sends each text in turn. A failed one is logged by sendText and doesn't stop the rest.
- * @param {typeof fetch} fetcher
- * @param {TwilioSender} sender
- * @param {OutgoingText[]} texts
- */
-export async function sendTexts(fetcher, sender, texts) {
-  for (const { phoneNumber, body } of texts) await sendText(fetcher, sender, phoneNumber, body);
+  return (await trySendText(fetcher, sender, to, body)) === "accepted";
 }
