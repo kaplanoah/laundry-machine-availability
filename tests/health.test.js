@@ -68,7 +68,7 @@ test("says what's wrong and what to do about it", () => {
   );
   assert.equal(
     writeHealthText("low-battery", { ...HEALTHY, battery: 3.456 }, NOW, "UTC"),
-    "Sensor alert: The washing machine sensor's battery is low (3.46 V). Charge it within a day or two.",
+    "Sensor alert: The washing machine sensor's battery is low (3.46 V). Charge the battery within a day or two.",
   );
   assert.equal(
     writeHealthText("back", HEALTHY, NOW, "UTC"),
