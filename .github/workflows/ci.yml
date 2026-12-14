@@ -54,6 +54,8 @@ jobs:
       # and far ahead of it too.
       - name: Test in other time zones
         run: TZ=Pacific/Honolulu npm test && TZ=Pacific/Kiritimati npm test
+      # The firmware's core (packet format, signing, summaries) builds and runs on the runner too.
+      - run: npm run test:firmware
 
   # Bundles the Worker the way a deploy would, without deploying, so a broken import or
   # configuration fails here rather than in the deploy.

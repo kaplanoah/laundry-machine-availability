@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["tests/*.test.js", "scripts/*.js"],
-  "project": ["worker/**/*.js", "tests/**/*.js", "scripts/**/*.js"]
+  "project": ["worker/**/*.js", "tests/**/*.js", "scripts/**/*.js"],
+  "ignoreBinaries": ["g++"]
 }
