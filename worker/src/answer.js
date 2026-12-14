@@ -1,6 +1,7 @@
 import { MIN_ACCESS_CODE_LENGTH, readAccessCode } from "./access.js";
 import { FAILURE_WINDOW_MS } from "./attempts.js";
 import { checkAccessCode } from "./gate.js";
+import { answerForget } from "./forget.js";
 import { answerPage } from "./html.js";
 import { answerIncomingText } from "./incoming-text.js";
 import { writeHomePage, writePrivacyPage, writeTermsPage } from "./pages.js";
@@ -74,6 +75,7 @@ const ALLOWED_METHODS = {
   "/terms": ["GET"],
   "/sms": ["GET", "POST"],
   "/twilio": ["POST"],
+  "/admin/forget": ["POST"],
 };
 
 /**
@@ -90,6 +92,7 @@ export async function answerRequest(request, env, now) {
   }
   if (pathname === "/health") return answerText("ok");
   if (pathname === "/status") return answerStatus(request, env, now);
+  if (pathname === "/admin/forget") return answerForget(request, env, now);
   const site = readSite(env);
   if (site === null) {
     return answerText(

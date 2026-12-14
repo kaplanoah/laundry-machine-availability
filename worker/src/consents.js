@@ -79,3 +79,19 @@ export function readTextingStatus(sql, phoneNumber) {
     .toArray();
   return optOuts.length === 0 ? "signed-up" : "opted-out";
 }
+
+/**
+ * Deletes everything kept about a number: its consents and any opt-out. With no consent left, the
+ * number gets no replies. Returns how many records were deleted.
+ * @param {import("./attempts.js").SqlStorage} sql
+ * @param {string} phoneNumber
+ */
+export function forgetPhoneNumber(sql, phoneNumber) {
+  const consents = sql
+    .exec("DELETE FROM sms_consents WHERE phone_number = ? RETURNING 1", phoneNumber)
+    .toArray();
+  const optOuts = sql
+    .exec("DELETE FROM sms_opt_outs WHERE phone_number = ? RETURNING 1", phoneNumber)
+    .toArray();
+  return consents.length + optOuts.length;
+}
