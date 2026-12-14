@@ -213,7 +213,7 @@ test("after signing up, offers a button to text the Worker's number", async () =
   const env = { ...createEnv(), TEXTING_NUMBER: "(212) 555-0199" };
   const response = await answerRequest(createSignUp(COMPLETE_SIGN_UP), env, NOW);
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /href="sms:\+12125550199\?&amp;body=washer%3F"/);
+  assert.match(await response.text(), /href="sms:\+12125550199\?&amp;body=free%20now%3F"/);
 });
 
 test("a sign-up gets a text confirming it, and the page says so", async () => {
@@ -330,7 +330,7 @@ test("answers the status from the sensor's readings, in the Worker's time zone",
   );
   assert.equal(
     await response.text(),
-    "The washer is busy. It started at 7:40 PM and a normal cycle ends around 8:40 PM. Longer cycles can run until about 9:10 PM.",
+    "The washing machine is in use. It started at 7:40 PM and a normal cycle ends around 8:40 PM. Longer cycles can run until about 9:10 PM.",
   );
 });
 
@@ -345,4 +345,11 @@ test("gives times in UTC when TIME_ZONE isn't a real time zone", async () => {
     at + 2 * 60 * 60_000,
   );
   assert.match(await response.text(), /since 1:40 AM UTC,/);
+});
+
+test("answers by text and Siri only: the old status web page is gone", async () => {
+  for (const path of ["/washing-machine", "/washer", "/manifest.webmanifest", "/icon.png"]) {
+    const response = await answerRequest(createRequest(path), createEnv(), NOW);
+    assert.equal(response.status, 404, path);
+  }
 });

@@ -3,10 +3,10 @@ import { WATCH_EXPIRES_MS } from "./watches.js";
 
 const MINUTE_MS = 60_000;
 
-/** What a reply about a running washer adds about texting when it's done. */
+/** What a reply about a running washing machine adds about texting when it's done. */
 const WATCH_NOTES = {
-  offer: 'Reply "notify" to get a text when it\'s done.',
-  started: "We'll text you when it finishes.",
+  offer: "Want a text when this cycle is done? Reply YES.",
+  started: "Got it. Will text you when this cycle finishes.",
 };
 
 /**
@@ -62,7 +62,7 @@ function formatMinutesAgo(since, now) {
  * @param {string} timeZone
  */
 function writeRunningSentence(status, now, timeZone) {
-  const started = `The washer is busy. It started at ${formatClockTime(status.startedAt, timeZone)}`;
+  const started = `The washing machine is in use. It started at ${formatClockTime(status.startedAt, timeZone)}`;
   const longEnd = `Longer cycles can run until about ${formatClockTime(status.longEndAt, timeZone)}.`;
   if (!status.runningLong) {
     const usualEnd = formatClockTime(status.expectedEndAt, timeZone);
@@ -74,23 +74,23 @@ function writeRunningSentence(status, now, timeZone) {
 }
 
 /**
- * The washer's status in a sentence or two, the way Siri reads it and texts carry it. The wording
+ * The washing machine's status in a sentence or two, the way Siri reads it and texts carry it. The wording
  * follows the texting campaign's registered sample messages.
  * @param {import("./machine-status.js").MachineStatus} status
  * @param {number} now
  * @param {string} timeZone
  */
 export function writeStatusSentence(status, now, timeZone) {
-  if (status.kind === "free") return "The washer is free right now.";
+  if (status.kind === "available") return "The washing machine is available right now.";
   if (status.kind === "running") return writeRunningSentence(status, now, timeZone);
   if (status.kind === "finished") {
-    return `The washer finished about ${formatMinutesAgo(status.endedAt, now)}. Clothes may still be inside.`;
+    return `The washing machine finished about ${formatMinutesAgo(status.endedAt, now)}. Clothes may still be inside.`;
   }
   const since =
     status.lastReadingAt === null
       ? "yet"
       : `since ${formatPastTime(status.lastReadingAt, now, timeZone)}`;
-  return `The sensor hasn't reported ${since}, so the washer's status is unknown. Check the machine directly or try again later.`;
+  return `The sensor hasn't reported ${since}, so the washing machine's status is unknown. Check the machine directly or try again later.`;
 }
 
 /**
@@ -106,7 +106,7 @@ export function writeStatusSentence(status, now, timeZone) {
  */
 export function writeStatusReply(brandName, status, now, timeZone, watch = null) {
   const opening = brandName === null ? "" : `${writeSender(brandName)}: `;
-  const optOut = status.kind === "free" ? " Reply STOP to opt out." : "";
+  const optOut = status.kind === "available" ? " Reply STOP to opt out." : "";
   const watchNote = watch === null ? "" : ` ${WATCH_NOTES[watch]}`;
   return `${opening}${writeStatusSentence(status, now, timeZone)}${optOut}${watchNote}`;
 }
@@ -116,6 +116,7 @@ export function writeStatusReply(brandName, status, now, timeZone, watch = null)
  * @param {"finished" | "expired"} reason
  */
 export function writeWatchText(reason) {
-  if (reason === "finished") return "The washer just finished. Clothes may still be inside.";
-  return `We couldn't confirm the washer finished within ${WATCH_EXPIRES_MS / (60 * MINUTE_MS)} hours, so we've stopped watching it. Text us to check again.`;
+  if (reason === "finished")
+    return "The washing machine just finished. Clothes may still be inside.";
+  return `Couldn't confirm the washing machine finished within ${WATCH_EXPIRES_MS / (60 * MINUTE_MS)} hours, so watching has stopped. Text again to check.`;
 }

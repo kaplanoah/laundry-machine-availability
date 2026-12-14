@@ -100,7 +100,7 @@ test("says finished after the machine stops, then free once laundry has likely b
   assert.equal(describeAfter(9), "running");
   assert.equal(describeAfter(10), "finished");
   assert.equal(describeAfter(29), "finished");
-  assert.equal(describeAfter(30), "free");
+  assert.equal(describeAfter(30), "available");
 });
 
 test("ignores bumps, and noise from people or other machines while the drum is still", () => {
@@ -113,7 +113,7 @@ test("ignores bumps, and noise from people or other machines while the drum is s
   ]);
   const { state, cycles } = runDetection(readings);
   assert.deepEqual(cycles, []);
-  assert.equal(describeAt(state, readings.at(-1)?.at ?? START).kind, "free");
+  assert.equal(describeAt(state, readings.at(-1)?.at ?? START).kind, "available");
 });
 
 test("doesn't join turning readings that arrive too far apart", () => {

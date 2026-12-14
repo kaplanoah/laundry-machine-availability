@@ -67,6 +67,8 @@ export class LaundryStore extends DurableObject {
     if (nextReadingExpiry !== null) {
       void ctx.blockConcurrencyWhile(() => this.scheduleAlarmBy(nextReadingExpiry));
     }
+    // The removed washing machine page kept a sign-in secret here; nothing needs it now.
+    ctx.storage.sql.exec("DROP TABLE IF EXISTS secrets");
   }
 
   /**

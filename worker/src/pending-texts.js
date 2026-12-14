@@ -50,6 +50,21 @@ export function findNextTextAttempt(sql) {
 }
 
 /**
+ * Whether a queued text may still go out: the number is still signed up, and an owner-only alert
+ * still goes to the current owner.
+ * @param {SqlStorage} sql
+ * @param {string} phoneNumber
+ * @param {boolean} ownerOnly
+ * @param {string | null} owner
+ */
+function isStillWanted(sql, phoneNumber, ownerOnly, owner) {
+  if (ownerOnly && phoneNumber !== owner) return false;
+  return readTextingStatus(sql, phoneNumber) === "signed-up";
+}
+
+/**
+ * Sends the texts that are due, retrying temporary Twilio errors, and drops any that can no longer
+ * go out.
  * @param {SqlStorage} sql
  * @param {number} now
  * @param {typeof fetch} fetcher
@@ -80,15 +95,14 @@ export async function sendPendingTexts(sql, now, fetcher, sender, owner, schedul
       .toArray();
     if (text === undefined) continue;
     const phone = String(text.phone_number);
-    const eligible =
-      (text.owner_only !== 1 || phone === owner) && readTextingStatus(sql, phone) === "signed-up";
     const attempts = Number(text.attempts);
-    const result =
-      !eligible || attempts > MAX_ATTEMPTS
-        ? "failed"
-        : sender === null
-          ? "retry"
-          : await trySendText(fetcher, sender, phone, String(text.body));
+    const sendable =
+      attempts <= MAX_ATTEMPTS && isStillWanted(sql, phone, text.owner_only === 1, owner);
+    let result = "failed";
+    if (sendable) {
+      result =
+        sender === null ? "retry" : await trySendText(fetcher, sender, phone, String(text.body));
+    }
     if (result !== "retry" || attempts >= MAX_ATTEMPTS) {
       sql.exec("DELETE FROM pending_texts WHERE id = ?", key);
     }

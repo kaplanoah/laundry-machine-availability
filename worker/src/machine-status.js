@@ -3,14 +3,14 @@
  * @typedef {{ kind: "unknown", lastReadingAt: number | null }
  *   | { kind: "running", startedAt: number, expectedEndAt: number, longEndAt: number, runningLong: boolean }
  *   | { kind: "finished", endedAt: number }
- *   | { kind: "free" }} MachineStatus
+ *   | { kind: "available" }} MachineStatus
  */
 
 /**
  * Describes the washer at a moment. A cycle past its usual length keeps its usual end, marked
  * runningLong, so a reply can say it's taking longer than usual instead of naming a time already
  * gone or inventing a later one. A sensor that has gone quiet past its heartbeat makes the
- * status unknown rather than free, so nobody walks down to a machine the service can't see.
+ * status unknown rather than available, so nobody walks down to a machine the service can't see.
  * @param {import("./detection.js").DetectionState} state
  * @param {number} now
  * @param {import("./detection-settings.js").DetectionSettings} settings
@@ -35,5 +35,5 @@ export function describeMachine(state, now, settings, cycleLengths) {
   if (state.lastCycle !== null && now - state.lastCycle.endedAt < settings.finishedForMs) {
     return { kind: "finished", endedAt: state.lastCycle.endedAt };
   }
-  return { kind: "free" };
+  return { kind: "available" };
 }

@@ -47,3 +47,10 @@ test("text fields have a thin, clean outline", async () => {
   assert.match(page, /input\[type="password"\] \{[^}]*border: 1px solid var\(--border\)/);
   assert.equal(PALETTES.light.border, "#8e8e93");
 });
+
+test("the checkmark is centered in its box, not placed at fixed offsets that Safari shifts", async () => {
+  const page = await answerPage("Test", "<p>Hi</p>").text();
+  const checkmark = page.match(/\.check input:checked::after \{([^}]*)\}/)?.[1] ?? "";
+  assert.match(checkmark, /left: 50%; top: 50%/);
+  assert.match(checkmark, /transform: translate\(-50%, -60%\) rotate\(45deg\)/);
+});

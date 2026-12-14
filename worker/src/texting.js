@@ -1,7 +1,9 @@
 /**
  * Twilio's own keywords. Twilio replies to these itself (with the texts set under Advanced Opt-Out
  * on the Messaging Service) and blocks every later message to a number that sent STOP. The Worker
- * only records what they mean, so it never sends a second reply.
+ * only records what they mean, so it never sends a second reply. YES is missing on purpose: it
+ * answers the in-use reply's question, so the owner removes it from Twilio's opt-in keywords (see
+ * Texting in the README). The campaign registered only START.
  * https://help.twilio.com/articles/223134027
  * @type {Record<string, "stop" | "start" | "help">}
  */
@@ -15,7 +17,6 @@ const KEYWORDS = {
   REVOKE: "stop",
   OPTOUT: "stop",
   START: "start",
-  YES: "start",
   UNSTOP: "start",
   HELP: "help",
   INFO: "help",

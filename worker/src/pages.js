@@ -14,11 +14,11 @@ import { WATCH_EXPIRES_MS } from "./watches.js";
 /** How many days sensor readings are kept, as the privacy page states it. */
 const READINGS_KEPT_DAYS = READINGS_KEPT_MS / (24 * 60 * 60 * 1000);
 
-/** How long a request to be texted when the washer is done lasts, as the privacy page states it. */
+/** How long a request to be texted when the washing machine is done lasts, as the privacy page states it. */
 const WATCH_EXPIRES_HOURS = WATCH_EXPIRES_MS / (60 * 60 * 1000);
 
 /** What the text button fills in, so a new sign-up can ask with one tap. */
-const FIRST_QUESTION = "washer?";
+const FIRST_QUESTION = "free now?";
 
 /**
  * A link that opens the phone's messages app with the question written. `?&body=` is the form
@@ -61,7 +61,7 @@ function writeContactLink(site) {
 export function writeHomePage(site) {
   const brand = escapeHtml(site.brandName);
   return `<h1>${SERVICE_NAME}</h1>
-<p>${brand} runs ${SERVICE_NAME}, a small service that tells members of ${brand}'s household whether the shared washing machine in their building is free. A sensor on the machine reports whether it is running, and household members text to ask.</p>
+<p>${brand} runs ${SERVICE_NAME}, a small service that tells members of ${brand}'s household whether the shared washing machine in their building is available. A sensor on the machine reports whether it is running, and household members text to ask.</p>
 <p>Texts are sent only in reply to texts you send. ${CONFIRMATION_NOTICE} ${RATES_NOTICE} Reply STOP to opt out, HELP for help.</p>
 <p><a href="/sms">${SIGN_UP_TITLE}</a></p>
 <p>Questions: ${writeContactLink(site)}</p>`;
@@ -71,21 +71,21 @@ export function writeHomePage(site) {
 export function writePrivacyPage(site) {
   const brand = escapeHtml(site.brandName);
   return `<h1>Privacy Policy</h1>
-<p>${brand} runs ${SERVICE_NAME}, a small service that tells members of ${brand}'s household whether the shared washing machine in their building is free. This policy says what it collects and why.</p>
+<p>${brand} runs ${SERVICE_NAME}, a small service that tells members of ${brand}'s household whether the shared washing machine in their building is available. This policy says what it collects and why.</p>
 
 <h2>What we collect</h2>
 <ul>
 <li><strong>Your phone number</strong>, when you sign up for texts, with the time you signed up and the consent wording you agreed to. We keep it to know whom we may reply to and as a record of your opt-in.</li>
-<li><strong>The texts you send us.</strong> We read each text only to reply to it with the washer's status. We do not keep its content after replying. Our texting provider, Twilio, keeps message records as described in its own privacy policy.</li>
-<li><strong>A request to be texted when the washer is done</strong>, if you send one: your phone number and when you asked, until that text goes out, you text STOP, or ${WATCH_EXPIRES_HOURS} hours pass.</li>
+<li><strong>The texts you send us.</strong> We read each text only to reply to it with the washing machine's status. We do not keep its content after replying. Our texting provider, Twilio, keeps message records as described in its own privacy policy.</li>
+<li><strong>A request to be texted when the washing machine is done</strong>, if you send one: your phone number and when you asked, until that text goes out, you text STOP, or ${WATCH_EXPIRES_HOURS} hours pass.</li>
 <li><strong>Readings from the sensor on the washing machine.</strong> See "The sensor and its microphone" below.</li>
 <li><strong>Your internet address, only if a wrong access code is entered.</strong> To stop people from guessing the access code, we keep it briefly, in a scrambled form that can't be turned back into the address, and delete it within an hour.</li>
 </ul>
 
 <h2>The sensor and its microphone</h2>
-<p>A small sensor on the back of the washing machine tells whether it is running. It measures vibration, room light, and sound. Its microphone is there only so the sensor can tell the washer's sounds apart. The sensor works through the sound itself, a fraction of a second at a time, and then discards it. No audio is ever recorded, stored, or sent, not even briefly.</p>
-<p>Every 30 seconds, the sensor sends only a few summary numbers: how loud the room was in 8 broad pitch ranges (the average, the loudest moment, and how much it varied), the pitch of the strongest tone, its guess at what the washer is doing (idle, filling with water, tumbling, or spinning), vibration, room light, and its battery level. These numbers can't be turned back into sound, so no speech or conversation can be recovered from them.</p>
-<p>We keep these readings for ${READINGS_KEPT_DAYS} days, to improve how the service tells when the washer is running, and then delete them.</p>
+<p>A small sensor on the back of the washing machine tells whether it is running. It measures vibration, room light, and sound. Its microphone is there only so the sensor can tell the machine's sounds apart. The sensor works through the sound itself, a fraction of a second at a time, and then discards it. No audio is ever recorded, stored, or sent, not even briefly.</p>
+<p>Every 30 seconds, the sensor sends only a few summary numbers: how loud the room was in 8 broad pitch ranges (the average, the loudest moment, and how much it varied), the pitch of the strongest tone, its guess at what the machine is doing (idle, filling with water, tumbling, or spinning), vibration, room light, and its battery level. These numbers can't be turned back into sound, so no speech or conversation can be recovered from them.</p>
+<p>We keep these readings for ${READINGS_KEPT_DAYS} days, to improve how the service tells when the washing machine is running, and then delete them.</p>
 
 <h2>How we use it</h2>
 <p>Only to answer your questions about the washing machine and to keep the service secure. We do not use your information for advertising.</p>
@@ -111,7 +111,7 @@ export function writeTermsPage(site) {
 
 <h2>SMS Terms</h2>
 <ul>
-<li><strong>What the texts are:</strong> replies from ${brand} telling you whether the shared washing machine is free, when its current cycle started, and when it will likely finish.</li>
+<li><strong>What the texts are:</strong> replies from ${brand} telling you whether the shared washing machine is available, when its current cycle started, and when it will likely finish.</li>
 <li><strong>How often:</strong> ${FREQUENCY_TEXT} ${CONFIRMATION_NOTICE} We never send texts you didn't ask for.</li>
 <li><strong>Cost:</strong> ${RATES_NOTICE}</li>
 <li><strong>Opting out:</strong> reply STOP at any time. You'll get one message confirming you're unsubscribed, and no more after that.</li>
@@ -120,7 +120,7 @@ export function writeTermsPage(site) {
 </ul>
 
 <h2>The service</h2>
-<p>The washer's status comes from a sensor and may sometimes be wrong or out of date. The service is provided as is, without any warranty.</p>
+<p>The washing machine's status comes from a sensor and may sometimes be wrong or out of date. The service is provided as is, without any warranty.</p>
 
 <h2>Contact</h2>
 <p>${brand}, ${writeContactLink(site)}</p>`;
@@ -179,7 +179,7 @@ export function writeSignUpPage(site, { values = EMPTY_SIGN_UP, errors = {} } = 
     .replace("Privacy Policy", '<a href="/privacy">Privacy Policy</a>')
     .replace("Terms &amp; Conditions", '<a href="/terms">Terms &amp; Conditions</a>');
   return `<h1>${SIGN_UP_TITLE}</h1>
-<p>${SERVICE_NAME} is run by ${brand} for members of their household. After you sign up, text any question, like "washer?", to get the washing machine's status. You'll need the household access code.</p>
+<p>${SERVICE_NAME} is run by ${brand} for members of their household. After you sign up, text any question, like "${FIRST_QUESTION}", to get the washing machine's status. You'll need the household access code.</p>
 ${formError}
 <form method="post" action="/sms">
 <label for="phone">Mobile phone number</label>
@@ -202,13 +202,13 @@ ${policyConsent.html}
  */
 export function writeSignedUpPage(site, confirmationSent = false) {
   const confirmation = confirmationSent
-    ? "<p>We just texted you to confirm. Reply to that text any time to ask about the washer.</p>\n"
+    ? "<p>We just texted you to confirm. Reply to that text any time to ask about the washing machine.</p>\n"
     : "";
   const button = site.textingNumber
     ? `<p><a class="button" href="${escapeHtml(writeTextLink(site.textingNumber))}">Text "${FIRST_QUESTION}"</a></p>\n`
     : "";
   return `<h1>You're signed up</h1>
 ${confirmation}${button}
-<p>Text any question, like "washer?", to get the washing machine's status from ${escapeHtml(site.brandName)}. ${RATES_NOTICE} Reply STOP to opt out, HELP for help.</p>
+<p>Text any question, like "${FIRST_QUESTION}", to get the washing machine's status from ${escapeHtml(site.brandName)}. ${RATES_NOTICE} Reply STOP to opt out, HELP for help.</p>
 <p>If you texted STOP to this number before, text START to it first. Until you do, the phone company's system blocks every reply to you.</p>`;
 }
