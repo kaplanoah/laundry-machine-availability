@@ -53,7 +53,8 @@ export async function answerWasherPage(request, env, now) {
       const message = access === "not-set-up" ? NOT_SET_UP : (refusal.errors.code ?? null);
       return answerSignIn(message, refusal.status);
     }
-    const session = await signSession(accessCode, now + SESSION_LASTS_MS);
+    const serverSecret = await openStore(env).readSessionSecret();
+    const session = await signSession({ serverSecret, accessCode }, now + SESSION_LASTS_MS);
     return new Response(null, {
       status: 303,
       headers: {
@@ -63,13 +64,20 @@ export async function answerWasherPage(request, env, now) {
       },
     });
   }
+  const store = openStore(env);
+  const session = readCookie(request, SESSION_COOKIE);
   if (
     accessCode === "" ||
-    !(await isSessionValid(readCookie(request, SESSION_COOKIE), accessCode, now))
+    session === null ||
+    !(await isSessionValid(
+      session,
+      { serverSecret: await store.readSessionSecret(), accessCode },
+      now,
+    ))
   ) {
     return answerSignIn(null);
   }
-  const status = await openStore(env).readMachineStatus(WASHER_SENSOR_ID, now);
+  const status = await store.readMachineStatus(WASHER_SENSOR_ID, now);
   const timeZone = readTimeZone(env);
   const body = writeWasherPage(
     writeStatusSentence(status, now, timeZone),
