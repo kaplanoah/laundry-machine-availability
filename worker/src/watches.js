@@ -13,18 +13,20 @@ export const WATCH_EXPIRES_MS = 4 * 60 * 60 * 1000;
 export const WATCH_OFFER_MS = 30 * 60 * 1000;
 
 /**
- * Words that ask to be texted when the washing machine is done: a clear yes, like "Yes", "Yeah"
- * or "Sure", or a phrase like "notify me" or "let me know". A yes counts without an offer, since
- * the Siri Shortcut sends YES after reading the status aloud.
+ * Phrases that ask to be texted when the washing machine is done, anywhere in a text, like
+ * "notify me" or "let me know".
  */
-const WATCH_REQUEST =
-  /^\s*(yes|yeah|yea|yep|yup|ya|sure|please|pls)\b|\b(notify|alert|remind|let me know|tell me when|text me when|ping me)\b/i;
+const WATCH_PHRASE = /\b(notify|alert|remind|let me know|tell me when|text me when|ping me)\b/i;
+
+/** Words that clearly say yes. A yes counts without an offer, since the Siri Shortcut sends YES. */
+const YES_WORDS = /\b(yes|yeah|yea|yep|yup|ya|sure|please|pls)\b/i;
 
 /**
- * Words that say yes only as an answer to an offer, like "Ok thanks". On their own they may just
- * thank an earlier reply, so they open a watch only soon after one offered it.
+ * A text that is only a yes or an acknowledgement, like "Yes please", "Yeah" or "Ok thanks", with
+ * nothing else in it. A text that goes on to ask something, like "ok, is it done?", isn't a yes.
  */
-const ACKNOWLEDGEMENT = /^\s*(ok|okay|k|kk|sounds good|cool|great|thanks|thank you|thx|ty)\b/i;
+const ONLY_AGREEMENT =
+  /^\s*(?:(?:yes|yeah|yea|yep|yup|ya|sure|please|pls|ok|okay|k|kk|sounds good|cool|great|perfect|thanks|thank you|thx|ty)[\s,.!]*)+$/i;
 
 /** Words that turn a reply down, like "no thanks" or "ok, not now", even when it starts with ok. */
 const DECLINE = /\b(no|nah|nope|not|don't|dont|never mind|nevermind)\b/i;
@@ -54,9 +56,9 @@ export function createWatchesTable(sql) {
  */
 export function readWatchAnswer(body) {
   if (DECLINE.test(body)) return null;
-  if (WATCH_REQUEST.test(body)) return "request";
-  if (ACKNOWLEDGEMENT.test(body)) return "acknowledgement";
-  return null;
+  if (WATCH_PHRASE.test(body)) return "request";
+  if (!ONLY_AGREEMENT.test(body)) return null;
+  return YES_WORDS.test(body) ? "request" : "acknowledgement";
 }
 
 /**

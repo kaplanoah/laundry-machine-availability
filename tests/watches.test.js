@@ -65,7 +65,15 @@ test("knows a request to be texted when the washer is done", () => {
   ]) {
     assert.equal(readWatchAnswer(body), "request", body);
   }
-  for (const body of ["Ok thanks", "okay", "thanks!", "Thank you", "k", "sounds good"]) {
+  for (const body of [
+    "Ok thanks",
+    "okay",
+    "thanks!",
+    "Thank you",
+    "k",
+    "sounds good",
+    "Ok, thanks.",
+  ]) {
     assert.equal(readWatchAnswer(body), "acknowledgement", body);
   }
   for (const body of [
@@ -78,6 +86,11 @@ test("knows a request to be texted when the washer is done", () => {
     "ok, not now",
     "thanks but no",
     "okra?",
+    "ok is it done yet?",
+    "thanks, when did it start?",
+    "ok?",
+    "yes is it running",
+    "Thanks for the info, what about tomorrow",
   ]) {
     assert.equal(readWatchAnswer(body), null, body);
   }
