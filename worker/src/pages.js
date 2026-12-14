@@ -32,6 +32,9 @@ const RATES_NOTICE = "Message and data rates may apply.";
 /** The one text the service sends without being asked a question, said wherever texts are described. */
 const CONFIRMATION_NOTICE = "When you sign up, we also send one text confirming it.";
 
+/** The sign-up page's title and heading, and the home page's link to it. */
+export const SIGN_UP_TITLE = "Sign up for washing machine availability texts";
+
 const FREQUENCY_TEXT =
   "Messages are sent only in reply to texts you send, usually one reply per text, up to a few per day.";
 
@@ -56,7 +59,7 @@ export function writeHomePage(site) {
   return `<h1>${SERVICE_NAME}</h1>
 <p>${brand} runs ${SERVICE_NAME}, a small service that tells members of ${brand}'s household whether the shared washing machine in their building is free. A sensor on the machine reports whether it is running, and household members text to ask.</p>
 <p>Texts are sent only in reply to texts you send. ${CONFIRMATION_NOTICE} ${RATES_NOTICE} Reply STOP to opt out, HELP for help.</p>
-<p><a href="/sms">Sign up for washer status texts</a></p>
+<p><a href="/sms">${SIGN_UP_TITLE}</a></p>
 <p>Questions: ${writeContactLink(site)}</p>`;
 }
 
@@ -170,7 +173,7 @@ export function writeSignUpPage(site, { values = EMPTY_SIGN_UP, errors = {} } = 
   const smsConsentText = escapeHtml(writeSmsConsentText(site))
     .replace("Privacy Policy", '<a href="/privacy">Privacy Policy</a>')
     .replace("Terms &amp; Conditions", '<a href="/terms">Terms &amp; Conditions</a>');
-  return `<h1>Sign up for washer status texts</h1>
+  return `<h1>${SIGN_UP_TITLE}</h1>
 <p>${SERVICE_NAME} is run by ${brand} for members of their household. After you sign up, text any question, like "washer?", to get the washing machine's status. You'll need the household access code.</p>
 ${formError}
 <form method="post" action="/sms">
