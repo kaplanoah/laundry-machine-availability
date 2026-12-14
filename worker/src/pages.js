@@ -131,7 +131,7 @@ export function writeTermsPage(site) {
  * right has to be done again.
  * @typedef {object} SignUpValues
  * @property {string} phoneNumber
- * @property {string} code Shown again only on a page no one keeps (`Cache-Control: no-store`).
+ * @property {string} code Used to check access and never displayed in the returned form.
  * @property {boolean} smsConsent
  * @property {boolean} policyConsent
  */
@@ -154,8 +154,30 @@ function describeFieldError(id, error) {
   if (error === undefined) return { attributes: "", html: "" };
   return {
     attributes: ` aria-invalid="true" aria-describedby="${id}-error"`,
-    html: `<p class="error" id="${id}-error" role="alert">${escapeHtml(error)}</p>`,
+    html: `<p class="error" id="${id}-error">${escapeHtml(error)}</p>`,
   };
+}
+
+const SIGN_UP_FIELDS = /** @type {const} */ ([
+  ["phoneNumber", "phone"],
+  ["code", "code"],
+  ["smsConsent", "sms-consent"],
+  ["policyConsent", "policy-consent"],
+]);
+
+/** @param {SignUpErrors} errors */
+function writeSignUpErrors(errors) {
+  if (Object.keys(errors).length === 0) return "";
+  const formError = errors.form ? `<p>${escapeHtml(errors.form)}</p>` : "";
+  const fieldErrors = SIGN_UP_FIELDS.flatMap(([name, id]) => {
+    const message = errors[name];
+    return message ? [`<li><a href="#${id}">${escapeHtml(message)}</a></li>`] : [];
+  });
+  const links = fieldErrors.length > 0 ? `<ul>${fieldErrors.join("")}</ul>` : "";
+  return `<section class="error-summary" tabindex="-1" autofocus aria-labelledby="error-title">
+<h2 id="error-title">Check your sign-up</h2>
+${formError}${links}
+</section>`;
 }
 
 /** @param {boolean} checked */
@@ -163,14 +185,11 @@ const writeChecked = (checked) => (checked ? " checked" : "");
 
 /**
  * @param {Site} site
- * @param {{ values?: SignUpValues, errors?: SignUpErrors }} [state] What the last submission held
+ * @param {{ values?: Omit<SignUpValues, "code">, errors?: SignUpErrors }} [state] What the last submission held
  *   and what was wrong with it.
  */
 export function writeSignUpPage(site, { values = EMPTY_SIGN_UP, errors = {} } = {}) {
   const brand = escapeHtml(site.brandName);
-  const formError = errors.form
-    ? `<p class="error" role="alert">${escapeHtml(errors.form)}</p>`
-    : "";
   const phone = describeFieldError("phone", errors.phoneNumber);
   const code = describeFieldError("code", errors.code);
   const smsConsent = describeFieldError("sms-consent", errors.smsConsent);
@@ -180,13 +199,13 @@ export function writeSignUpPage(site, { values = EMPTY_SIGN_UP, errors = {} } = 
     .replace("Terms &amp; Conditions", '<a href="/terms">Terms &amp; Conditions</a>');
   return `<h1>${SIGN_UP_TITLE}</h1>
 <p>${SERVICE_NAME} is run by ${brand} for members of their household. After you sign up, text any question, like "${FIRST_QUESTION}", to get the washing machine's status. You'll need the household access code.</p>
-${formError}
+${writeSignUpErrors(errors)}
 <form method="post" action="/sms">
 <label for="phone">Mobile phone number</label>
 <input id="phone" name="phone" type="tel" autocomplete="tel" required value="${escapeHtml(values.phoneNumber)}"${phone.attributes}>
 ${phone.html}
 <label for="code">Household access code</label>
-<input id="code" name="code" type="password" autocomplete="off" required value="${escapeHtml(values.code)}"${code.attributes}>
+<input id="code" name="code" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required value=""${code.attributes}>
 ${code.html}
 <label class="check"><input type="checkbox" id="sms-consent" name="sms_consent" value="yes" required${writeChecked(values.smsConsent)}${smsConsent.attributes}><span>${smsConsentText}</span></label>
 ${smsConsent.html}

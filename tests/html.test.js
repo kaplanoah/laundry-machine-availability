@@ -54,3 +54,10 @@ test("the checkmark is centered in its box, not placed at fixed offsets that Saf
   assert.match(checkmark, /left: 50%; top: 50%/);
   assert.match(checkmark, /transform: translate\(-50%, -60%\) rotate\(45deg\)/);
 });
+
+test("gives shared pages a skip link and a main landmark", async () => {
+  const page = await answerPage("Test", "<h1>Example page</h1>").text();
+  assert.match(page, /<a class="skip-link" href="#main">Skip to main content<\/a>/);
+  assert.match(page, /<main id="main" tabindex="-1">\s*<h1>Example page<\/h1>\s*<\/main>/);
+  assert.match(page, /<footer><nav aria-label="Footer">/);
+});

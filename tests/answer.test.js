@@ -259,7 +259,8 @@ test("a missing box shows its own error and keeps everything else that was enter
   assert.equal(response.status, 400);
   const page = await response.text();
   assert.match(page, /id="phone"[^>]*value="\(212\) 555-0123"/);
-  assert.match(page, new RegExp(`id="code"[^>]*value="${ACCESS_CODE}"`));
+  assert.match(page, /id="code"[^>]*value=""/);
+  assert.ok(!page.includes(ACCESS_CODE));
   assert.match(page, /<input [^>]*id="policy-consent"[^>]* checked/);
   assert.match(page, /id="sms-consent-error"/);
   assert.equal(page.match(/class="error"/g)?.length, 1);

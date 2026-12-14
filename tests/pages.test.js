@@ -99,7 +99,6 @@ test("pages escape what the owner and the visitor typed", () => {
     {
       values: {
         phoneNumber: '"><script>',
-        code: '"><script>',
         smsConsent: true,
         policyConsent: false,
       },
@@ -117,24 +116,26 @@ test("a returned form keeps what was entered and shows each error by its field",
   const page = writeSignUpPage(SITE, {
     values: {
       phoneNumber: "212-555-0123",
-      code: "c".repeat(16),
       smsConsent: false,
       policyConsent: true,
     },
     errors: { smsConsent: "To get texts, check this box." },
   });
   assert.match(page, /id="phone"[^>]*value="212-555-0123"/);
-  assert.match(page, /id="code"[^>]*value="c{16}"/);
+  assert.match(page, /id="phone"[^>]*type="tel"[^>]*autocomplete="tel"/);
+  assert.match(
+    page,
+    /id="code"[^>]*type="password"[^>]*autocomplete="current-password"[^>]*value=""/,
+  );
+  assert.match(page, /class="error-summary" tabindex="-1" autofocus/);
+  assert.match(page, /href="#sms-consent">To get texts, check this box\.<\/a>/);
   assert.match(page, /<input [^>]*id="policy-consent"[^>]* checked/);
   assert.doesNotMatch(page, /<input [^>]*id="sms-consent"[^>]* checked/);
   assert.match(
     page,
     /<input [^>]*id="sms-consent"[^>]*aria-invalid="true" aria-describedby="sms-consent-error">/,
   );
-  assert.match(
-    page,
-    /<p class="error" id="sms-consent-error" role="alert">To get texts, check this box.<\/p>/,
-  );
+  assert.match(page, /<p class="error" id="sms-consent-error">To get texts, check this box.<\/p>/);
   assert.equal(page.match(/aria-invalid/g)?.length, 1, "only the box that's wrong is marked");
   // The error sits right after its box, before the next one.
   assert.ok(page.indexOf('sms-consent-error"') < page.indexOf('id="policy-consent"'));
