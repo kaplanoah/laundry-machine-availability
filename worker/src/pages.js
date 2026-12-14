@@ -1,4 +1,5 @@
 import { escapeHtml } from "./html.js";
+import { READINGS_KEPT_MS } from "./readings.js";
 
 /**
  * Who runs this copy of the service, as its owner set it on the Worker.
@@ -8,6 +9,9 @@ import { escapeHtml } from "./html.js";
  * @property {string | null} [textingNumber] The number people text, as +1 and 10 digits, or null
  *   when the Worker has no TEXTING_NUMBER.
  */
+
+/** How many days sensor readings are kept, as the privacy page states it. */
+const READINGS_KEPT_DAYS = READINGS_KEPT_MS / (24 * 60 * 60 * 1000);
 
 /** What the text button fills in, so a new sign-up can ask with one tap. */
 const FIRST_QUESTION = "washer?";
@@ -63,9 +67,14 @@ export function writePrivacyPage(site) {
 <ul>
 <li><strong>Your phone number</strong>, when you sign up for texts, with the time you signed up and the consent wording you agreed to. We keep it to know whom we may reply to and as a record of your opt-in.</li>
 <li><strong>The texts you send us.</strong> We read each text only to reply to it with the washer's status. We do not keep its content after replying. Our texting provider, Twilio, keeps message records as described in its own privacy policy.</li>
-<li><strong>Readings from the sensor on the washing machine:</strong> vibration, room light, loudness in 8 broad frequency bands, the sensor's guess at the washer's stage, and battery level. The sensor's microphone measures only how loud the room is: for each 30 seconds, each band's average, loudest moment and variation, and the frequency of the strongest tone. No audio is recorded, stored, or sent, so no conversations are ever captured.</li>
-<li><strong>A one-way hash of your internet address</strong> for up to ten minutes after a wrong access code, to stop guessing. We never keep the address itself.</li>
+<li><strong>Readings from the sensor on the washing machine.</strong> See "The sensor and its microphone" below.</li>
+<li><strong>Your internet address, only if a wrong access code is entered.</strong> To stop people from guessing the access code, we keep it briefly, in a scrambled form that can't be turned back into the address, and delete it within an hour.</li>
 </ul>
+
+<h2>The sensor and its microphone</h2>
+<p>A small sensor on the back of the washing machine tells whether it is running. It measures vibration, room light, and sound. Its microphone is there only so the sensor can tell the washer's sounds apart. The sensor works through the sound itself, a fraction of a second at a time, and then discards it. No audio is ever recorded, stored, or sent, not even briefly.</p>
+<p>Every 30 seconds, the sensor sends only a few summary numbers: how loud the room was in 8 broad pitch ranges (the average, the loudest moment, and how much it varied), the pitch of the strongest tone, its guess at what the washer is doing (idle, filling with water, tumbling, or spinning), vibration, room light, and its battery level. These numbers can't be turned back into sound, so no speech or conversation can be recovered from them.</p>
+<p>We keep these readings for ${READINGS_KEPT_DAYS} days, to improve how the service tells when the washer is running, and then delete them.</p>
 
 <h2>How we use it</h2>
 <p>Only to answer your questions about the washing machine and to keep the service secure. We do not use your information for advertising.</p>
