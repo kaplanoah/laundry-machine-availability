@@ -105,7 +105,25 @@ The Worker serves the public pages a US texting campaign (A2P 10DLC) needs:
 - `/terms`: Terms & Conditions, with SMS terms
 - `/sms`: the sign-up form. It asks for a phone number, the household access code, and two separate, unchecked agreements: one to receive texts and one to the Privacy Policy and Terms. Each sign-up is stored with its time and the exact words agreed to.
 
-The service only replies to texts from people who signed up; it never starts a conversation. Replies to texts through Twilio are next on the [Roadmap](#roadmap).
+The service only replies to texts from people who signed up, and hasn't texted STOP since; it never starts a conversation.
+
+To connect a Twilio number:
+
+1. **Register the campaign.** US numbers need an A2P 10DLC brand and campaign in Twilio. Point the campaign at the pages above, and use the replies below and the status reply in `worker/src/texting.js` as its sample messages.
+2. **Give the Worker your auth token**, from the Twilio Console's Account Info, so it can check that each webhook request really comes from Twilio:
+
+   ```sh
+   npx wrangler secret put TWILIO_AUTH_TOKEN --config worker/wrangler.toml
+   ```
+
+3. **Send incoming texts to the Worker.** In the Messaging Service that holds your number, under Integration, choose "Send a webhook" and set the request URL to `https://<your domain>/twilio` with method POST. Use the exact address Twilio will call: the signature covers it.
+4. **Set Twilio's keyword replies.** Twilio itself answers STOP, START and HELP and blocks texts to anyone who sent STOP; the Worker records each STOP and START and adds no reply of its own. Print the replies, worded with your brand, and paste each into the Messaging Service's Opt-Out Management (Advanced Opt-Out):
+
+   ```sh
+   npm run twilio-replies -- "<brand name>" <contact email> https://<your domain>
+   ```
+
+5. **Try it.** Sign up at `/sms`, then text the number anything. The reply opens with your brand name. Text STOP and the replies stop until you text START or sign up again.
 
 ### Optional: Claude review on pull requests
 

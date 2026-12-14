@@ -1,10 +1,16 @@
 import { DurableObject } from "cloudflare:workers";
 import { countRecentFailures, createAttemptsTable, recordFailure } from "./attempts.js";
-import { createConsentsTable, recordConsent } from "./consents.js";
+import {
+  createConsentsTable,
+  readTextingStatus,
+  recordConsent,
+  recordOptIn,
+  recordOptOut,
+} from "./consents.js";
 
 /**
- * The Worker's one store, a SQLite Durable Object. It keeps recent wrong access codes and SMS consents,
- * and will keep the machines' readings and cycles.
+ * The Worker's one store, a SQLite Durable Object. It keeps recent wrong access codes, SMS consents and
+ * opt-outs, and will keep the machines' readings and cycles.
  */
 export class LaundryStore extends DurableObject {
   /**
@@ -36,5 +42,23 @@ export class LaundryStore extends DurableObject {
   /** @param {import("./consents.js").Consent} consent */
   recordConsent(consent) {
     recordConsent(this.ctx.storage.sql, consent);
+  }
+
+  /**
+   * @param {string} phoneNumber
+   * @param {number} now
+   */
+  recordOptOut(phoneNumber, now) {
+    recordOptOut(this.ctx.storage.sql, phoneNumber, now);
+  }
+
+  /** @param {string} phoneNumber */
+  recordOptIn(phoneNumber) {
+    recordOptIn(this.ctx.storage.sql, phoneNumber);
+  }
+
+  /** @param {string} phoneNumber */
+  readTextingStatus(phoneNumber) {
+    return readTextingStatus(this.ctx.storage.sql, phoneNumber);
   }
 }

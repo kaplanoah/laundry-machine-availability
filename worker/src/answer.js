@@ -2,6 +2,7 @@ import { readAccessCode } from "./access.js";
 import { FAILURE_WINDOW_MS } from "./attempts.js";
 import { checkAccessCode } from "./gate.js";
 import { answerPage } from "./html.js";
+import { answerIncomingText } from "./incoming-text.js";
 import { writeHomePage, writePrivacyPage, writeTermsPage } from "./pages.js";
 import { answerSignUp } from "./sign-up.js";
 
@@ -72,6 +73,7 @@ const ALLOWED_METHODS = {
   "/privacy": ["GET"],
   "/terms": ["GET"],
   "/sms": ["GET", "POST"],
+  "/twilio": ["POST"],
 };
 
 /**
@@ -98,5 +100,6 @@ export async function answerRequest(request, env, now) {
   if (pathname === "/") return answerPage("Laundry Machine Availability", writeHomePage(site));
   if (pathname === "/privacy") return answerPage("Privacy Policy", writePrivacyPage(site));
   if (pathname === "/terms") return answerPage("Terms & Conditions", writeTermsPage(site));
+  if (pathname === "/twilio") return answerIncomingText(request, env, site, now);
   return answerSignUp(request, env, site, now);
 }
