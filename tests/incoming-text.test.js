@@ -11,9 +11,10 @@ const WEBHOOK_URL = "https://example.com/twilio";
 const SIGNED_UP = "+12125550123";
 const STRANGER = "+12125550188";
 const NOW = 1_000_000;
+const VOICE = { brandName: "Alex Sample", timeZone: "UTC" };
 const NO_REPLY = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>';
 const STATUS_REPLY =
-  "<Message>Alex Sample Laundry: The sensor hasn&#39;t reported yet, so the washer&#39;s status is unknown.</Message>";
+  "<Message>Alex Sample Laundry: The sensor hasn&#39;t reported yet, so the washer&#39;s status is unknown. Check the machine directly or try again later.</Message>";
 
 function createSetup() {
   const store = createFakeStore();
@@ -149,15 +150,15 @@ test("says how to set up a Worker without a Twilio auth token", async () => {
 test("replyToText records STOP and START and replies only to signed-up numbers", async () => {
   const { store, sql } = createFakeStore();
   const phoneNumber = "+12125550123";
-  assert.equal(await replyToText({ phoneNumber, keyword: null }, store, "Alex Sample", 1), null);
+  assert.equal(await replyToText({ phoneNumber, keyword: null }, store, VOICE, 1), null);
   recordConsent(sql, { phoneNumber, consentedAt: 1, consentText: "I agree." });
   assert.match(
-    String(await replyToText({ phoneNumber, keyword: null }, store, "Alex Sample", 2)),
+    String(await replyToText({ phoneNumber, keyword: null }, store, VOICE, 2)),
     /^Alex Sample Laundry:/,
   );
-  assert.equal(await replyToText({ phoneNumber, keyword: "stop" }, store, "Alex Sample", 3), null);
-  assert.equal(await replyToText({ phoneNumber, keyword: null }, store, "Alex Sample", 4), null);
-  assert.equal(await replyToText({ phoneNumber, keyword: "start" }, store, "Alex Sample", 5), null);
+  assert.equal(await replyToText({ phoneNumber, keyword: "stop" }, store, VOICE, 3), null);
+  assert.equal(await replyToText({ phoneNumber, keyword: null }, store, VOICE, 4), null);
+  assert.equal(await replyToText({ phoneNumber, keyword: "start" }, store, VOICE, 5), null);
   assert.equal(store.readTextingStatus(phoneNumber), "signed-up");
-  assert.equal(await replyToText({ phoneNumber, keyword: "help" }, store, "Alex Sample", 6), null);
+  assert.equal(await replyToText({ phoneNumber, keyword: "help" }, store, VOICE, 6), null);
 });

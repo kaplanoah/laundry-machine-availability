@@ -12,6 +12,7 @@ const MINUTE_MS = 60_000;
  * @property {number} finishedForMs How long after a cycle the washer may still hold someone's laundry.
  * @property {number} offlineAfterMs With no reading or heartbeat for this long, the status is unknown. The sensor sends a heartbeat every 15 minutes while idle.
  * @property {number} defaultCycleMs The guess at a cycle's length before enough cycles are logged.
+ * @property {number} defaultLongCycleMs The guess at a long cycle's length before enough are logged.
  * @property {number} minCycleMs Shorter "cycles" were bumps or tests, so estimates leave them out.
  * @property {number} cyclesToEstimateFrom How many recent cycles an estimate looks at.
  * @property {number} minCyclesToEstimate Fewer logged cycles than this, and the default is used.
@@ -28,6 +29,7 @@ export const DETECTION_SETTINGS = Object.freeze({
   finishedForMs: 30 * MINUTE_MS,
   offlineAfterMs: 60 * MINUTE_MS,
   defaultCycleMs: 60 * MINUTE_MS,
+  defaultLongCycleMs: 90 * MINUTE_MS,
   minCycleMs: 15 * MINUTE_MS,
   cyclesToEstimateFrom: 10,
   minCyclesToEstimate: 3,

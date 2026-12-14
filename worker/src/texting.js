@@ -33,15 +33,6 @@ export function findKeyword(body, optOutType) {
 }
 
 /**
- * What the service texts back about the washer. The brand name opens every message, as carriers
- * ask. Until the sensor reports, the washer's status is unknown.
- * @param {string} brandName
- */
-export function writeStatusReply(brandName) {
-  return `${brandName} Laundry: The sensor hasn't reported yet, so the washer's status is unknown.`;
-}
-
-/**
  * Twilio's replies to the keywords, in the words the texting campaign registered. Twilio sends
  * them, so each copy's owner pastes these into Advanced Opt-Out (`npm run twilio-replies`).
  * Messages never carry links, as the campaign registered.

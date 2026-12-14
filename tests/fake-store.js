@@ -9,7 +9,7 @@ import {
   recordOptOut,
 } from "../worker/src/consents.js";
 import { DETECTION_SETTINGS } from "../worker/src/detection-settings.js";
-import { createReadingsTables, recordReading } from "../worker/src/readings.js";
+import { createReadingsTables, readMachineStatus, recordReading } from "../worker/src/readings.js";
 
 /**
  * The store's SQLite storage, played by an in-memory node:sqlite database.
@@ -50,6 +50,7 @@ export function createFakeStore() {
     readTextingStatus: (phoneNumber) => readTextingStatus(sql, phoneNumber),
     forgetPhoneNumber: (phoneNumber) => forgetPhoneNumber(sql, phoneNumber),
     recordReading: (reading, now) => recordReading(sql, reading, now, DETECTION_SETTINGS),
+    readMachineStatus: (sensor, now) => readMachineStatus(sql, sensor, now, DETECTION_SETTINGS),
   };
   return { binding: { getByName: () => store }, store, sql };
 }

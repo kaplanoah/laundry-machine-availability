@@ -10,17 +10,19 @@
  * @property {(phoneNumber: string) => Promise<number> | number} forgetPhoneNumber
  * @property {(phoneNumber: string) => Promise<import("./consents.js").TextingStatus> | import("./consents.js").TextingStatus} readTextingStatus
  * @property {(reading: import("./sensor-reading.js").SensorReading, now: number) => Promise<void> | void} recordReading
+ * @property {(sensor: string, now: number) => Promise<import("./machine-status.js").MachineStatus> | import("./machine-status.js").MachineStatus} readMachineStatus
  */
 
 /**
  * The Worker's bindings, secrets and settings. ACCESS_CODE, ADMIN_CODE, BRIDGE_KEY and TWILIO_AUTH_TOKEN are secrets;
- * BRAND_NAME and CONTACT_EMAIL are set on the Worker too, so the public repository names neither.
+ * BRAND_NAME, CONTACT_EMAIL and TIME_ZONE are set on the Worker too, so the public repository names none.
  * @typedef {object} Env
  * @property {string} [ACCESS_CODE]
  * @property {string} [ADMIN_CODE] Only the owner's: lets them delete a number on request.
  * @property {string} [BRIDGE_KEY] Only the bridge's: lets it send readings.
  * @property {string} [BRAND_NAME]
  * @property {string} [CONTACT_EMAIL]
+ * @property {string} [TIME_ZONE] The household's IANA time zone, like America/Chicago.
  * @property {string} [TWILIO_AUTH_TOKEN]
  * @property {{ getByName(name: string): Store }} STORE
  */
@@ -34,4 +36,18 @@ const STORE_NAME = "laundry";
  */
 export function openStore(env) {
   return env.STORE.getByName(STORE_NAME);
+}
+
+/**
+ * The time zone answers give times in: TIME_ZONE when it names a real zone, otherwise UTC.
+ * @param {Env} env
+ */
+export function readTimeZone(env) {
+  if (!env.TIME_ZONE) return "UTC";
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: env.TIME_ZONE });
+    return env.TIME_ZONE;
+  } catch {
+    return "UTC";
+  }
 }

@@ -34,7 +34,7 @@ test("answers the status with the right access code", async () => {
     NOW,
   );
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /^Washer: unknown/);
+  assert.match(await response.text(), /^The sensor hasn't reported yet/);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
 });
 
@@ -237,4 +237,42 @@ test("says how to set up a Worker without a brand name or contact email", async 
   );
   assert.equal(response.status, 503);
   assert.match(await response.text(), /BRAND_NAME/);
+});
+
+test("answers the status from the sensor's readings, in the Worker's time zone", async () => {
+  const env = { ...createEnv(), TIME_ZONE: "America/Chicago" };
+  const store = env.STORE.getByName();
+  // The drum turns from 7:40 PM in Chicago.
+  const startedAt = Date.UTC(2026, 11, 14, 1, 40);
+  for (let at = startedAt; at <= startedAt + 5 * 60_000; at += 30_000) {
+    await store.recordReading(
+      { sensor: "washer", vibration: 50, loudness: -40, light: 100, battery: 3.9 },
+      at,
+    );
+  }
+  const response = await answerRequest(
+    createRequest("/status", { code: ACCESS_CODE }),
+    env,
+    startedAt + 5 * 60_000,
+  );
+  assert.equal(
+    await response.text(),
+    "The washer is busy. It started at 7:40 PM and a normal cycle ends around 8:40 PM. Longer cycles can run until about 9:10 PM.",
+  );
+});
+
+test("gives times in UTC when TIME_ZONE isn't a real time zone", async () => {
+  const env = { ...createEnv(), TIME_ZONE: "Mars/Olympus" };
+  const store = env.STORE.getByName();
+  const at = Date.UTC(2026, 11, 14, 1, 40);
+  await store.recordReading(
+    { sensor: "washer", vibration: 1, loudness: -70, light: 100, battery: 3.9 },
+    at,
+  );
+  const response = await answerRequest(
+    createRequest("/status", { code: ACCESS_CODE }),
+    env,
+    at + 2 * 60 * 60_000,
+  );
+  assert.match(await response.text(), /since 1:40 AM UTC,/);
 });

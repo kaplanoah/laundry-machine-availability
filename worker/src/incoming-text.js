@@ -1,8 +1,10 @@
-import { openStore } from "./env.js";
+import { openStore, readTimeZone } from "./env.js";
+import { WASHER_SENSOR_ID } from "./machines.js";
 import { normalizeUsPhoneNumber } from "./phone.js";
 import { readForm } from "./request.js";
 import { answerText, answerTwiml } from "./responses.js";
-import { findKeyword, writeStatusReply } from "./texting.js";
+import { writeStatusReply } from "./status-text.js";
+import { findKeyword } from "./texting.js";
 import { isTwilioSignatureValid, writeTwiml } from "./twilio.js";
 
 /**
@@ -28,17 +30,18 @@ function listTextFields(form) {
  * Records a STOP or START, and works out the reply to a text, or null for none. Twilio answers its
  * own keywords, and only a number that signed up and hasn't texted STOP since gets a reply.
  * @param {IncomingText} text
- * @param {Pick<import("./env.js").Store, "recordOptOut" | "recordOptIn" | "readTextingStatus">} store
- * @param {string} brandName
+ * @param {Pick<import("./env.js").Store, "recordOptOut" | "recordOptIn" | "readTextingStatus" | "readMachineStatus">} store
+ * @param {{ brandName: string, timeZone: string }} voice Who replies, and in which time zone.
  * @param {number} now
  * @returns {Promise<string | null>}
  */
-export async function replyToText({ phoneNumber, keyword }, store, brandName, now) {
+export async function replyToText({ phoneNumber, keyword }, store, voice, now) {
   if (keyword === "stop") await store.recordOptOut(phoneNumber, now);
   if (keyword === "start") await store.recordOptIn(phoneNumber);
   if (keyword !== null) return null;
   if ((await store.readTextingStatus(phoneNumber)) !== "signed-up") return null;
-  return writeStatusReply(brandName);
+  const status = await store.readMachineStatus(WASHER_SENSOR_ID, now);
+  return writeStatusReply(voice.brandName, status, now, voice.timeZone);
 }
 
 /**
@@ -80,6 +83,7 @@ export async function answerIncomingText(request, env, site, now) {
     String(form.get("Body") ?? ""),
     typeof optOutType === "string" ? optOutType : null,
   );
-  const reply = await replyToText({ phoneNumber, keyword }, openStore(env), site.brandName, now);
+  const voice = { brandName: site.brandName, timeZone: readTimeZone(env) };
+  const reply = await replyToText({ phoneNumber, keyword }, openStore(env), voice, now);
   return answerTwiml(writeTwiml(reply));
 }
