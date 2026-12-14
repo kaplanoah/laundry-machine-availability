@@ -57,7 +57,7 @@ const STYLE = `
   .check input { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 1.4rem; height: 1.4rem; margin: 0.1rem 0 0; background: var(--field); border: 1.5px solid var(--border); border-radius: 4px; }
   input[aria-invalid="true"] { border-color: var(--error); }
   .check input:checked { background: var(--accent); border-color: var(--accent); }
-  .check input:checked::after { content: ""; position: absolute; left: 0.4rem; top: 0.1rem; width: 0.35rem; height: 0.75rem; border: solid var(--onAccent); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+  .check input:checked::after { content: ""; position: absolute; left: 50%; top: 50%; width: 0.3rem; height: 0.65rem; border: solid var(--onAccent); border-width: 0 2.5px 2.5px 0; transform: translate(-50%, -60%) rotate(45deg); }
   input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   input[type="tel"]:focus, input[type="password"]:focus { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
   button, .button { display: inline-block; margin-top: 1.5rem; font: inherit; font-weight: 600; padding: 0.6rem 1.4rem; color: var(--onAccent); background: var(--accent); border: 2px solid var(--accent); border-radius: 6px; text-decoration: none; }
