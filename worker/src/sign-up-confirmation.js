@@ -3,8 +3,9 @@ import { sendText } from "./twilio-send.js";
 
 /**
  * Texts a number that just signed up to confirm it, in the words the campaign registered for
- * START, at most once per CONFIRMATION_GAP_MS. The confirmation names the brand, so a sent one
- * counts as the introduction and the first status reply leaves the name out. Says whether it sent.
+ * START, at most once per CONFIRMATION_GAP_MS; a failed send doesn't count toward it. The
+ * confirmation names the brand, so a sent one counts as the introduction and the first status
+ * reply leaves the name out. Says whether it sent.
  * @param {object} confirmation
  * @param {import("./env.js").Store} confirmation.store
  * @param {import("./twilio-send.js").TwilioSender | null} confirmation.sender Null when the
@@ -19,5 +20,6 @@ export async function confirmSignUp({ store, sender, fetcher, site, phoneNumber,
   if (!(await store.claimConfirmation(phoneNumber, now))) return false;
   const sent = await sendText(fetcher, sender, phoneNumber, writeKeywordReplies(site).start);
   if (sent) await store.claimIntroduction(phoneNumber, now);
+  else await store.releaseConfirmation(phoneNumber);
   return sent;
 }

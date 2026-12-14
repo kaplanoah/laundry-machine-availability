@@ -61,6 +61,28 @@ test("if the confirmation can't be sent, the first status reply still names the 
   assert.equal(await store.claimIntroduction(PHONE, NOW + 1), true);
 });
 
+test("a failed confirmation doesn't use up the day's, so signing up again tries again", async (context) => {
+  context.mock.method(console, "warn", () => {});
+  const { store } = createFakeStore();
+  /**
+   * @param {ReturnType<typeof createFakeFetch>} fake
+   * @param {number} now
+   */
+  const confirm = (fake, now) =>
+    confirmSignUp({
+      store,
+      sender: SENDER,
+      fetcher: fake.fetcher,
+      site: SITE,
+      phoneNumber: PHONE,
+      now,
+    });
+  assert.equal(await confirm(createFakeFetch(503), NOW), false);
+  const retry = createFakeFetch();
+  assert.equal(await confirm(retry, NOW + 1000), true);
+  assert.equal(retry.requests.length, 1);
+});
+
 test("sends nothing when the Worker has no Twilio API key", async () => {
   const { store } = createFakeStore();
   const fake = createFakeFetch();

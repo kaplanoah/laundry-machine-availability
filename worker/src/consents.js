@@ -80,6 +80,15 @@ export function claimIntroduction(sql, phoneNumber, now) {
 }
 
 /**
+ * Gives back a claimed confirmation whose text couldn't be sent, so the next sign-up tries again.
+ * @param {import("./attempts.js").SqlStorage} sql
+ * @param {string} phoneNumber
+ */
+export function releaseConfirmation(sql, phoneNumber) {
+  sql.exec("DELETE FROM sms_confirmations WHERE phone_number = ?", phoneNumber);
+}
+
+/**
  * Adds a consent and ends any opt-out, since signing up again is opting in again. Earlier consents
  * stay, so the record shows every time a number opted in.
  * @param {import("./attempts.js").SqlStorage} sql

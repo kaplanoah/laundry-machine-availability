@@ -161,7 +161,7 @@ To connect a Twilio number:
    npx wrangler secret put TWILIO_MESSAGING_SERVICE_SID --config worker/wrangler.toml
    ```
 
-   The confirmation is the START reply above, sent at most once a day per number. Without all four, sign-up still works and sends nothing; if a send fails, the sign-up still goes through.
+   The confirmation is the START reply above, sent at most once a day per number. Without all four, sign-up still works and sends nothing; if a send fails, the sign-up still goes through and the next sign-up tries again.
 
 7. **Try it.** Sign up at `/sms`; the confirmation arrives within seconds. Then text the number anything. The first message after someone signs up, or texts START, opens with your brand name so they know who is texting: the confirmation when it was sent, otherwise the first reply. Later replies leave it out, and Twilio's STOP, START and HELP replies always carry it. No message carries a link. Text STOP and the replies stop until you text START or sign up again.
 
