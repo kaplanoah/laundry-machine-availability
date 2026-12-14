@@ -74,6 +74,12 @@ test("refuses a rewording that says the opposite or leaves out the status", () =
   const negated = [
     ["The washing machine is not available right now.", available, "available"],
     ["The washing machine isn't available right now.", available, "available"],
+    ["The washing machine is unavailable right now.", available, "available"],
+    [
+      "The washing machine is unfinished about 5 minutes ago, and clothes may still be inside.",
+      FINISHED,
+      "finished",
+    ],
     [
       "The washing machine is not in use. It started at 7:42 PM, a normal cycle ends around 8:35 PM and longer ones run until about 9:20 PM.",
       RUNNING,

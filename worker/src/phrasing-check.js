@@ -67,7 +67,8 @@ export function isPhrasingSafe(phrased, statusSentence, kind) {
     return false;
   }
   if (!/\bwashing machine\b/i.test(phrased)) return false;
-  if (!phrased.toLowerCase().includes(REQUIRED_PHRASES[kind])) return false;
+  // On word boundaries, so "unavailable" or "unfinished" doesn't count as the phrase.
+  if (!new RegExp(`\\b${REQUIRED_PHRASES[kind]}\\b`, "i").test(phrased)) return false;
   if (CONTRADICTIONS[kind].test(phrased)) return false;
   const givenNegations = listNegations(statusSentence);
   if (!listNegations(phrased).every((word) => givenNegations.includes(word))) return false;
