@@ -12,6 +12,8 @@ import { MIN_ACCESS_CODE_LENGTH, isAccessCodeCorrect } from "./access.js";
  * @property {string} address The client's grouped address, from readClientAddress.
  * @property {Pick<import("./env.js").Store, "beginAttempt" | "forgetAttempt">} store
  * @property {number} now
+ * @property {(code: string) => Promise<boolean>} [isPersonalCode] Also accepts a code this says
+ *   is someone's own, like a Siri setup code, counting wrong ones against the same limit.
  */
 
 /**
@@ -20,11 +22,22 @@ import { MIN_ACCESS_CODE_LENGTH, isAccessCodeCorrect } from "./access.js";
  * @param {CodeAttempt} attempt
  * @returns {Promise<AccessOutcome>}
  */
-export async function checkCode({ codeName, code, expectedCode, address, store, now }) {
+export async function checkCode({
+  codeName,
+  code,
+  expectedCode,
+  address,
+  store,
+  now,
+  isPersonalCode,
+}) {
   if (!expectedCode || expectedCode.length < MIN_ACCESS_CODE_LENGTH) return "not-set-up";
   const attemptId = await store.beginAttempt(codeName, address, now);
   if (attemptId === null) return "held-off";
-  if (code !== null && (await isAccessCodeCorrect(code, expectedCode))) {
+  if (
+    code !== null &&
+    ((await isAccessCodeCorrect(code, expectedCode)) || (await isPersonalCode?.(code)))
+  ) {
     await store.forgetAttempt(attemptId);
     return "allowed";
   }

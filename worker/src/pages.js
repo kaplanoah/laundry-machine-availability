@@ -19,16 +19,7 @@ const WATCH_EXPIRES_HOURS = WATCH_EXPIRES_MS / (60 * 60 * 1000);
 const WATCH_OFFER_MINUTES = WATCH_OFFER_MS / (60 * 1000);
 
 /** What the text button fills in, so a new sign-up can ask with one tap. */
-const FIRST_QUESTION = "free now?";
-
-/**
- * A link that opens the phone's messages app with the question written. `?&body=` is the form
- * both iPhone and Android read.
- * @param {string} textingNumber As +1 and 10 digits.
- */
-export function writeTextLink(textingNumber) {
-  return `sms:${textingNumber}?&body=${encodeURIComponent(FIRST_QUESTION)}`;
-}
+export const FIRST_QUESTION = "free now?";
 
 const SERVICE_NAME = "Laundry Machine Availability";
 
@@ -46,11 +37,8 @@ const FREQUENCY_TEXT =
 /**
  * The words a person agrees to when they check the SMS box. The sign-up page shows them and the
  * store keeps them with each consent, so the record holds exactly what was agreed to.
- * @param {Site} site
  */
-export function writeSmsConsentText(site) {
-  return `I agree to receive text messages from ${site.brandName} (${SERVICE_NAME}) answering my questions about whether the washing machine is free. ${FREQUENCY_TEXT} ${RATES_NOTICE} Reply STOP to opt out, HELP for help. See the Privacy Policy and Terms & Conditions.`;
-}
+export const SMS_CONSENT_TEXT = `I agree to receive text messages answering my questions about whether the washing machine is free. ${FREQUENCY_TEXT} ${RATES_NOTICE} Reply STOP to opt out, HELP for help.`;
 
 /** @param {Site} site */
 function writeContactLink(site) {
@@ -77,6 +65,7 @@ export function writePrivacyPage(site) {
 <h2>What we collect</h2>
 <ul>
 <li><strong>Your phone number</strong>, when you sign up for texts, with the time you signed up and the consent wording you agreed to. We keep it to know whom we may reply to and as a record of your opt-in.</li>
+<li><strong>A Siri setup code.</strong> Each sign-up gets its own code, which the Siri shortcut sends to ask about the washing machine. We keep only a one-way hash of it, with your phone number, and signing up again replaces it.</li>
 <li><strong>The texts you send us.</strong> We read each text only to reply to it with the washing machine's status. We do not keep its content after replying. Our texting provider, Twilio, keeps message records as described in its own privacy policy. To word each reply so it fits the question, we send the text's words, without your phone number, to Anthropic, whose Claude model writes the wording. Anthropic handles them as described in its own policies.</li>
 <li><strong>A request to be texted when the washing machine is done</strong>, if you send one: your phone number and when you asked, until that text goes out, you text STOP, or ${WATCH_EXPIRES_HOURS} hours pass. When a reply offers that text, we also note the offer for ${WATCH_OFFER_MINUTES} minutes, so that "ok" or "thanks" can answer it, and then delete it.</li>
 <li><strong>Readings from the sensor on the washing machine.</strong> See "The sensor and its microphone" below.</li>
@@ -98,7 +87,7 @@ export function writePrivacyPage(site) {
 <p>We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes. We share your phone number and texts only with Twilio, to deliver messages, and with Cloudflare, which hosts the service. We share the words of your texts, without your phone number, with Anthropic, only to word replies.</p>
 
 <h2>Deleting your information</h2>
-<p>Reply STOP to stop all texts. To have your phone number and consent record deleted, email ${writeContactLink(site)}.</p>
+<p>Reply STOP to stop all texts. To have your phone number, consent record and Siri setup code deleted, email ${writeContactLink(site)}.</p>
 
 <h2>Contact</h2>
 <p>${writeContactLink(site)}</p>`;
@@ -125,110 +114,4 @@ export function writeTermsPage(site) {
 
 <h2>Contact</h2>
 <p>${writeContactLink(site)}</p>`;
-}
-
-/**
- * What a person entered on the sign-up form, kept when the form comes back so nothing they did
- * right has to be done again.
- * @typedef {object} SignUpValues
- * @property {string} phoneNumber
- * @property {string} code Used to check access and never displayed in the returned form.
- * @property {boolean} smsConsent
- * @property {boolean} policyConsent
- */
-
-/**
- * What's wrong with a submitted form, each next to the field it's about. `form` is for a problem
- * with the whole form.
- * @typedef {Partial<Record<"form" | "phoneNumber" | "code" | "smsConsent" | "policyConsent", string>>} SignUpErrors
- */
-
-/** @type {SignUpValues} */
-export const EMPTY_SIGN_UP = { phoneNumber: "", code: "", smsConsent: false, policyConsent: false };
-
-/**
- * A field's error message, and the attributes that tie it to the field for screen readers.
- * @param {string} id The field's id.
- * @param {string | undefined} error
- */
-function describeFieldError(id, error) {
-  if (error === undefined) return { attributes: "", html: "" };
-  return {
-    attributes: ` aria-invalid="true" aria-describedby="${id}-error"`,
-    html: `<p class="error" id="${id}-error">${escapeHtml(error)}</p>`,
-  };
-}
-
-const SIGN_UP_FIELDS = /** @type {const} */ ([
-  ["phoneNumber", "phone"],
-  ["code", "code"],
-  ["smsConsent", "sms-consent"],
-  ["policyConsent", "policy-consent"],
-]);
-
-/** @param {SignUpErrors} errors */
-function writeSignUpErrors(errors) {
-  if (Object.keys(errors).length === 0) return "";
-  const formError = errors.form ? `<p>${escapeHtml(errors.form)}</p>` : "";
-  const fieldErrors = SIGN_UP_FIELDS.flatMap(([name, id]) => {
-    const message = errors[name];
-    return message ? [`<li><a href="#${id}">${escapeHtml(message)}</a></li>`] : [];
-  });
-  const links = fieldErrors.length > 0 ? `<ul>${fieldErrors.join("")}</ul>` : "";
-  return `<section class="error-summary" tabindex="-1" autofocus aria-labelledby="error-title">
-<h2 id="error-title">Check your sign-up</h2>
-${formError}${links}
-</section>`;
-}
-
-/** @param {boolean} checked */
-const writeChecked = (checked) => (checked ? " checked" : "");
-
-/**
- * @param {Site} site
- * @param {{ values?: Omit<SignUpValues, "code">, errors?: SignUpErrors }} [state] What the last submission held
- *   and what was wrong with it.
- */
-export function writeSignUpPage(site, { values = EMPTY_SIGN_UP, errors = {} } = {}) {
-  const brand = escapeHtml(site.brandName);
-  const phone = describeFieldError("phone", errors.phoneNumber);
-  const code = describeFieldError("code", errors.code);
-  const smsConsent = describeFieldError("sms-consent", errors.smsConsent);
-  const policyConsent = describeFieldError("policy-consent", errors.policyConsent);
-  const smsConsentText = escapeHtml(writeSmsConsentText(site))
-    .replace("Privacy Policy", '<a href="/privacy">Privacy Policy</a>')
-    .replace("Terms &amp; Conditions", '<a href="/terms">Terms &amp; Conditions</a>');
-  return `<h1>${SIGN_UP_TITLE}</h1>
-<p>${SERVICE_NAME} is run by ${brand} for members of their household. After you sign up, text any question, like "${FIRST_QUESTION}", to get the washing machine's status. You'll need the household access code.</p>
-${writeSignUpErrors(errors)}
-<form method="post" action="/sms">
-<label for="phone">Mobile phone number</label>
-<input id="phone" name="phone" type="tel" autocomplete="tel" required value="${escapeHtml(values.phoneNumber)}"${phone.attributes}>
-${phone.html}
-<label for="code">Household access code</label>
-<input id="code" name="code" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required value=""${code.attributes}>
-${code.html}
-<label class="check"><input type="checkbox" id="sms-consent" name="sms_consent" value="yes" required${writeChecked(values.smsConsent)}${smsConsent.attributes}><span>${smsConsentText}</span></label>
-${smsConsent.html}
-<label class="check"><input type="checkbox" id="policy-consent" name="policy_consent" value="yes" required${writeChecked(values.policyConsent)}${policyConsent.attributes}><span>I have read and agree to the <a href="/privacy">Privacy Policy</a> and <a href="/terms">Terms &amp; Conditions</a>.</span></label>
-${policyConsent.html}
-<button type="submit">Sign up</button>
-</form>`;
-}
-
-/**
- * @param {Site} site
- * @param {boolean} [confirmationSent] Whether a text confirming the sign-up just went out.
- */
-export function writeSignedUpPage(site, confirmationSent = false) {
-  const confirmation = confirmationSent
-    ? "<p>We just texted you to confirm. Reply to that text any time to ask about the washing machine.</p>\n"
-    : "";
-  const button = site.textingNumber
-    ? `<p><a class="button" href="${escapeHtml(writeTextLink(site.textingNumber))}">Text "${FIRST_QUESTION}"</a></p>\n`
-    : "";
-  return `<h1>You're signed up</h1>
-${confirmation}${button}
-<p>Text any question, like "${FIRST_QUESTION}", to get the washing machine's status from ${escapeHtml(site.brandName)}. ${RATES_NOTICE} Reply STOP to opt out, HELP for help.</p>
-<p>If you texted STOP to this number before, text START to it first. Until you do, the phone company's system blocks every reply to you.</p>`;
 }

@@ -40,6 +40,7 @@ import {
   queueTexts,
   sendPendingTexts,
 } from "./pending-texts.js";
+import { createSiriCodesTable, isSiriCodeSaved, saveSiriCode } from "./siri-codes.js";
 import { readTwilioSender } from "./twilio-send.js";
 import { collectWatchTexts } from "./watch-texts.js";
 import {
@@ -55,7 +56,7 @@ import {
 
 /**
  * The Worker's one store, a SQLite Durable Object. It keeps recent wrong access codes, SMS consents and
- * opt-outs, open watches, and the machines' readings, detection state and cycles.
+ * opt-outs, hashes of Siri setup codes, open watches, and the machines' readings, detection state and cycles.
  * @extends {DurableObject<import("./env.js").Env>}
  */
 export class LaundryStore extends DurableObject {
@@ -71,6 +72,7 @@ export class LaundryStore extends DurableObject {
     createWatchesTable(ctx.storage.sql);
     createAlertsTable(ctx.storage.sql);
     createPendingTextsTable(ctx.storage.sql);
+    createSiriCodesTable(ctx.storage.sql);
     // Readings saved before expiry alarms were added still need a wakeup.
     const nextReadingExpiry = findNextReadingExpiry(ctx.storage.sql);
     if (nextReadingExpiry !== null) {
@@ -192,6 +194,20 @@ export class LaundryStore extends DurableObject {
   /** @param {string} phoneNumber */
   recordOptIn(phoneNumber) {
     recordOptIn(this.ctx.storage.sql, phoneNumber);
+  }
+
+  /**
+   * @param {string} phoneNumber
+   * @param {string} codeHash
+   * @param {number} now
+   */
+  saveSiriCode(phoneNumber, codeHash, now) {
+    saveSiriCode(this.ctx.storage.sql, phoneNumber, codeHash, now);
+  }
+
+  /** @param {string} codeHash */
+  isSiriCodeSaved(codeHash) {
+    return isSiriCodeSaved(this.ctx.storage.sql, codeHash);
   }
 
   /** @param {string} phoneNumber */

@@ -1,6 +1,6 @@
 /**
  * What each refused access check tells the person filling in a page's form and its status.
- * @type {Record<Exclude<import("./gate.js").AccessOutcome, "allowed">, { status: number, errors: import("./pages.js").SignUpErrors }>}
+ * @type {Record<Exclude<import("./gate.js").AccessOutcome, "allowed">, { status: number, errors: import("./sign-up-pages.js").SignUpErrors }>}
  */
 export const ACCESS_REFUSALS = {
   "not-set-up": {
@@ -15,6 +15,6 @@ export const ACCESS_REFUSALS = {
   },
   "wrong-code": {
     status: 403,
-    errors: { code: "That access code isn't right. Ask the person who runs this service for it." },
+    errors: { code: "That access code isn't right. Check it with the household and try again." },
   },
 };

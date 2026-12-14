@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EMPTY_SIGN_UP } from "../worker/src/pages.js";
+import { EMPTY_SIGN_UP } from "../worker/src/sign-up-pages.js";
 import { findFormProblems } from "../worker/src/sign-up.js";
 
 const COMPLETE = {
@@ -22,7 +22,7 @@ test("names every problem at once, each with its own field", () => {
     "policyConsent",
   ]);
   assert.deepEqual(findFormProblems({ ...COMPLETE, smsConsent: false }), {
-    smsConsent: "To get texts, check this box.",
+    smsConsent: "Check the box to agree to texts.",
   });
   assert.deepEqual(Object.keys(findFormProblems({ ...COMPLETE, policyConsent: false })), [
     "policyConsent",

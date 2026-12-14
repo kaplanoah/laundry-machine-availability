@@ -9,6 +9,8 @@
  * @property {(phoneNumber: string) => Promise<void> | void} recordOptIn
  * @property {(phoneNumber: string) => Promise<number> | number} forgetPhoneNumber
  * @property {(phoneNumber: string) => Promise<import("./consents.js").TextingStatus> | import("./consents.js").TextingStatus} readTextingStatus
+ * @property {(phoneNumber: string, codeHash: string, now: number) => Promise<void> | void} saveSiriCode
+ * @property {(codeHash: string) => Promise<boolean> | boolean} isSiriCodeSaved
  * @property {(phoneNumber: string, now: number) => Promise<boolean> | boolean} claimIntroduction
  * @property {(phoneNumber: string, now: number) => Promise<boolean> | boolean} claimConfirmation
  * @property {(phoneNumber: string, sensor: string, now: number) => Promise<void> | void} recordWatch
@@ -21,7 +23,7 @@
 
 /**
  * The Worker's bindings, secrets and settings. ACCESS_CODE, ADMIN_CODE, BRIDGE_KEY, TWILIO_AUTH_TOKEN, ANTHROPIC_API_KEY and the TWILIO_API_KEY ones are secrets;
- * BRAND_NAME, CONTACT_EMAIL, TEXTING_NUMBER and TIME_ZONE are set on the Worker too, so the public repository names none.
+ * BRAND_NAME, CONTACT_EMAIL, TEXTING_NUMBER, SHORTCUT_URL and TIME_ZONE are set on the Worker too, so the public repository names none.
  * @typedef {object} Env
  * @property {string} [ACCESS_CODE]
  * @property {string} [ADMIN_CODE] Only the owner's: lets them delete a number on request.
@@ -31,6 +33,8 @@
  * @property {string} [TEXTING_NUMBER] The Twilio number people text, like 212-555-0123.
  * @property {string} [OWNER_PHONE_NUMBER] Gets a text when a sensor goes quiet or its battery runs low,
  *   once it has signed up at /sms like everyone else.
+ * @property {string} [SHORTCUT_URL] The iCloud link to the Siri shortcut, which asks for a
+ *   person's Siri setup code when it is added. Without it, sign-up skips the Siri step.
  * @property {string} [TIME_ZONE] The household's IANA time zone, like America/Chicago.
  * @property {string} [TWILIO_AUTH_TOKEN]
  * @property {string} [TWILIO_ACCOUNT_SID] With the three below, lets the Worker send a text to confirm a sign-up.
@@ -65,4 +69,18 @@ export function readTimeZone(env) {
   } catch {
     return "UTC";
   }
+}
+
+/** Where shared shortcuts live, so a typo can't send people to some other site. */
+const SHORTCUT_LINK_PREFIX = "https://www.icloud.com/shortcuts/";
+
+/**
+ * The link to the Siri shortcut, or null when SHORTCUT_URL isn't an iCloud shortcut link.
+ * @param {Env} env
+ */
+export function readShortcutUrl(env) {
+  const url = env.SHORTCUT_URL?.trim() ?? "";
+  return url.startsWith(SHORTCUT_LINK_PREFIX) && url.length > SHORTCUT_LINK_PREFIX.length
+    ? url
+    : null;
 }
