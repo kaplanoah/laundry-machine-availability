@@ -2,7 +2,7 @@
  * What the Worker asks of its store. The Durable Object's methods return promises through its
  * binding; the tests' fake answers directly.
  * @typedef {object} Store
- * @property {(address: string, now: number) => Promise<number | null>} beginAttempt
+ * @property {(codeName: import("./attempts.js").CodeName, address: string, now: number) => Promise<number | null>} beginAttempt
  * @property {(attemptId: number) => Promise<void> | void} forgetAttempt
  * @property {(consent: import("./consents.js").Consent) => Promise<void> | void} recordConsent
  * @property {(phoneNumber: string, now: number) => Promise<void> | void} recordOptOut

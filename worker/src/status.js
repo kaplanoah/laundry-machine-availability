@@ -22,6 +22,7 @@ const ACCESS_CODE_KIND = {
 export async function answerStatus(request, env, now) {
   const store = openStore(env);
   const access = await checkCode({
+    codeName: "ACCESS_CODE",
     code: readAccessCode(request.headers.get("Authorization")),
     expectedCode: env.ACCESS_CODE,
     address: readClientAddress(request),
