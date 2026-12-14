@@ -1,5 +1,8 @@
 name: Review
 
+# An automated reviewer checks pull requests. This is its own workflow because the Claude review
+# action only runs a workflow file that matches main: kept apart from ci.yml, only changes to the
+# review itself go unreviewed.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
