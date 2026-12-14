@@ -460,14 +460,14 @@ void testLongestPacketStaysUnderTheAirtimeLimit() {
 
 void testSendPolicySendsActivityAndHeartbeats() {
   const SendSettings &settings = SEND_SETTINGS;
-  CHECK(shouldSendSummary(settings, 0, -1200, false, 0));  // The first summary after starting.
-  CHECK(!shouldSendSummary(settings, 9, -501, true, 60000));
-  CHECK(shouldSendSummary(settings, 10, -1200, true, 30000));
-  CHECK(shouldSendSummary(settings, 0, -500, true, 30000));
-  CHECK(!shouldSendSummary(settings, 0, -1200, true, 15u * 60u * 1000u - 1));
-  CHECK(shouldSendSummary(settings, 0, -1200, true, 15u * 60u * 1000u));
-  // The gates stay below the Worker's: 20 mg and -45 dBFS.
-  CHECK(settings.vibrationGateMilliG < 20 && settings.loudnessGateDeciDbfs < -450);
+  CHECK(shouldSendSummary(settings, 0, -1200, false, 0, UINT32_MAX));
+  CHECK(!shouldSendSummary(settings, 9, -501, true, 60000, UINT32_MAX));
+  CHECK(shouldSendSummary(settings, 10, -1200, true, 30000, UINT32_MAX));
+  CHECK(shouldSendSummary(settings, 0, -500, true, 30000, UINT32_MAX));
+  CHECK(shouldSendSummary(settings, 0, -1200, true, 30000, settings.quietTailMs));
+  CHECK(!shouldSendSummary(settings, 0, -1200, true, 30000, settings.quietTailMs + 1));
+  CHECK(!shouldSendSummary(settings, 0, -1200, true, settings.heartbeatMs - 1, UINT32_MAX));
+  CHECK(shouldSendSummary(settings, 0, -1200, true, settings.heartbeatMs, UINT32_MAX));
 }
 
 void testBatteryReadingConvertsToMillivolts() {

@@ -118,9 +118,9 @@ test("a watch that outlasts its limit ends with a text saying so", () => {
   const { sql } = createSignedUpStore();
   const running = playReadings(sql, FRONT_LOADER_CYCLE.slice(0, 2));
   recordWatch(sql, PHONE, "washer", running - WATCH_EXPIRES_MS);
-  const texts = collectWatchTexts(sql, running, DETECTION_SETTINGS);
+  const texts = collectWatchTexts(sql, running + 20 * 60_000, DETECTION_SETTINGS);
   assert.equal(texts.length, 1);
-  assert.match(texts[0].body, /still looks in use after 4 hours/);
+  assert.match(texts[0].body, /couldn't confirm the washing machine finished within 4 hours/i);
 });
 
 test("STOP and a deletion request end a watch", () => {
@@ -131,4 +131,12 @@ test("STOP and a deletion request end a watch", () => {
   recordWatch(sql, PHONE, "washer", START);
   assert.ok(forgetPhoneNumber(sql, PHONE) >= 2);
   assert.deepEqual(listWatchedSensors(sql), []);
+});
+
+test("silence during a cycle does not close or text a watch", () => {
+  const { sql } = createSignedUpStore();
+  const running = playReadings(sql, FRONT_LOADER_CYCLE.slice(0, 2));
+  recordWatch(sql, PHONE, "washer", running);
+  assert.deepEqual(collectWatchTexts(sql, running + 11 * 60_000, DETECTION_SETTINGS), []);
+  assert.deepEqual(listWatchedSensors(sql), ["washer"]);
 });

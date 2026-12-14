@@ -61,6 +61,8 @@ uint32_t bootCount = 0;
 uint32_t sequence = 0;
 bool hasSent = false;
 uint32_t lastSendAt = 0;
+uint32_t lastActiveAt = 0;
+bool sawActivity = false;
 uint32_t windowStartedAt = 0;
 uint32_t lastAccelerationAt = 0;
 uint32_t lastLightAt = 0;
@@ -198,9 +200,15 @@ void loop() {
   addMicrophoneSamples();
   if (now - windowStartedAt >= WINDOW_MS) {
     ReadingMessage message = summarizeWindow();
+    if (isActiveSummary(SEND_SETTINGS, message.vibrationMilliG, message.loudnessDeciDbfs)) {
+      lastActiveAt = now;
+      sawActivity = true;
+    }
+    uint32_t msSinceActive = sawActivity ? now - lastActiveAt : UINT32_MAX;
+    if (msSinceActive > SEND_SETTINGS.quietTailMs) sawActivity = false;
     bool send = RANGE_TEST_MODE || shouldSendSummary(SEND_SETTINGS, message.vibrationMilliG,
                                                       message.loudnessDeciDbfs, hasSent,
-                                                      now - lastSendAt);
+                                                      now - lastSendAt, msSinceActive);
     if (send) {
       sendMessage(message);
       sequence++;

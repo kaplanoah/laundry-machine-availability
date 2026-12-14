@@ -8,8 +8,10 @@ declare module "cloudflare:workers" {
   }
 
   export interface DurableObjectState {
+    blockConcurrencyWhile<T>(callback: () => Promise<T>): Promise<T>;
     storage: {
       sql: import("../worker/src/attempts.js").SqlStorage;
+      transactionSync<T>(callback: () => T): T;
       getAlarm(): Promise<number | null>;
       setAlarm(scheduledTime: number): Promise<void>;
     };
