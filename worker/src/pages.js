@@ -1,6 +1,6 @@
 import { escapeHtml } from "./html.js";
 import { READINGS_KEPT_MS } from "./readings.js";
-import { WATCH_EXPIRES_MS } from "./watches.js";
+import { WATCH_EXPIRES_MS, WATCH_OFFER_MS } from "./watches.js";
 
 /**
  * Who runs this copy of the service, as its owner set it on the Worker.
@@ -16,6 +16,7 @@ const READINGS_KEPT_DAYS = READINGS_KEPT_MS / (24 * 60 * 60 * 1000);
 
 /** How long a request to be texted when the washing machine is done lasts, as the privacy page states it. */
 const WATCH_EXPIRES_HOURS = WATCH_EXPIRES_MS / (60 * 60 * 1000);
+const WATCH_OFFER_MINUTES = WATCH_OFFER_MS / (60 * 1000);
 
 /** What the text button fills in, so a new sign-up can ask with one tap. */
 const FIRST_QUESTION = "free now?";
@@ -77,7 +78,7 @@ export function writePrivacyPage(site) {
 <ul>
 <li><strong>Your phone number</strong>, when you sign up for texts, with the time you signed up and the consent wording you agreed to. We keep it to know whom we may reply to and as a record of your opt-in.</li>
 <li><strong>The texts you send us.</strong> We read each text only to reply to it with the washing machine's status. We do not keep its content after replying. Our texting provider, Twilio, keeps message records as described in its own privacy policy. To word each reply so it fits the question, we send the text's words, without your phone number, to Anthropic, whose Claude model writes the wording. Anthropic handles them as described in its own policies.</li>
-<li><strong>A request to be texted when the washing machine is done</strong>, if you send one: your phone number and when you asked, until that text goes out, you text STOP, or ${WATCH_EXPIRES_HOURS} hours pass.</li>
+<li><strong>A request to be texted when the washing machine is done</strong>, if you send one: your phone number and when you asked, until that text goes out, you text STOP, or ${WATCH_EXPIRES_HOURS} hours pass. When a reply offers that text, we also note the offer for ${WATCH_OFFER_MINUTES} minutes, so that "ok" or "thanks" can answer it, and then delete it.</li>
 <li><strong>Readings from the sensor on the washing machine.</strong> See "The sensor and its microphone" below.</li>
 <li><strong>Your internet address, only if a wrong access code is entered.</strong> To stop people from guessing the access code, we keep it briefly, in a scrambled form that can't be turned back into the address, and delete it within an hour.</li>
 </ul>

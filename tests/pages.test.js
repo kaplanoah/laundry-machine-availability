@@ -178,3 +178,7 @@ test("the privacy page says text words go to Anthropic without the phone number"
   assert.match(page, /to Anthropic, whose Claude model writes the wording/);
   assert.match(page, /with Anthropic, only to word replies/);
 });
+
+test("the privacy page says how long an offer to text is kept", () => {
+  assert.match(writePrivacyPage(SITE), /note the offer for 30 minutes/);
+});

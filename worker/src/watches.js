@@ -85,19 +85,32 @@ export function recordWatch(sql, phoneNumber, sensor, now) {
 }
 
 /**
- * Notes that a reply offered a number a text when the cycle ends, so "ok" can answer it. Offers
- * past WATCH_OFFER_MS can no longer be answered, so they are deleted here too.
+ * Notes that a reply offered a number a text when the cycle ends, so "ok" can answer it. The
+ * store's alarm deletes it once it can no longer be answered (`purgeOldWatchOffers`).
  * @param {import("./attempts.js").SqlStorage} sql
  * @param {string} phoneNumber
  * @param {number} now
  */
 export function recordWatchOffer(sql, phoneNumber, now) {
-  sql.exec("DELETE FROM sms_watch_offers WHERE offered_at <= ?", now - WATCH_OFFER_MS);
   sql.exec(
     "INSERT OR REPLACE INTO sms_watch_offers (phone_number, offered_at) VALUES (?, ?)",
     phoneNumber,
     now,
   );
+}
+
+/**
+ * Deletes offers too old to answer, and says when the next one will be, or null for none left.
+ * @param {import("./attempts.js").SqlStorage} sql
+ * @param {number} now
+ * @returns {number | null}
+ */
+export function purgeOldWatchOffers(sql, now) {
+  sql.exec("DELETE FROM sms_watch_offers WHERE offered_at <= ?", now - WATCH_OFFER_MS);
+  const [oldest] = sql
+    .exec("SELECT offered_at FROM sms_watch_offers ORDER BY offered_at LIMIT 1")
+    .toArray();
+  return oldest === undefined ? null : Number(oldest.offered_at) + WATCH_OFFER_MS;
 }
 
 /**

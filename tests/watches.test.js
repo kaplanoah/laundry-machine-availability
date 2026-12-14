@@ -10,6 +10,7 @@ import {
   WATCH_OFFER_MS,
   readWatchAnswer,
   listWatchedSensors,
+  purgeOldWatchOffers,
   recordWatch,
   recordWatchOffer,
 } from "../worker/src/watches.js";
@@ -186,4 +187,18 @@ test("silence during a cycle does not close or text a watch", () => {
   recordWatch(sql, PHONE, "washer", running);
   assert.deepEqual(collectWatchTexts(sql, running + 11 * 60_000, DETECTION_SETTINGS), []);
   assert.deepEqual(listWatchedSensors(sql), ["washer"]);
+});
+
+test("deletes an unanswered offer once it can't be answered, with nothing else going on", () => {
+  const { sql } = createSignedUpStore();
+  const listOffers = () => sql.exec("SELECT phone_number FROM sms_watch_offers").toArray();
+  assert.equal(purgeOldWatchOffers(sql, START), null);
+  recordWatchOffer(sql, PHONE, START);
+  recordWatchOffer(sql, "+12125550188", START + 60_000);
+  assert.equal(purgeOldWatchOffers(sql, START + WATCH_OFFER_MS - 1), START + WATCH_OFFER_MS);
+  assert.equal(listOffers().length, 2);
+  assert.equal(purgeOldWatchOffers(sql, START + WATCH_OFFER_MS), START + WATCH_OFFER_MS + 60_000);
+  assert.deepEqual(listOffers(), [{ phone_number: "+12125550188" }]);
+  assert.equal(purgeOldWatchOffers(sql, START + WATCH_OFFER_MS + 60_000), null);
+  assert.deepEqual(listOffers(), []);
 });
