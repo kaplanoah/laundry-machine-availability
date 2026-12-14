@@ -4,3 +4,5 @@ dist/
 .dev.vars
 .DS_Store
 .claude/worktrees/
+reports/
+.stryker-tmp/

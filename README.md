@@ -116,6 +116,7 @@ The service only replies to texts from people who signed up; it never starts a c
 ```sh
 npm run check   # format, lint, types, dead code, tests, and a dry-run build
 npm test        # tests only
+npm run test:mutation  # Stryker mutation testing, also run weekly in CI
 npm run dev     # run the Worker locally
 ```
 
