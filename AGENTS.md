@@ -4,7 +4,7 @@ Rules for anyone changing this repository, people and coding agents alike. CI's 
 
 ## Privacy and security (never break these)
 
-- The sensor sits in a shared laundry room. Nothing but the signal the detection needs ever leaves the sensor's chip: vibration, light and loudness summaries, battery voltage, and the sensor's id. Raw audio is never stored, logged, or sent, not even briefly or in a debug build. The firmware turns sound into a loudness number on the chip and discards the samples.
+- The sensor sits in a shared laundry room. Nothing but the signal the detection needs ever leaves the sensor's chip: vibration, light and loudness summaries, per-band sound levels (each of 8 frequency bands' average, peak and spread over the window, and the strongest tone's frequency), the sensor's own stage guess, battery voltage, and the sensor's id. Raw audio is never stored, logged, or sent, not even briefly or in a debug build. The firmware turns sound into those numbers on the chip, keeps samples no longer than one 64 ms frame, and discards them; nothing finer than a band level over a frame may be added.
 - The Worker never stores what it doesn't need. Clients are kept only as a hash of their address, and only as long as the rate limit needs them.
 - Every endpoint that answers about a machine needs the access code, sent as an `Authorization: Bearer` header, never in an address. The one exception is Twilio's webhook, `/twilio`, which must carry a valid `X-Twilio-Signature` (`worker/src/twilio.js`) and answers only numbers that signed up and haven't texted STOP. Readings come in only at `/readings`, with the `BRIDGE_KEY`, and `worker/src/sensor-reading.js` refuses any field beyond the ones listed above. Wrong codes are rate-limited per client (`worker/src/answer.js`). Compare secrets only with `isAccessCodeCorrect` in `worker/src/access.js`, which takes constant time.
 - Answers about the machines are never cached (`Cache-Control: no-store`).
@@ -19,7 +19,7 @@ Rules for anyone changing this repository, people and coding agents alike. CI's 
 - Hand dependencies in rather than reaching for them: the clock as a `now` argument, the store as an argument (`openStore(env)` in a handler), SQL storage as `sql`, secrets as values. Only `worker/src/index.js` and the store's `alarm()` read `Date.now()`.
 - Keep logic that doesn't need the Workers runtime out of files that import `cloudflare:workers`, so Node can test it. `worker/src/store.js` stays a thin wrapper over plain functions like those in `worker/src/attempts.js`.
 - Share helpers rather than copy them: responses in `worker/src/responses.js`, request parsing in `worker/src/request.js`, code checks in `worker/src/gate.js`.
-- Firmware follows the same bar: detection and feature math (loudness, vibration and light summaries, message packing) live in plain C++ files with no Arduino or radio headers, unit-tested on the host; the sketch only reads sensors, calls them, and sends.
+- Firmware follows the same bar: detection and feature math (loudness, sound band, vibration and light summaries, the stage guess, message packing) live in plain C++ files with no Arduino or radio headers, unit-tested on the host; the sketch only reads sensors, calls them, and sends.
 - Start function names with a verb naming what they do. Name variables with full words.
 - A rule or limit two places share lives in one place, like `MAX_FAILED_ATTEMPTS`.
 - Comment only a non-obvious why, and keep comments true as the code changes.

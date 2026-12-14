@@ -13,7 +13,8 @@ A small battery sensor sits on the back of the machine, held on by magnets. It f
 +------------------+  LoRa   +------------------+  HTTPS   +---------------------+
 | sensor on washer | ------> | bridge, on Wi-Fi | -------> | Cloudflare Worker   |
 | vibration, light,|         | plugged into USB |          | decides busy / free |
-| loudness, battery|         +------------------+          | stores cycles       |
+| sound levels,    |         +------------------+          | stores cycles       |
+| battery          |         |                  |          |                     |
 +------------------+                                       +---------------------+
                                                               ^             ^
                                                     text (Twilio)    Siri Shortcut
@@ -38,7 +39,7 @@ Every number is in `worker/src/detection-settings.js`, a first guess until real 
 
 The sensor lives in a shared room, so it is built to be boring:
 
-- **No audio leaves the chip.** The microphone is only used to measure loudness. The firmware turns sound into one number and discards the samples. Nothing that could hold a conversation is stored or sent.
+- **No audio leaves the chip.** The microphone is only used to measure how loud the room is in 8 broad frequency bands, so detection can tell a motor's hum from running water. The firmware turns each 64 ms of sound into band levels, adds them to 30-second averages, and discards the samples. Nothing that could hold a conversation is stored or sent.
 - **Answers need an access code**, and wrong guesses are rate-limited.
 - Ask your landlord before installing, and consider labeling the box, for example: "Laundry availability sensor. Measures vibration, light and loudness only. No audio is recorded." with a link to this repository.
 
@@ -174,11 +175,13 @@ The bridge firmware gets the same key. Each reading is one JSON object, and the 
 
 ```sh
 curl -X POST -H "Authorization: Bearer <your bridge key>" -H "Content-Type: application/json" \
-  -d '{"sensor":"washer","vibration":42.5,"loudness":-38,"light":120,"battery":3.9}' \
+  -d '{"sensor":"washer","vibration":42.5,"loudness":-38,"light":120,"battery":3.9,
+       "bandMeans":[-60,-62,-65,-70,-72,-75,-80,-90],"bandPeaks":[-50,-52,-55,-60,-62,-65,-70,-80],
+       "bandSpreads":[1,1,1,1,1,1,1,1],"tone":94,"stage":"idle"}' \
   https://<your domain>/readings
 ```
 
-`vibration` is average movement in milli-g with gravity removed, `loudness` is average loudness in dBFS, `light` is lux, and `battery` is volts. The Worker stamps each reading when it arrives, keeps readings for 90 days to tune detection, and keeps every cycle it finds.
+`vibration` is average movement in milli-g with gravity removed, `loudness` is average loudness in dBFS, `light` is lux, and `battery` is volts. The three band lists give, for each of 8 frequency bands from 62.5 Hz to 8 kHz (lowest first), the average level and the loudest 64 ms in dBFS, and how much the level moved, in dB. `tone` is the strongest tone's frequency in Hz, and `stage` is the sensor's own guess: `idle`, `water`, `tumbling` or `spinning`. The Worker still decides busy or free itself; it logs the sensor's guess beside its readings so the two can be compared. The Worker stamps each reading when it arrives, keeps readings for 90 days to tune detection, and keeps every cycle it finds.
 
 ### Optional: Claude review on pull requests
 
@@ -188,9 +191,11 @@ curl -X POST -H "Authorization: Bearer <your bridge key>" -H "Content-Type: appl
 
 `firmware/core/src/` holds everything the two boards run that doesn't touch hardware, in plain C++ that `npm run test:firmware` builds and tests on your computer:
 
-- **The packet** (`reading_message.h`) is the only thing the sensor sends: its id, a counter, and the vibration, loudness, light and battery numbers. It has no room for anything else, such as audio.
+- **The packet** (`reading_message.h`) is the only thing the sensor sends: its id (up to 10 characters), a counter, the vibration, loudness, sound band, light and battery numbers, and the stage guess, in at most 65 bytes. It has no room for anything else, such as audio. `airtime.h` checks that the longest packet stays under the 400 ms a US 915 MHz transmission may take on one channel.
 - **Signing.** Each packet carries an 8-byte HMAC-SHA256 tag made with a key that only the sensor and the bridge hold, so the bridge refuses packets from anyone else. The counter goes up with every packet and with every restart, so the bridge also refuses a recorded packet played back.
 - **Summaries** (`summaries.h`) turn 30 seconds of samples into those numbers as they arrive, keeping only running sums. Vibration is the spread of the acceleration's strength, which leaves out gravity however the sensor is mounted. Loudness is the microphone's power without its DC offset, in dBFS.
+- **Sound bands** (`sound_bands.h`) run an FFT on every 64 ms of microphone samples and add each frame's level in 8 octave bands to the window's sums: the average, the loudest frame, and the spread, plus the strongest tone. Levels travel as one byte each, in half-dB steps.
+- **The stage guess** (`stage_guess.h`) names what the washer seems to be doing from one window: spinning or tumbling from vibration, or water running from the 500 Hz to 4 kHz bands while the drum is still. Its thresholds are guesses until real cycles are logged.
 - **The bridge's JSON** (`reading_json.h`) is exactly what `/readings` takes.
 
 `firmware/sensor/` and `firmware/bridge/` are the two boards' programs. They only read hardware and call the core. CI compiles both for their real boards on every pull request.

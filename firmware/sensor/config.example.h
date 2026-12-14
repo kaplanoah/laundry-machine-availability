@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-// This sensor's id, sent with every reading: 1 to 16 lowercase letters, digits or dashes. The
+// This sensor's id, sent with every reading: 1 to 10 lowercase letters, digits or dashes. The
 // Worker answers about the sensor named "washer".
 #define SENSOR_ID "washer"
 

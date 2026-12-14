@@ -99,9 +99,13 @@ bool takeCounter(const ReadingMessage &message) {
 }
 
 void postReading(const ReadingMessage &message) {
-  char json[160];
+  char json[MAX_READING_JSON_BYTES];
   size_t length = writeReadingJson(message, json, sizeof(json));
-  if (length == 0 || WiFi.status() != WL_CONNECTED) {
+  if (length == 0) {
+    Serial.println("Not posted: the reading didn't fit MAX_READING_JSON_BYTES");
+    return;
+  }
+  if (WiFi.status() != WL_CONNECTED) {
     Serial.println("Not posted: no Wi-Fi");
     return;
   }
@@ -140,12 +144,12 @@ void handlePacket() {
   ReadingMessage message;
   UnpackResult result = unpackReadingMessage(packet, length, LORA_KEY, sizeof(LORA_KEY), message);
   if (result != UnpackResult::Ok) {
-    Serial.printf("Refused a packet not signed with LORA_KEY (%d), RSSI %.0f dBm\n", int(result),
-                  rssi);
+    Serial.printf("Refused a packet: %s. RSSI %.0f dBm\n", describeUnpackResult(result), rssi);
     return;
   }
-  Serial.printf("Packet from %s #%lu.%lu, RSSI %.0f dBm, SNR %.1f dB\n", message.sensorId,
-                (unsigned long)message.bootCount, (unsigned long)message.sequence, rssi, snr);
+  Serial.printf("Packet from %s #%lu.%lu (%s), RSSI %.0f dBm, SNR %.1f dB\n", message.sensorId,
+                (unsigned long)message.bootCount, (unsigned long)message.sequence,
+                nameStage(message.stage), rssi, snr);
   digitalWrite(GREEN_LED_PIN, HIGH);
   if (takeCounter(message)) {
     postReading(message);

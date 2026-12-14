@@ -6,8 +6,6 @@
 
 namespace {
 
-constexpr size_t FIELD_BYTES = 18;
-
 void writeUint32(uint8_t *bytes, uint32_t value) {
   bytes[0] = uint8_t(value >> 24);
   bytes[1] = uint8_t(value >> 16);
@@ -54,7 +52,7 @@ size_t packReadingMessage(const ReadingMessage &message, const uint8_t *key, siz
                           uint8_t *packet, size_t capacity) {
   if (!isSensorIdValid(message.sensorId)) return 0;
   size_t idLength = strlen(message.sensorId);
-  size_t length = 2 + idLength + FIELD_BYTES + READING_TAG_BYTES;
+  size_t length = 2 + idLength + READING_FIELD_BYTES + READING_TAG_BYTES;
   if (length > capacity) return 0;
   packet[0] = READING_MESSAGE_VERSION;
   packet[1] = uint8_t(idLength);
@@ -66,6 +64,12 @@ size_t packReadingMessage(const ReadingMessage &message, const uint8_t *key, siz
   writeUint16(fields + 10, uint16_t(message.loudnessDeciDbfs));
   writeUint32(fields + 12, message.lightDeciLux);
   writeUint16(fields + 16, message.batteryMillivolts);
+  uint8_t *sound = fields + 18;
+  memcpy(sound, message.sound.bandMeans, SOUND_BAND_COUNT);
+  memcpy(sound + SOUND_BAND_COUNT, message.sound.bandPeaks, SOUND_BAND_COUNT);
+  memcpy(sound + 2 * SOUND_BAND_COUNT, message.sound.bandSpreads, SOUND_BAND_COUNT);
+  writeUint16(sound + 3 * SOUND_BAND_COUNT, message.sound.toneHz);
+  sound[3 * SOUND_BAND_COUNT + 2] = uint8_t(message.stage);
   signPacket(key, keyLength, packet, length - READING_TAG_BYTES, packet + length - READING_TAG_BYTES);
   return length;
 }
@@ -76,7 +80,7 @@ UnpackResult unpackReadingMessage(const uint8_t *packet, size_t length, const ui
   if (packet[0] != READING_MESSAGE_VERSION) return UnpackResult::WrongVersion;
   size_t idLength = packet[1];
   if (idLength == 0 || idLength > MAX_SENSOR_ID_LENGTH) return UnpackResult::BadSensorId;
-  if (length != 2 + idLength + FIELD_BYTES + READING_TAG_BYTES) return UnpackResult::WrongLength;
+  if (length != 2 + idLength + READING_FIELD_BYTES + READING_TAG_BYTES) return UnpackResult::WrongLength;
   uint8_t expectedTag[READING_TAG_BYTES];
   signPacket(key, keyLength, packet, length - READING_TAG_BYTES, expectedTag);
   if (!areBytesEqual(expectedTag, packet + length - READING_TAG_BYTES, READING_TAG_BYTES)) {
@@ -92,6 +96,14 @@ UnpackResult unpackReadingMessage(const uint8_t *packet, size_t length, const ui
   unpacked.loudnessDeciDbfs = int16_t(readUint16(fields + 10));
   unpacked.lightDeciLux = readUint32(fields + 12);
   unpacked.batteryMillivolts = readUint16(fields + 16);
+  const uint8_t *sound = fields + 18;
+  memcpy(unpacked.sound.bandMeans, sound, SOUND_BAND_COUNT);
+  memcpy(unpacked.sound.bandPeaks, sound + SOUND_BAND_COUNT, SOUND_BAND_COUNT);
+  memcpy(unpacked.sound.bandSpreads, sound + 2 * SOUND_BAND_COUNT, SOUND_BAND_COUNT);
+  unpacked.sound.toneHz = readUint16(sound + 3 * SOUND_BAND_COUNT);
+  uint8_t stage = sound[3 * SOUND_BAND_COUNT + 2];
+  if (stage > uint8_t(MachineStage::Spinning)) return UnpackResult::BadStage;
+  unpacked.stage = MachineStage(stage);
   message = unpacked;
   return UnpackResult::Ok;
 }
@@ -99,4 +111,22 @@ UnpackResult unpackReadingMessage(const uint8_t *packet, size_t length, const ui
 bool isCounterNewer(uint32_t lastBootCount, uint32_t lastSequence, const ReadingMessage &message) {
   if (message.bootCount != lastBootCount) return message.bootCount > lastBootCount;
   return message.sequence > lastSequence;
+}
+
+const char *describeUnpackResult(UnpackResult result) {
+  switch (result) {
+    case UnpackResult::Ok:
+      return "ok";
+    case UnpackResult::WrongLength:
+      return "wrong length, so not a reading";
+    case UnpackResult::WrongVersion:
+      return "another packet version; flash the sensor and bridge from the same commit";
+    case UnpackResult::BadSensorId:
+      return "the sensor id isn't valid";
+    case UnpackResult::WrongTag:
+      return "not signed with LORA_KEY; both config.h files need the same key";
+    case UnpackResult::BadStage:
+      return "an unknown stage; flash the sensor and bridge from the same commit";
+  }
+  return "unknown";
 }
