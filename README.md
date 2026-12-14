@@ -116,6 +116,8 @@ To connect a Twilio number:
    npx wrangler secret put TWILIO_AUTH_TOKEN --config worker/wrangler.toml
    ```
 
+   Twilio signs webhooks with the account's auth token, so an API key can't stand in for it; the Worker only checks signatures and replies in the webhook's answer, so it needs no other Twilio credential. When you rotate the auth token in Twilio, put the new one in this secret right away: Twilio signs with the new token at once, and the Worker refuses every text until the secret matches.
+
 3. **Send incoming texts to the Worker.** In the Messaging Service that holds your number, under Integration, choose "Send a webhook" and set the request URL to `https://<your domain>/twilio` with method POST. Use the exact address Twilio will call: the signature covers it.
 4. **Set Twilio's keyword replies.** Twilio itself answers STOP, START and HELP and blocks texts to anyone who sent STOP; the Worker records each STOP and START and adds no reply of its own. Print the replies, worded with your brand, and paste each into the Messaging Service's Opt-Out Management (Advanced Opt-Out):
 
