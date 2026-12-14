@@ -165,6 +165,16 @@ To connect a Twilio number:
 
 7. **Try it.** Sign up at `/sms`; the confirmation arrives within seconds. Then text the number anything. The first message after someone signs up, or texts START, opens with your brand name so they know who is texting: the confirmation when it was sent, otherwise the first reply. Later replies leave it out, and Twilio's STOP, START and HELP replies always carry it. No message carries a link. Text STOP and the replies stop until you text START or sign up again.
 
+### Sensor alerts
+
+The Worker can text you when the sensor goes quiet for an hour (often the bridge lost power or Wi-Fi), when it reports again, and when its battery drops below 3.5 V. It needs the Twilio API key from step 6 above, and your own number, which must also sign up at `/sms`:
+
+```sh
+npx wrangler secret put OWNER_PHONE_NUMBER --config worker/wrangler.toml
+```
+
+Each alert is sent once, not on every check. Problems with the Worker itself are for an outside uptime monitor and Cloudflare's own notifications, since a broken Worker can't report itself.
+
 ### Deleting a number
 
 The Privacy Policy tells people to email you to have their number deleted. To do it, set an owner-only code once (at least 16 characters, different from `ACCESS_CODE`, and never shared with the household):

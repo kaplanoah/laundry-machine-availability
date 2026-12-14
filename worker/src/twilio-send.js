@@ -8,6 +8,13 @@
  * @property {string} messagingServiceSid Starts with MG.
  */
 
+/**
+ * A text the Worker sends first, rather than in reply.
+ * @typedef {object} OutgoingText
+ * @property {string} phoneNumber In E.164 form.
+ * @property {string} body
+ */
+
 /** Twilio's ids are two letters and 32 hex digits. Checked so an id can't change the address. */
 const SID_PATTERN = /^[A-Z]{2}[0-9a-f]{32}$/;
 
@@ -92,4 +99,14 @@ export async function sendText(fetcher, sender, to, body) {
     console.warn(`Couldn't reach Twilio to send the text: ${String(error)}`);
     return false;
   }
+}
+
+/**
+ * Sends each text in turn. A failed one is logged by sendText and doesn't stop the rest.
+ * @param {typeof fetch} fetcher
+ * @param {TwilioSender} sender
+ * @param {OutgoingText[]} texts
+ */
+export async function sendTexts(fetcher, sender, texts) {
+  for (const { phoneNumber, body } of texts) await sendText(fetcher, sender, phoneNumber, body);
 }

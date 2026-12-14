@@ -27,6 +27,8 @@
  * @property {string} [BRAND_NAME]
  * @property {string} [CONTACT_EMAIL]
  * @property {string} [TEXTING_NUMBER] The Twilio number people text, like 212-555-0123.
+ * @property {string} [OWNER_PHONE_NUMBER] Gets a text when a sensor goes quiet or its battery runs low,
+ *   once it has signed up at /sms like everyone else.
  * @property {string} [TIME_ZONE] The household's IANA time zone, like America/Chicago.
  * @property {string} [TWILIO_AUTH_TOKEN]
  * @property {string} [TWILIO_ACCOUNT_SID] With the three below, lets the Worker send a text to confirm a sign-up.
