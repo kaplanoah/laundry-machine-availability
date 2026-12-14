@@ -19,8 +19,16 @@ import {
 } from "./consents.js";
 import { DETECTION_SETTINGS } from "./detection-settings.js";
 import { createReadingsTables, readMachineStatus, recordReading } from "./readings.js";
-import { readTwilioSender } from "./twilio-send.js";
-import { collectWatchTexts, sendWatchTexts } from "./watch-texts.js";
+import { readTimeZone } from "./env.js";
+import {
+  collectHealthTexts,
+  createAlertsTable,
+  findNextHealthCheck,
+  needsHealthCheck,
+} from "./health.js";
+import { normalizeUsPhoneNumber } from "./phone.js";
+import { readTwilioSender, sendTexts } from "./twilio-send.js";
+import { collectWatchTexts } from "./watch-texts.js";
 import { WATCH_CHECK_MS, createWatchesTable, listWatchedSensors, recordWatch } from "./watches.js";
 
 /**
@@ -39,6 +47,7 @@ export class LaundryStore extends DurableObject {
     createConsentsTable(ctx.storage.sql);
     createReadingsTables(ctx.storage.sql);
     createWatchesTable(ctx.storage.sql);
+    createAlertsTable(ctx.storage.sql);
   }
 
   /**
@@ -67,16 +76,24 @@ export class LaundryStore extends DurableObject {
     forgetAttempt(this.ctx.storage.sql, attemptId);
   }
 
-  // Wakes to forget old attempts and to text watchers, and rings again while either remains.
+  // Wakes to forget old attempts, text watchers and check the sensors' health, and rings again
+  // by the next time any of them needs a look.
   async alarm() {
     const now = Date.now();
     const sql = this.ctx.storage.sql;
     const nextExpiry = purgeOldAttempts(sql, now);
-    const texts = collectWatchTexts(sql, now, DETECTION_SETTINGS);
+    const owner = normalizeUsPhoneNumber(this.env.OWNER_PHONE_NUMBER ?? "");
+    const timeZone = readTimeZone(this.env);
+    const texts = [
+      ...collectWatchTexts(sql, now, DETECTION_SETTINGS),
+      ...(owner === null ? [] : collectHealthTexts(sql, owner, now, DETECTION_SETTINGS, timeZone)),
+    ];
     const sender = readTwilioSender(this.env);
-    if (sender !== null) await sendWatchTexts(fetch, sender, texts);
-    const nextCheck = listWatchedSensors(sql).length > 0 ? now + WATCH_CHECK_MS : null;
-    const next = [nextExpiry, nextCheck].filter((at) => at !== null);
+    if (sender !== null) await sendTexts(fetch, sender, texts);
+    const nextWatchCheck = listWatchedSensors(sql).length > 0 ? now + WATCH_CHECK_MS : null;
+    const nextHealthCheck =
+      owner === null ? null : findNextHealthCheck(sql, now, DETECTION_SETTINGS);
+    const next = [nextExpiry, nextWatchCheck, nextHealthCheck].filter((at) => at !== null);
     if (next.length > 0) await this.ctx.storage.setAlarm(Math.min(...next));
   }
 
@@ -143,8 +160,12 @@ export class LaundryStore extends DurableObject {
    * @param {import("./sensor-reading.js").SensorReading} reading
    * @param {number} now
    */
-  recordReading(reading, now) {
-    recordReading(this.ctx.storage.sql, reading, now, DETECTION_SETTINGS);
+  async recordReading(reading, now) {
+    const sql = this.ctx.storage.sql;
+    recordReading(sql, reading, now, DETECTION_SETTINGS);
+    // Ring when this sensor would count as offline, or now if the reading changes an alert.
+    const checkAt = needsHealthCheck(sql, reading) ? now : now + DETECTION_SETTINGS.offlineAfterMs;
+    await this.scheduleAlarmBy(checkAt);
   }
 
   /**

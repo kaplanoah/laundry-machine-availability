@@ -4,8 +4,7 @@ import { recordConsent, recordOptOut, forgetPhoneNumber } from "../worker/src/co
 import { DETECTION_SETTINGS } from "../worker/src/detection-settings.js";
 import { decideWatch, replyToText } from "../worker/src/incoming-text.js";
 import { recordReading } from "../worker/src/readings.js";
-import { collectWatchTexts, sendWatchTexts } from "../worker/src/watch-texts.js";
-import { readTwilioSender } from "../worker/src/twilio-send.js";
+import { collectWatchTexts } from "../worker/src/watch-texts.js";
 import {
   WATCH_EXPIRES_MS,
   isWatchRequest,
@@ -15,7 +14,6 @@ import {
 import { createFakeStore } from "./fake-store.js";
 import { createSensorReading } from "./sensor-reading-fixture.js";
 import { FRONT_LOADER_CYCLE, IDLE, simulateReadings } from "./simulated-readings.js";
-import { TWILIO_SENDER_ENV, createFakeFetch } from "./twilio-sender.js";
 
 const START = 1_800_000_000_000;
 const PHONE = "+12125550123";
@@ -122,17 +120,4 @@ test("STOP and a deletion request end a watch", () => {
   recordWatch(sql, PHONE, "washer", START);
   assert.ok(forgetPhoneNumber(sql, PHONE) >= 2);
   assert.deepEqual(listWatchedSensors(sql), []);
-});
-
-test("sends every due text, even after one fails", async (context) => {
-  context.mock.method(console, "warn", () => {});
-  const sender = /** @type {import("../worker/src/twilio-send.js").TwilioSender} */ (
-    readTwilioSender(/** @type {any} */ (TWILIO_SENDER_ENV))
-  );
-  const fake = createFakeFetch(500);
-  await sendWatchTexts(fake.fetcher, sender, [
-    { phoneNumber: PHONE, body: "one" },
-    { phoneNumber: "+12125550188", body: "two" },
-  ]);
-  assert.equal(fake.requests.length, 2);
 });

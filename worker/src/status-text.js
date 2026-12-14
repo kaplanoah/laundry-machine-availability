@@ -39,7 +39,7 @@ function formatDay(at, timeZone) {
  * @param {number} now
  * @param {string} timeZone
  */
-function formatPastTime(at, now, timeZone) {
+export function formatPastTime(at, now, timeZone) {
   const day = formatDay(at, timeZone);
   const time = formatClockTime(at, timeZone);
   return day === formatDay(now, timeZone) ? time : `${day} at ${time}`;

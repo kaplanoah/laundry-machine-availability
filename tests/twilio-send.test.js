@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildTextRequest, readTwilioSender, sendText } from "../worker/src/twilio-send.js";
+import {
+  buildTextRequest,
+  readTwilioSender,
+  sendText,
+  sendTexts,
+} from "../worker/src/twilio-send.js";
 import { TWILIO_SENDER_ENV, createFakeFetch } from "./twilio-sender.js";
 
 const SENDER = /** @type {import("../worker/src/twilio-send.js").TwilioSender} */ (
@@ -56,4 +61,14 @@ test("logs no phone number or text when a send fails", async (context) => {
   await sendText(createFakeFetch(400).fetcher, SENDER, "+12125550123", "secret words");
   const logged = warn.mock.calls.map((call) => call.arguments.join(" ")).join("\n");
   assert.doesNotMatch(logged, /5550123|secret words/);
+});
+
+test("sends every text, even after one fails", async (context) => {
+  context.mock.method(console, "warn", () => {});
+  const fake = createFakeFetch(500);
+  await sendTexts(fake.fetcher, SENDER, [
+    { phoneNumber: "+12125550123", body: "one" },
+    { phoneNumber: "+12125550188", body: "two" },
+  ]);
+  assert.equal(fake.requests.length, 2);
 });

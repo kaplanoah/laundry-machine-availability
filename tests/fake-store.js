@@ -13,6 +13,7 @@ import {
 } from "../worker/src/consents.js";
 import { DETECTION_SETTINGS } from "../worker/src/detection-settings.js";
 import { createReadingsTables, readMachineStatus, recordReading } from "../worker/src/readings.js";
+import { createAlertsTable } from "../worker/src/health.js";
 import { createWatchesTable, recordWatch } from "../worker/src/watches.js";
 
 /**
@@ -45,6 +46,7 @@ export function createFakeStore() {
   createConsentsTable(sql);
   createReadingsTables(sql);
   createWatchesTable(sql);
+  createAlertsTable(sql);
   /** @type {import("../worker/src/env.js").Store} */
   const store = {
     beginAttempt: (codeName, address, now) => beginAttempt(sql, codeName, address, now),
