@@ -82,6 +82,9 @@ jobs:
         timeout-minutes: 8
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with: &review-inputs
+          # The action hides what Claude said, even an error like a refused sign-in. Show it
+          # only when someone re-runs the job with debug logging, to find out why it failed.
+          show_full_output: ${{ runner.debug == '1' }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_args: |
