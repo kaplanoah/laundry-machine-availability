@@ -48,6 +48,8 @@ export class LaundryStore extends DurableObject {
     createReadingsTables(ctx.storage.sql);
     createWatchesTable(ctx.storage.sql);
     createAlertsTable(ctx.storage.sql);
+    // The removed washing machine page kept a sign-in secret here; nothing needs it now.
+    ctx.storage.sql.exec("DROP TABLE IF EXISTS secrets");
   }
 
   /**

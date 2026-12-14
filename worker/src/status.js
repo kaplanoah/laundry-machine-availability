@@ -14,7 +14,7 @@ const ACCESS_CODE_KIND = {
 };
 
 /**
- * Answers whether the washer is free, to a client with the household's access code.
+ * Answers whether the washing machine is available, to a client with the household's access code.
  * @param {Request} request
  * @param {import("./env.js").Env} env
  * @param {number} now

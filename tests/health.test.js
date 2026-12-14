@@ -64,15 +64,15 @@ test("closes an alert when the sensor reports again or the battery is charged", 
 test("says what's wrong and what to do about it", () => {
   assert.equal(
     writeHealthText("offline", HEALTHY, NOW + OFFLINE_MS, "UTC"),
-    "Sensor alert: The washer sensor hasn't reported since 6:10 PM UTC. Check that the bridge upstairs has power and Wi-Fi, then the sensor's battery.",
+    "Sensor alert: The washing machine sensor hasn't reported since 6:10 PM UTC. Check that the bridge upstairs has power and Wi-Fi, then the sensor's battery.",
   );
   assert.equal(
     writeHealthText("low-battery", { ...HEALTHY, battery: 3.456 }, NOW, "UTC"),
-    "Sensor alert: The washer sensor's battery is low (3.46 V). Charge it within a day or two.",
+    "Sensor alert: The washing machine sensor's battery is low (3.46 V). Charge the battery within a day or two.",
   );
   assert.equal(
     writeHealthText("back", HEALTHY, NOW, "UTC"),
-    "The washer sensor is reporting again.",
+    "The washing machine sensor is reporting again.",
   );
 });
 
@@ -94,7 +94,9 @@ test("texts the owner once when the sensor goes quiet, and again when it's back"
   assert.match(collect(NOW + OFFLINE_MS)[0], /hasn't reported since/);
   assert.deepEqual(collect(NOW + OFFLINE_MS + 60_000), []);
   recordReading(sql, createReading(), NOW + 2 * OFFLINE_MS, DETECTION_SETTINGS);
-  assert.deepEqual(collect(NOW + 2 * OFFLINE_MS), ["The washer sensor is reporting again."]);
+  assert.deepEqual(collect(NOW + 2 * OFFLINE_MS), [
+    "The washing machine sensor is reporting again.",
+  ]);
 });
 
 test("texts the owner only while signed up, and tells them once they sign up again", () => {

@@ -12,6 +12,11 @@ test("finds a keyword only when it is the whole text, in any case", () => {
   assert.equal(findKeyword("washer?", null), null);
 });
 
+test("leaves YES to answer the in-use question, not to opt in", () => {
+  assert.equal(findKeyword("YES", null), null);
+  assert.equal(findKeyword("yes", null), null);
+});
+
 test("trusts Twilio's OptOutType over the text", () => {
   assert.equal(findKeyword("Stop.", "STOP"), "stop");
   assert.equal(findKeyword("washer?", "HELP"), "help");

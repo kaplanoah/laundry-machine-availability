@@ -1,5 +1,5 @@
 /**
- * Requests to be texted once when the washer finishes. A watch lasts until that text goes out, the
+ * Requests to be texted once when the washing machine finishes. A watch lasts until that text goes out, the
  * person texts STOP, or WATCH_EXPIRES_MS passes, whichever comes first.
  */
 
@@ -9,8 +9,12 @@ export const WATCH_CHECK_MS = 60_000;
 /** Long enough for any cycle; past it, the watch ends with a text saying so. */
 export const WATCH_EXPIRES_MS = 4 * 60 * 60 * 1000;
 
-/** Words that ask to be texted when the washer is done, like "notify me" or "let me know". */
-const WATCH_REQUEST = /\b(notify|alert|remind|let me know|tell me when|text me when|ping me)\b/i;
+/**
+ * Words that ask to be texted when the washing machine is done: YES, the answer the status reply
+ * asks for, or a phrase like "notify me" or "let me know".
+ */
+const WATCH_REQUEST =
+  /^\s*yes\b|\b(notify|alert|remind|let me know|tell me when|text me when|ping me)\b/i;
 
 /**
  * What to text a watcher, and to whom.
@@ -27,7 +31,7 @@ export function createWatchesTable(sql) {
 }
 
 /**
- * Whether a text asks to be told when the washer is done.
+ * Whether a text asks to be told when the washing machine is done.
  * @param {string} body
  */
 export function isWatchRequest(body) {
@@ -35,7 +39,7 @@ export function isWatchRequest(body) {
 }
 
 /**
- * Whether watching makes sense now: only while a cycle runs, since a free or finished washer has
+ * Whether watching makes sense now: only while a cycle runs, since an available or finished machine has
  * nothing to wait for and an unknown one may never report an end.
  * @param {import("./machine-status.js").MachineStatus} status
  */
@@ -93,7 +97,7 @@ export function listWatchedSensors(sql) {
  * @returns {WatchText[]}
  */
 export function takeDueWatches(sql, sensor, status, now) {
-  if (status.kind === "finished" || status.kind === "free") {
+  if (status.kind === "finished" || status.kind === "available") {
     return sql
       .exec("DELETE FROM sms_watches WHERE sensor = ? RETURNING phone_number", sensor)
       .toArray()

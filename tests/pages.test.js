@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { FAILURE_WINDOW_MS } from "../worker/src/attempts.js";
 import { escapeHtml } from "../worker/src/html.js";
 import {
+  writeHomePage,
   writePrivacyPage,
   writeSignUpPage,
   writeSignedUpPage,
@@ -45,6 +46,10 @@ test("the privacy page keeps its promise about internet addresses without descri
     "addresses must be gone within the hour the page promises",
   );
   assert.doesNotMatch(page, /hash|attempts|ten minutes|lock/i);
+});
+
+test("the privacy page mentions no cookie, since nothing signs in on the web", () => {
+  assert.doesNotMatch(writePrivacyPage(SITE), /cookie/i);
 });
 
 test("the terms page has SMS terms with opt-out, help, rates and contact", () => {
@@ -136,11 +141,11 @@ test("a returned form keeps what was entered and shows each error by its field",
 });
 
 test("the signed-up page has a button that writes the first question to the texting number", () => {
-  assert.equal(writeTextLink("+12125550199"), "sms:+12125550199?&body=washer%3F");
+  assert.equal(writeTextLink("+12125550199"), "sms:+12125550199?&body=free%20now%3F");
   const page = writeSignedUpPage({ ...SITE, textingNumber: "+12125550199" });
   assert.match(
     page,
-    /<a class="button" href="sms:\+12125550199\?&amp;body=washer%3F">Text "washer\?"<\/a>/,
+    /<a class="button" href="sms:\+12125550199\?&amp;body=free%20now%3F">Text "free now\?"<\/a>/,
   );
   assert.doesNotMatch(writeSignedUpPage(SITE), /sms:/, "no number set, no button");
   assert.doesNotMatch(writeSignedUpPage({ ...SITE, textingNumber: null }), /sms:/);
@@ -148,4 +153,22 @@ test("the signed-up page has a button that writes the first question to the text
 
 test("the signed-up page tells someone who texted STOP to text START first", () => {
   assert.match(writeSignedUpPage(SITE), /texted STOP[^<]*text START/);
+});
+
+test('pages say "washing machine" and "available", never "washer" or "free"', () => {
+  // The registered consent sentence's 'is free' and the example question "free now?" are the exceptions.
+  const pages = [
+    writeHomePage(SITE),
+    writePrivacyPage(SITE),
+    writeTermsPage(SITE),
+    writeSignUpPage({ ...SITE, textingNumber: "+12125550199" }),
+    writeSignedUpPage({ ...SITE, textingNumber: "+12125550199" }, true),
+  ];
+  for (const page of pages) {
+    const text = page
+      .replaceAll("whether the washing machine is free.", "")
+      .replaceAll("free now?", "")
+      .replaceAll("free%20now", "");
+    assert.doesNotMatch(text, /washer|\bfree\b/i);
+  }
 });
