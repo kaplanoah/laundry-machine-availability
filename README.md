@@ -67,17 +67,23 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a Git
 
 4. **Deploy.** Push to `main`, or re-run the latest CI run on `main`. When CI passes, the Deploy workflow publishes the Worker at `https://laundry-machine-availability.<subdomain>.workers.dev`, where `<subdomain>` is your account's workers.dev subdomain.
 
-5. **Set an access code.** Pick a long random code and store it as a Worker secret:
+5. **Set the Worker's secrets.** Pick a long random access code, then store it and the name and email the public pages show:
 
    ```sh
    npx wrangler login
    npx wrangler secret put ACCESS_CODE --config worker/wrangler.toml
+   npx wrangler secret put BRAND_NAME --config worker/wrangler.toml
+   npx wrangler secret put CONTACT_EMAIL --config worker/wrangler.toml
    ```
 
-6. **Try it:**
+   `BRAND_NAME` is the name you text as; for a US texting number, use the brand name exactly as registered with your carrier (see [Texting](#texting)). `CONTACT_EMAIL` is where people write for help.
+
+6. **Optional: use your own domain.** Register one in the Cloudflare dashboard (Domain Registration), then add it to the Worker under Workers & Pages > laundry-machine-availability > Settings > Domains & Routes > Add > Custom domain. With Email Routing on that domain, an address like `help@` can forward to your own inbox, for `CONTACT_EMAIL`.
+
+7. **Try it:**
 
    ```sh
-   curl -H "Authorization: Bearer <your code>" https://laundry-machine-availability.<subdomain>.workers.dev/status
+   curl -H "Authorization: Bearer <your code>" https://<your Worker address>/status
    ```
 
    You should see `Washer: unknown. The sensor isn't reporting yet.` Without the code, you get a 401.
@@ -90,6 +96,16 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a Git
 4. Say "Hey Siri, is the washer free?"
 
 To share it with your household, share the shortcut from the Shortcuts app. The shared copy contains the access code, so share it only with people you'd give the code to.
+
+### Texting
+
+The Worker serves the public pages a US texting campaign (A2P 10DLC) needs:
+
+- `/privacy`: Privacy Policy
+- `/terms`: Terms & Conditions, with SMS terms
+- `/sms`: the sign-up form. It asks for a phone number, the household access code, and two separate, unchecked agreements: one to receive texts and one to the Privacy Policy and Terms. Each sign-up is stored with its time and the exact words agreed to.
+
+The service only replies to texts from people who signed up; it never starts a conversation. Replies to texts through Twilio are next on the [Roadmap](#roadmap).
 
 ### Optional: Claude review on pull requests
 

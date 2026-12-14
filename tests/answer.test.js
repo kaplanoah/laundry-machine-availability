@@ -2,13 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { answerRequest } from "../worker/src/answer.js";
 import { MAX_FAILED_ATTEMPTS, FAILURE_WINDOW_MS } from "../worker/src/attempts.js";
-import { createFakeStore } from "./fake-attempt-log.js";
+import { createFakeStore } from "./fake-store.js";
 
 const ACCESS_CODE = "c".repeat(16);
 const NOW = 1_000_000;
 
 function createEnv() {
-  return { ACCESS_CODE, STORE: createFakeStore() };
+  return {
+    ACCESS_CODE,
+    BRAND_NAME: "Alex Sample",
+    CONTACT_EMAIL: "help@example.com",
+    STORE: createFakeStore().binding,
+  };
 }
 
 /**
@@ -69,7 +74,7 @@ test("holds off a client after too many wrong codes, even with the right one", a
 test("says how to set up a Worker that has no access code", async () => {
   const response = await answerRequest(
     createRequest("/status", { code: ACCESS_CODE }),
-    { STORE: createFakeStore() },
+    { STORE: createFakeStore().binding },
     NOW,
   );
   assert.equal(response.status, 503);
@@ -87,4 +92,100 @@ test("answers health without a code, and nothing else", async () => {
   );
   assert.equal(post.status, 405);
   assert.equal(post.headers.get("Allow"), "GET");
+});
+
+/**
+ * @param {Record<string, string>} fields
+ * @param {string} [address]
+ */
+function createSignUp(fields, address = "203.0.113.7") {
+  return new Request("https://example.com/sms", {
+    method: "POST",
+    headers: { "CF-Connecting-IP": address },
+    body: new URLSearchParams(fields),
+  });
+}
+
+const COMPLETE_SIGN_UP = {
+  phone: "(212) 555-0123",
+  code: ACCESS_CODE,
+  sms_consent: "yes",
+  policy_consent: "yes",
+};
+
+/** @param {ReturnType<typeof createFakeStore>} store */
+function readConsents(store) {
+  return store.sql
+    .exec("SELECT phone_number, consented_at, consent_text FROM sms_consents")
+    .toArray();
+}
+
+test("serves the privacy, terms and sign-up pages without a code", async () => {
+  const env = createEnv();
+  for (const [path, title] of [
+    ["/privacy", "Privacy Policy"],
+    ["/terms", "Terms &amp; Conditions"],
+    ["/sms", "Sign up for washer status texts"],
+  ]) {
+    const response = await answerRequest(createRequest(path), env, NOW);
+    assert.equal(response.status, 200, path);
+    assert.match(response.headers.get("Content-Type") ?? "", /text\/html/);
+    assert.match(response.headers.get("Content-Security-Policy") ?? "", /default-src 'none'/);
+    assert.ok((await response.text()).includes(`<title>${title}</title>`), path);
+  }
+});
+
+test("records a complete sign-up with its time and the exact consent words", async () => {
+  const store = createFakeStore();
+  const env = { ...createEnv(), STORE: store.binding };
+  const response = await answerRequest(createSignUp(COMPLETE_SIGN_UP), env, NOW);
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /You're signed up/);
+  const [consent] = readConsents(store);
+  assert.equal(consent.phone_number, "+12125550123");
+  assert.equal(consent.consented_at, NOW);
+  assert.match(String(consent.consent_text), /^I agree to receive text messages from Alex Sample/);
+});
+
+test("records nothing when a box is unchecked, the number is wrong, or the code is wrong", async () => {
+  const store = createFakeStore();
+  const env = { ...createEnv(), STORE: store.binding };
+  const incomplete = [
+    { ...COMPLETE_SIGN_UP, sms_consent: "" },
+    { ...COMPLETE_SIGN_UP, policy_consent: "" },
+    { ...COMPLETE_SIGN_UP, phone: "555-0123" },
+  ];
+  for (const fields of incomplete) {
+    const response = await answerRequest(createSignUp(fields), env, NOW);
+    assert.equal(response.status, 400);
+    assert.match(await response.text(), /class="error"/);
+  }
+  const wrongCode = await answerRequest(
+    createSignUp({ ...COMPLETE_SIGN_UP, code: "guess" }),
+    env,
+    NOW,
+  );
+  assert.equal(wrongCode.status, 403);
+  assert.deepEqual(readConsents(store), []);
+});
+
+test("sign-up and status share one limit on wrong codes", async () => {
+  const env = createEnv();
+  for (let attempt = 0; attempt < MAX_FAILED_ATTEMPTS; attempt += 1) {
+    await answerRequest(createSignUp({ ...COMPLETE_SIGN_UP, code: "guess" }), env, NOW);
+  }
+  const held = await answerRequest(createRequest("/status", { code: ACCESS_CODE }), env, NOW);
+  assert.equal(held.status, 429);
+  const heldSignUp = await answerRequest(createSignUp(COMPLETE_SIGN_UP), env, NOW);
+  assert.equal(heldSignUp.status, 429);
+});
+
+test("says how to set up a Worker without a brand name or contact email", async () => {
+  const response = await answerRequest(
+    createRequest("/privacy"),
+    { ACCESS_CODE, STORE: createFakeStore().binding },
+    NOW,
+  );
+  assert.equal(response.status, 503);
+  assert.match(await response.text(), /BRAND_NAME/);
 });

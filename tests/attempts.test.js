@@ -6,7 +6,7 @@ import {
   createAttemptsTable,
   recordFailure,
 } from "../worker/src/attempts.js";
-import { createSqlStorage } from "./fake-attempt-log.js";
+import { createSqlStorage } from "./fake-store.js";
 
 function createLog() {
   const sql = createSqlStorage();
