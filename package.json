@@ -21,10 +21,12 @@
     "deadcode": "knip",
     "twilio-replies": "node scripts/print-twilio-replies.js",
     "build": "wrangler deploy --config worker/wrangler.toml --dry-run --outdir ../dist",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run deadcode && npm test && npm run build"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run deadcode && npm test && npm run build",
+    "test:mutation": "stryker run"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@stryker-mutator/core": "10.1.1",
     "@types/node": "26.6.12",
     "eslint": "10.17.0",
     "globals": "17.15.0",
