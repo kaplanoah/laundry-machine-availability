@@ -124,7 +124,7 @@ The Worker serves the public pages a US texting campaign (A2P 10DLC) needs:
 - `/terms`: Terms & Conditions, with SMS terms
 - `/sms`: the sign-up form. It asks for a phone number, the household access code, and two separate, unchecked agreements: one to receive texts and one to the Privacy Policy and Terms. Each sign-up is stored with its time and the exact words agreed to.
 
-The service only replies to texts from people who signed up, and hasn't texted STOP since; it never starts a conversation.
+The service only replies to texts from people who signed up, and hasn't texted STOP since. The one text it sends unasked is a single confirmation right after someone signs up.
 
 To connect a Twilio number:
 
@@ -152,7 +152,18 @@ To connect a Twilio number:
 
    Without it, the page just tells people to text the number.
 
-6. **Try it.** Sign up at `/sms`, then text the number anything. The first reply after someone signs up, or texts START, opens with your brand name so they know who is texting; later replies leave it out, and Twilio's STOP, START and HELP replies always carry it. No message carries a link. Text STOP and the replies stop until you text START or sign up again.
+6. **Confirm each sign-up by text.** Carriers expect a text confirming an opt-in, and it puts your number in the person's messages so they can reply to it. In the Twilio Console, under Account > API keys & tokens, create a Restricted API key whose only permission is to create messages (Messaging > Messages > Create). Then give the Worker the key, your Account SID, and the Messaging Service SID (it starts with MG):
+
+   ```sh
+   npx wrangler secret put TWILIO_ACCOUNT_SID --config worker/wrangler.toml
+   npx wrangler secret put TWILIO_API_KEY_SID --config worker/wrangler.toml
+   npx wrangler secret put TWILIO_API_KEY_SECRET --config worker/wrangler.toml
+   npx wrangler secret put TWILIO_MESSAGING_SERVICE_SID --config worker/wrangler.toml
+   ```
+
+   The confirmation is the START reply above, sent at most once a day per number. Without all four, sign-up still works and sends nothing; if a send fails, the sign-up still goes through.
+
+7. **Try it.** Sign up at `/sms`; the confirmation arrives within seconds. Then text the number anything. The first message after someone signs up, or texts START, opens with your brand name so they know who is texting: the confirmation when it was sent, otherwise the first reply. Later replies leave it out, and Twilio's STOP, START and HELP replies always carry it. No message carries a link. Text STOP and the replies stop until you text START or sign up again.
 
 ### Deleting a number
 

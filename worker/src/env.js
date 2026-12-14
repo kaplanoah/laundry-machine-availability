@@ -10,12 +10,13 @@
  * @property {(phoneNumber: string) => Promise<number> | number} forgetPhoneNumber
  * @property {(phoneNumber: string) => Promise<import("./consents.js").TextingStatus> | import("./consents.js").TextingStatus} readTextingStatus
  * @property {(phoneNumber: string, now: number) => Promise<boolean> | boolean} claimIntroduction
+ * @property {(phoneNumber: string, now: number) => Promise<boolean> | boolean} claimConfirmation
  * @property {(reading: import("./sensor-reading.js").SensorReading, now: number) => Promise<void> | void} recordReading
  * @property {(sensor: string, now: number) => Promise<import("./machine-status.js").MachineStatus> | import("./machine-status.js").MachineStatus} readMachineStatus
  */
 
 /**
- * The Worker's bindings, secrets and settings. ACCESS_CODE, ADMIN_CODE, BRIDGE_KEY and TWILIO_AUTH_TOKEN are secrets;
+ * The Worker's bindings, secrets and settings. ACCESS_CODE, ADMIN_CODE, BRIDGE_KEY, TWILIO_AUTH_TOKEN and the TWILIO_API_KEY ones are secrets;
  * BRAND_NAME, CONTACT_EMAIL, TEXTING_NUMBER and TIME_ZONE are set on the Worker too, so the public repository names none.
  * @typedef {object} Env
  * @property {string} [ACCESS_CODE]
@@ -26,6 +27,10 @@
  * @property {string} [TEXTING_NUMBER] The Twilio number people text, like 212-555-0123.
  * @property {string} [TIME_ZONE] The household's IANA time zone, like America/Chicago.
  * @property {string} [TWILIO_AUTH_TOKEN]
+ * @property {string} [TWILIO_ACCOUNT_SID] With the three below, lets the Worker send a text to confirm a sign-up.
+ * @property {string} [TWILIO_API_KEY_SID]
+ * @property {string} [TWILIO_API_KEY_SECRET]
+ * @property {string} [TWILIO_MESSAGING_SERVICE_SID] The Messaging Service the texting campaign is registered on.
  * @property {{ getByName(name: string): Store }} STORE
  */
 

@@ -25,6 +25,9 @@ const SERVICE_NAME = "Laundry Machine Availability";
 
 const RATES_NOTICE = "Message and data rates may apply.";
 
+/** The one text the service sends without being asked a question, said wherever texts are described. */
+const CONFIRMATION_NOTICE = "When you sign up, we also send one text confirming it.";
+
 const FREQUENCY_TEXT =
   "Messages are sent only in reply to texts you send, usually one reply per text, up to a few per day.";
 
@@ -48,7 +51,7 @@ export function writeHomePage(site) {
   const brand = escapeHtml(site.brandName);
   return `<h1>${SERVICE_NAME}</h1>
 <p>${brand} runs ${SERVICE_NAME}, a small service that tells members of ${brand}'s household whether the shared washing machine in their building is free. A sensor on the machine reports whether it is running, and household members text to ask.</p>
-<p>Texts are sent only in reply to texts you send. ${RATES_NOTICE} Reply STOP to opt out, HELP for help.</p>
+<p>Texts are sent only in reply to texts you send. ${CONFIRMATION_NOTICE} ${RATES_NOTICE} Reply STOP to opt out, HELP for help.</p>
 <p><a href="/sms">Sign up for washer status texts</a></p>
 <p>Questions: ${writeContactLink(site)}</p>`;
 }
@@ -71,7 +74,7 @@ export function writePrivacyPage(site) {
 <p>Only to answer your questions about the washing machine and to keep the service secure. We do not use your information for advertising.</p>
 
 <h2>Texts</h2>
-<p>${FREQUENCY_TEXT} We never send texts you didn't ask for. ${RATES_NOTICE} Reply STOP to opt out at any time, or HELP for help.</p>
+<p>${FREQUENCY_TEXT} ${CONFIRMATION_NOTICE} We never send texts you didn't ask for. ${RATES_NOTICE} Reply STOP to opt out at any time, or HELP for help.</p>
 
 <h2>Sharing</h2>
 <p>We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes. We share your phone number and texts only with Twilio, to deliver messages, and with Cloudflare, which hosts the service.</p>
@@ -92,7 +95,7 @@ export function writeTermsPage(site) {
 <h2>SMS Terms</h2>
 <ul>
 <li><strong>What the texts are:</strong> replies from ${brand} telling you whether the shared washing machine is free, when its current cycle started, and when it will likely finish.</li>
-<li><strong>How often:</strong> ${FREQUENCY_TEXT} We never send texts you didn't ask for.</li>
+<li><strong>How often:</strong> ${FREQUENCY_TEXT} ${CONFIRMATION_NOTICE} We never send texts you didn't ask for.</li>
 <li><strong>Cost:</strong> ${RATES_NOTICE}</li>
 <li><strong>Opting out:</strong> reply STOP at any time. You'll get one message confirming you're unsubscribed, and no more after that.</li>
 <li><strong>Help:</strong> reply HELP, or email ${writeContactLink(site)}.</li>
@@ -176,13 +179,19 @@ ${policyConsent.html}
 </form>`;
 }
 
-/** @param {Site} site */
-export function writeSignedUpPage(site) {
+/**
+ * @param {Site} site
+ * @param {boolean} [confirmationSent] Whether a text confirming the sign-up just went out.
+ */
+export function writeSignedUpPage(site, confirmationSent = false) {
+  const confirmation = confirmationSent
+    ? "<p>We just texted you to confirm. Reply to that text any time to ask about the washer.</p>\n"
+    : "";
   const button = site.textingNumber
     ? `<p><a class="button" href="${escapeHtml(writeTextLink(site.textingNumber))}">Text "${FIRST_QUESTION}"</a></p>\n`
     : "";
   return `<h1>You're signed up</h1>
-${button}
+${confirmation}${button}
 <p>Text any question, like "washer?", to get the washing machine's status from ${escapeHtml(site.brandName)}. ${RATES_NOTICE} Reply STOP to opt out, HELP for help.</p>
 <p>If you texted STOP to this number before, text START to it first. Until you do, the phone company's system blocks every reply to you.</p>`;
 }
