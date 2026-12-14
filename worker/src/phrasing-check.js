@@ -1,0 +1,63 @@
+import { REQUIRED_PHRASES } from "./phrasing-prompt.js";
+import { BANNED_WORDS, PRONOUNS } from "./wording.js";
+
+/** Room for a reworded answer, a little more than the longest fixed sentence. */
+export const MAX_PHRASED_LENGTH = 240;
+
+/** Clock times like "7:42 PM", which must come through exactly. */
+const CLOCK_TIME = /\b\d{1,2}:\d{2} [AP]M\b/g;
+
+/** Numbers in words would get past the digit check, so none may appear. */
+const NUMBER_WORDS =
+  /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|forty-five|fifty|sixty|half|quarter|hour|hours|noon|midnight)\b/i;
+
+/** Links, addresses and markup a text never carries. */
+const LINK_OR_MARKUP = /https?:|www\.|[<>@*#_`[\]{}]/i;
+
+/** Letters, digits and ordinary punctuation on one line, so a text stays one plain message. */
+const PLAIN_ASCII_LINE = /^[\x20-\x7E]+$/;
+
+/**
+ * Words that say the opposite of each status.
+ * @type {Record<import("./machine-status.js").MachineStatus["kind"], RegExp>} */
+const CONTRADICTIONS = {
+  available: /\b(in use|running|finished|unknown|busy)\b/i,
+  running: /\b(unknown|is available|available now|available right now)\b/i,
+  finished: /\b(unknown|in use|running)\b/i,
+  unknown: /\b(is available|in use|is running|finished)\b/i,
+};
+
+/**
+ * @param {string} text
+ * @returns {string[]}
+ */
+function listNumbers(text) {
+  return text.match(/\d+/g) ?? [];
+}
+
+/**
+ * Whether Claude's wording may be sent in place of the fixed status sentence: it keeps every fact,
+ * adds none, keeps the status's meaning, and follows the wording rules.
+ * @param {string} phrased
+ * @param {string} statusSentence The fixed sentence the facts came from.
+ * @param {import("./machine-status.js").MachineStatus["kind"]} kind
+ */
+export function isPhrasingSafe(phrased, statusSentence, kind) {
+  if (phrased.length === 0 || phrased.length > MAX_PHRASED_LENGTH) return false;
+  if (!PLAIN_ASCII_LINE.test(phrased) || LINK_OR_MARKUP.test(phrased)) return false;
+  if (PRONOUNS.test(phrased) || BANNED_WORDS.test(phrased) || NUMBER_WORDS.test(phrased)) {
+    return false;
+  }
+  if (!/\bwashing machine\b/i.test(phrased)) return false;
+  if (!phrased.toLowerCase().includes(REQUIRED_PHRASES[kind])) return false;
+  if (CONTRADICTIONS[kind].test(phrased)) return false;
+  const times = statusSentence.match(CLOCK_TIME) ?? [];
+  if (!times.every((time) => phrased.includes(time))) return false;
+  if (statusSentence.includes("UTC") && !phrased.includes("UTC")) return false;
+  const givenNumbers = listNumbers(statusSentence);
+  const phrasedNumbers = listNumbers(phrased);
+  return (
+    phrasedNumbers.every((number) => givenNumbers.includes(number)) &&
+    givenNumbers.every((number) => phrasedNumbers.includes(number))
+  );
+}

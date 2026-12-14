@@ -18,7 +18,7 @@
  */
 
 /**
- * The Worker's bindings, secrets and settings. ACCESS_CODE, ADMIN_CODE, BRIDGE_KEY, TWILIO_AUTH_TOKEN and the TWILIO_API_KEY ones are secrets;
+ * The Worker's bindings, secrets and settings. ACCESS_CODE, ADMIN_CODE, BRIDGE_KEY, TWILIO_AUTH_TOKEN, ANTHROPIC_API_KEY and the TWILIO_API_KEY ones are secrets;
  * BRAND_NAME, CONTACT_EMAIL, TEXTING_NUMBER and TIME_ZONE are set on the Worker too, so the public repository names none.
  * @typedef {object} Env
  * @property {string} [ACCESS_CODE]
@@ -35,6 +35,8 @@
  * @property {string} [TWILIO_API_KEY_SID]
  * @property {string} [TWILIO_API_KEY_SECRET]
  * @property {string} [TWILIO_MESSAGING_SERVICE_SID] The Messaging Service the texting campaign is registered on.
+ * @property {string} [ANTHROPIC_API_KEY] Lets Claude word answers to fit the question; without it,
+ *   answers keep the fixed wording.
  * @property {{ getByName(name: string): Store }} STORE
  */
 

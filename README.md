@@ -32,7 +32,7 @@ The Worker turns readings into one of four answers: running (with its start time
 - A cycle starts once the drum has turned for 2 minutes straight. Only movement starts one, since people and other machines make noise too.
 - While a cycle runs, movement or sound keeps it going, so a front-loader's soak and drains, when the drum is still, don't end it. Quiet readings must confirm 10 minutes of stillness before the Worker marks a cycle finished.
 - A normal cycle's end is the start plus the median of the last 10 real cycles; a long one's is the start plus the longest of them. Until 3 are logged, they're an hour and an hour and a half.
-- Siri and texts word each answer like the texting campaign's sample messages (`worker/src/status-text.js`), such as "The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM."
+- Siri and texts start from a fixed sentence like the texting campaign's sample messages (`worker/src/status-text.js`), which Claude can reword to fit the question (see [Answers worded by Claude](#answers-worded-by-claude)), such as "The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM."
 
 Every number is in `worker/src/detection-settings.js`, a first guess until real cycles are logged. `tests/detection.test.js` runs simulated cycles through the logic, so a change there shows what it breaks.
 
@@ -187,6 +187,18 @@ npx wrangler secret put OWNER_PHONE_NUMBER --config worker/wrangler.toml
 ```
 
 Each alert is sent once, not on every check. Problems with the Worker itself are for an outside uptime monitor and Cloudflare's own notifications, since a broken Worker can't report itself.
+
+### Answers worded by Claude
+
+With an Anthropic API key, the Worker asks Claude to word each status answer so it fits the question ("when will it be done?" leads with the end time) and doesn't read the same every time. Claude only rewords: every fact comes from the Worker's own status sentence, and `worker/src/phrasing-check.js` sends Claude's words only if they keep every time and number exactly, add none, keep the status's meaning, and follow the wording rules (no "washer", "free" or personal pronouns, plain ASCII, no links). Otherwise, or if Claude takes more than 6 seconds or fails, the fixed sentence goes out. The brand opening, the STOP reminder and the YES offer are always added by the Worker, never worded by Claude.
+
+Create a key in the [Claude Console](https://platform.claude.com/settings/keys), ideally in a workspace of its own with a monthly spend limit, then:
+
+```sh
+npx wrangler secret put ANTHROPIC_API_KEY --config worker/wrangler.toml
+```
+
+Claude gets a text's words and the status sentence, never a phone number. Without the key, every answer uses the fixed wording.
 
 ### Deleting a number
 

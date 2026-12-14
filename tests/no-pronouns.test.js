@@ -1,11 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { writeHealthText } from "../worker/src/health.js";
-import { writeStatusReply, writeWatchText } from "../worker/src/status-text.js";
+import {
+  writeStatusReply,
+  writeStatusSentence,
+  writeWatchText,
+} from "../worker/src/status-text.js";
+import { PRONOUNS } from "../worker/src/wording.js";
 
 const MINUTE_MS = 60_000;
 const NOW = Date.UTC(2026, 11, 14, 2, 2);
-const PRONOUNS = /\b(i|i'm|i'll|i've|me|my|we|we'll|we're|we've|us|our|you|you'll|you're|your)\b/i;
 
 /** @type {import("../worker/src/machine-status.js").MachineStatus[]} */
 const STATUSES = [
@@ -30,8 +34,7 @@ function listWorkerTexts() {
         writeStatusReply(
           "Alex Sample",
           status,
-          NOW,
-          "UTC",
+          writeStatusSentence(status, NOW, "UTC"),
           /** @type {"offer" | "started" | null} */ (watch),
         ),
       ),
@@ -54,6 +57,11 @@ test("texts and Siri answers use no personal pronouns, like we or you", () => {
 });
 
 test("the in-use reply ends with a question that YES answers", () => {
-  const reply = writeStatusReply(null, STATUSES[1], NOW, "UTC", "offer");
+  const reply = writeStatusReply(
+    null,
+    STATUSES[1],
+    writeStatusSentence(STATUSES[1], NOW, "UTC"),
+    "offer",
+  );
   assert.match(reply, /\? Reply YES\.$/);
 });

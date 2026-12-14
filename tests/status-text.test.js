@@ -19,7 +19,8 @@ const RUNNING = {
 
 test("words each status as the campaign's sample messages registered it", () => {
   /** @param {import("../worker/src/machine-status.js").MachineStatus} status */
-  const reply = (status) => writeStatusReply("Alex Sample", status, NOW, TIME_ZONE);
+  const reply = (status) =>
+    writeStatusReply("Alex Sample", status, writeStatusSentence(status, NOW, TIME_ZONE));
   assert.equal(
     reply({ kind: "available" }),
     "Alex Sample's Washing Machine Availability: The washing machine is available right now. Reply STOP to opt out.",
@@ -84,12 +85,13 @@ test("keeps every status text plain ASCII with no links, so a text stays cheap a
     { kind: "finished", endedAt: NOW - MINUTE_MS },
     { kind: "unknown", lastReadingAt: STARTED_AT },
   ];
-  for (const status of statuses) {
+  for (const status of /** @type {import("../worker/src/machine-status.js").MachineStatus[]} */ (
+    statuses
+  )) {
     const reply = writeStatusReply(
       "Alex Sample",
-      /** @type {import("../worker/src/machine-status.js").MachineStatus} */ (status),
-      NOW,
-      TIME_ZONE,
+      status,
+      writeStatusSentence(status, NOW, TIME_ZONE),
     );
     assert.match(reply, /^[\x20-\x7e]+$/);
     assert.doesNotMatch(reply, /https?:|www\./);
@@ -98,7 +100,7 @@ test("keeps every status text plain ASCII with no links, so a text stays cheap a
 
 test("a reply after the first leaves out the brand name but keeps the opt-out reminder", () => {
   assert.equal(
-    writeStatusReply(null, { kind: "available" }, NOW, TIME_ZONE),
+    writeStatusReply(null, { kind: "available" }, "The washing machine is available right now."),
     "The washing machine is available right now. Reply STOP to opt out.",
   );
 });

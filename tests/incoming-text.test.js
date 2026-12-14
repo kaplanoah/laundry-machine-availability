@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { answerRequest } from "../worker/src/answer.js";
 import { recordConsent } from "../worker/src/consents.js";
 import { replyToText } from "../worker/src/incoming-text.js";
+import { createFakeClaude } from "./fake-claude.js";
 import { createFakeStore } from "./fake-store.js";
 import { signLikeTwilio } from "./twilio-sign.js";
 
@@ -11,7 +12,7 @@ const WEBHOOK_URL = "https://example.com/twilio";
 const SIGNED_UP = "+12125550123";
 const STRANGER = "+12125550188";
 const NOW = 1_000_000;
-const VOICE = { brandName: "Alex Sample", timeZone: "UTC", canSendTexts: true };
+const VOICE = { brandName: "Alex Sample", timeZone: "UTC", canSendTexts: true, phrase: null };
 const NO_REPLY = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>';
 const STATUS_REPLY =
   "<Message>Alex Sample&#39;s Washing Machine Availability: The sensor hasn&#39;t reported yet, so the washing machine&#39;s status is unknown. Check the machine directly or try again later.</Message>";
@@ -208,4 +209,26 @@ test("a second text through the webhook gets the reply without the brand name", 
     ),
     reply,
   );
+});
+
+test("lets Claude word the status around the brand opening, without sending the phone number", async () => {
+  const { env } = createSetup();
+  const phrased =
+    "No telling right now: the washing machine's status is unknown because the sensor hasn't reported yet.";
+  const claude = createFakeClaude(phrased);
+  const response = await answerRequest(
+    createIncomingText(SIGNED_UP, "is it done?"),
+    { ...env, ANTHROPIC_API_KEY: "7".repeat(32) },
+    NOW,
+    claude.fetcher,
+  );
+  const reply = await response.text();
+  assert.ok(
+    reply.includes(`<Message>Alex Sample&#39;s Washing Machine Availability: No telling`),
+    reply,
+  );
+  const [request] = claude.requests;
+  assert.match(request.body.messages[0].content, /<question>is it done\?<\/question>/);
+  const sent = JSON.stringify(request.body);
+  assert.doesNotMatch(sent, /555|0123|\+1/);
 });

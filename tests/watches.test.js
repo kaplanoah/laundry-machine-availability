@@ -17,7 +17,7 @@ import { FRONT_LOADER_CYCLE, IDLE, simulateReadings } from "./simulated-readings
 
 const START = 1_800_000_000_000;
 const PHONE = "+12125550123";
-const VOICE = { brandName: "Alex Sample", timeZone: "UTC", canSendTexts: true };
+const VOICE = { brandName: "Alex Sample", timeZone: "UTC", canSendTexts: true, phrase: null };
 /** @type {import("../worker/src/machine-status.js").MachineStatus} */
 const RUNNING = {
   kind: "running",

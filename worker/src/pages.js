@@ -76,7 +76,7 @@ export function writePrivacyPage(site) {
 <h2>What we collect</h2>
 <ul>
 <li><strong>Your phone number</strong>, when you sign up for texts, with the time you signed up and the consent wording you agreed to. We keep it to know whom we may reply to and as a record of your opt-in.</li>
-<li><strong>The texts you send us.</strong> We read each text only to reply to it with the washing machine's status. We do not keep its content after replying. Our texting provider, Twilio, keeps message records as described in its own privacy policy.</li>
+<li><strong>The texts you send us.</strong> We read each text only to reply to it with the washing machine's status. We do not keep its content after replying. Our texting provider, Twilio, keeps message records as described in its own privacy policy. To word each reply so it fits the question, we send the text's words, without your phone number, to Anthropic, whose Claude model writes the wording. Anthropic handles them as described in its own policies.</li>
 <li><strong>A request to be texted when the washing machine is done</strong>, if you send one: your phone number and when you asked, until that text goes out, you text STOP, or ${WATCH_EXPIRES_HOURS} hours pass.</li>
 <li><strong>Readings from the sensor on the washing machine.</strong> See "The sensor and its microphone" below.</li>
 <li><strong>Your internet address, only if a wrong access code is entered.</strong> To stop people from guessing the access code, we keep it briefly, in a scrambled form that can't be turned back into the address, and delete it within an hour.</li>
@@ -94,7 +94,7 @@ export function writePrivacyPage(site) {
 <p>${FREQUENCY_TEXT} ${CONFIRMATION_NOTICE} We never send texts you didn't ask for. ${RATES_NOTICE} Reply STOP to opt out at any time, or HELP for help.</p>
 
 <h2>Sharing</h2>
-<p>We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes. We share your phone number and texts only with Twilio, to deliver messages, and with Cloudflare, which hosts the service.</p>
+<p>We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes. We share your phone number and texts only with Twilio, to deliver messages, and with Cloudflare, which hosts the service. We share the words of your texts, without your phone number, with Anthropic, only to word replies.</p>
 
 <h2>Deleting your information</h2>
 <p>Reply STOP to stop all texts. To have your phone number and consent record deleted, email ${writeContactLink(site)}.</p>

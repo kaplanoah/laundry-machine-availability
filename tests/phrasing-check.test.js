@@ -1,0 +1,93 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { isPhrasingSafe, MAX_PHRASED_LENGTH } from "../worker/src/phrasing-check.js";
+
+const RUNNING =
+  "The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM.";
+const GOOD_RUNNING =
+  "The washing machine is in use, so wait until around 8:35 PM. The cycle started at 7:42 PM, and longer ones can run until about 9:20 PM.";
+const FINISHED = "The washing machine finished about 5 minutes ago. Clothes may still be inside.";
+const UNKNOWN =
+  "The sensor hasn't reported since Dec 13 at 7:42 PM, so the washing machine's status is unknown. Check the machine directly or try again later.";
+
+test("accepts a rewording that keeps every fact and the status's meaning", () => {
+  assert.ok(isPhrasingSafe(GOOD_RUNNING, RUNNING, "running"));
+  assert.ok(
+    isPhrasingSafe(
+      "Good news: the washing machine is available right now.",
+      "The washing machine is available right now.",
+      "available",
+    ),
+  );
+  assert.ok(
+    isPhrasingSafe(
+      "The washing machine finished about 5 minutes ago, and clothes may still be inside.",
+      FINISHED,
+      "finished",
+    ),
+  );
+  assert.ok(
+    isPhrasingSafe(
+      "The washing machine's status is unknown: the sensor last reported Dec 13 at 7:42 PM. Best to check in person.",
+      UNKNOWN,
+      "unknown",
+    ),
+  );
+});
+
+test("refuses a rewording that changes, drops or invents a time or number", () => {
+  const changed = GOOD_RUNNING.replace("8:35 PM", "8:45 PM");
+  const swapped = GOOD_RUNNING.replace("8:35 PM", "8:35 AM");
+  const dropped = "The washing machine is in use until around 8:35 PM. It started at 7:42 PM.";
+  const invented = GOOD_RUNNING + " About 53 minutes left.";
+  const inWords = GOOD_RUNNING + " About an hour left.";
+  for (const phrased of [changed, swapped, dropped, invented, inWords]) {
+    assert.equal(isPhrasingSafe(phrased, RUNNING, "running"), false, phrased);
+  }
+  assert.equal(
+    isPhrasingSafe("The washing machine finished about 15 minutes ago.", FINISHED, "finished"),
+    false,
+  );
+  assert.equal(
+    isPhrasingSafe(
+      "The washing machine is in use since 1:42 AM.",
+      "The washing machine is in use. It started at 1:42 AM UTC and is running longer than usual.",
+      "running",
+    ),
+    false,
+  );
+});
+
+test("refuses a rewording that says the opposite or leaves out the status", () => {
+  const available = "The washing machine is available right now.";
+  assert.equal(isPhrasingSafe("The washing machine is in use.", available, "available"), false);
+  assert.equal(isPhrasingSafe("The washing machine is ready.", available, "available"), false);
+  assert.equal(
+    isPhrasingSafe(
+      "The washing machine is available now. It started at 7:42 PM, normal end 8:35 PM, longer until about 9:20 PM.",
+      RUNNING,
+      "running",
+    ),
+    false,
+  );
+  assert.equal(isPhrasingSafe("It is available right now.", available, "available"), false);
+});
+
+test("refuses a rewording that breaks the wording rules", () => {
+  const available = "The washing machine is available right now.";
+  const broken = [
+    "Yes, you can use the washing machine. It is available right now.",
+    "We checked: the washing machine is available right now.",
+    "The washer is available right now.",
+    "The washing machine is free and available right now.",
+    "The washing machine is available right now. See https://example.com",
+    "The washing machine is **available** right now.",
+    "The washing machine is available right now.\nGo ahead.",
+    "The washing machine is available right now — go ahead.",
+    "The washing machine is available right now." + " Go ahead.".repeat(MAX_PHRASED_LENGTH / 10),
+    "",
+  ];
+  for (const phrased of broken) {
+    assert.equal(isPhrasingSafe(phrased, available, "available"), false, phrased);
+  }
+});

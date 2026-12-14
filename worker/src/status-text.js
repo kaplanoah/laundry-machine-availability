@@ -94,21 +94,20 @@ export function writeStatusSentence(status, now, timeZone) {
 }
 
 /**
- * The text the service sends back, worded as the campaign's sample messages registered it, with
- * the opt-out reminder on the free message. The first reply after someone opts in opens with the
+ * The text the service sends back around the status sentence, with the opt-out reminder on the
+ * message about an available washing machine. The first reply after someone opts in opens with the
  * brand name so they know who is texting; later ones leave it out.
  * @param {string | null} brandName The brand to open with, or null for no opening.
  * @param {import("./machine-status.js").MachineStatus} status
- * @param {number} now
- * @param {string} timeZone
+ * @param {string} statusSentence The status in words, from `phraseStatus`.
  * @param {"offer" | "started" | null} [watch] Whether to offer a text when the cycle ends, or say
  *   one is coming.
  */
-export function writeStatusReply(brandName, status, now, timeZone, watch = null) {
+export function writeStatusReply(brandName, status, statusSentence, watch = null) {
   const opening = brandName === null ? "" : `${writeSender(brandName)}: `;
   const optOut = status.kind === "available" ? " Reply STOP to opt out." : "";
   const watchNote = watch === null ? "" : ` ${WATCH_NOTES[watch]}`;
-  return `${opening}${writeStatusSentence(status, now, timeZone)}${optOut}${watchNote}`;
+  return `${opening}${statusSentence}${optOut}${watchNote}`;
 }
 
 /**

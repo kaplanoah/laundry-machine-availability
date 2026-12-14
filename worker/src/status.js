@@ -4,7 +4,8 @@ import { checkCode } from "./gate.js";
 import { WASHER_SENSOR_ID } from "./machines.js";
 import { readClientAddress } from "./request.js";
 import { answerCodeRefusal, answerText } from "./responses.js";
-import { writeStatusSentence } from "./status-text.js";
+import { readPhraser } from "./claude-phrasing.js";
+import { phraseStatus } from "./phrase-status.js";
 
 /** @type {import("./responses.js").CodeKind} */
 const ACCESS_CODE_KIND = {
@@ -18,8 +19,9 @@ const ACCESS_CODE_KIND = {
  * @param {Request} request
  * @param {import("./env.js").Env} env
  * @param {number} now
+ * @param {typeof fetch} fetcher Reaches the Claude API; tests pass a fake.
  */
-export async function answerStatus(request, env, now) {
+export async function answerStatus(request, env, now, fetcher) {
   const store = openStore(env);
   const access = await checkCode({
     codeName: "ACCESS_CODE",
@@ -31,5 +33,6 @@ export async function answerStatus(request, env, now) {
   });
   if (access !== "allowed") return answerCodeRefusal(access, ACCESS_CODE_KIND);
   const status = await store.readMachineStatus(WASHER_SENSOR_ID, now);
-  return answerText(writeStatusSentence(status, now, readTimeZone(env)));
+  const voice = { now, timeZone: readTimeZone(env), phrase: readPhraser(env, fetcher) };
+  return answerText(await phraseStatus(status, null, voice));
 }
