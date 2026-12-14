@@ -4,6 +4,7 @@ import { answerRequest } from "../worker/src/answer.js";
 import { MAX_FAILED_ATTEMPTS, FAILURE_WINDOW_MS } from "../worker/src/attempts.js";
 import { createFakeStore } from "./fake-store.js";
 import { createSensorReading } from "./sensor-reading-fixture.js";
+import { TWILIO_SENDER_ENV, createFakeFetch } from "./twilio-sender.js";
 
 const ACCESS_CODE = "c".repeat(16);
 const NOW = 1_000_000;
@@ -213,6 +214,40 @@ test("after signing up, offers a button to text the Worker's number", async () =
   const response = await answerRequest(createSignUp(COMPLETE_SIGN_UP), env, NOW);
   assert.equal(response.status, 200);
   assert.match(await response.text(), /href="sms:\+12125550199\?&amp;body=washer%3F"/);
+});
+
+test("a sign-up gets a text confirming it, and the page says so", async () => {
+  const env = { ...createEnv(), ...TWILIO_SENDER_ENV };
+  const fake = createFakeFetch();
+  const response = await answerRequest(createSignUp(COMPLETE_SIGN_UP), env, NOW, fake.fetcher);
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /We just texted you to confirm/);
+  assert.equal(fake.requests.length, 1);
+  assert.equal(new URLSearchParams(String(fake.requests[0].init.body)).get("To"), "+12125550123");
+});
+
+test("a sign-up still succeeds when the confirmation text fails or isn't set up", async (context) => {
+  context.mock.method(console, "warn", () => {});
+  const failing = createFakeFetch(new Error("offline"));
+  const withTwilio = { ...createEnv(), ...TWILIO_SENDER_ENV };
+  const failed = await answerRequest(
+    createSignUp(COMPLETE_SIGN_UP),
+    withTwilio,
+    NOW,
+    failing.fetcher,
+  );
+  assert.equal(failed.status, 200);
+  assert.doesNotMatch(await failed.text(), /We just texted you/);
+
+  const unused = createFakeFetch();
+  const without = await answerRequest(
+    createSignUp(COMPLETE_SIGN_UP),
+    createEnv(),
+    NOW,
+    unused.fetcher,
+  );
+  assert.equal(without.status, 200);
+  assert.equal(unused.requests.length, 0);
 });
 
 test("a missing box shows its own error and keeps everything else that was entered", async () => {

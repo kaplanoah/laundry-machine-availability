@@ -4,6 +4,8 @@ import { answerPage } from "./html.js";
 import { EMPTY_SIGN_UP, writeSignUpPage, writeSignedUpPage, writeSmsConsentText } from "./pages.js";
 import { normalizeUsPhoneNumber } from "./phone.js";
 import { readClientAddress, readForm } from "./request.js";
+import { confirmSignUp } from "./sign-up-confirmation.js";
+import { readTwilioSender } from "./twilio-send.js";
 
 const SIGN_UP_TITLE = "Sign up for washer status texts";
 
@@ -71,8 +73,9 @@ export function findFormProblems(values) {
  * @param {import("./env.js").Env} env
  * @param {import("./pages.js").Site} site
  * @param {number} now
+ * @param {typeof fetch} fetcher Sends the confirmation text.
  */
-export async function answerSignUp(request, env, site, now) {
+export async function answerSignUp(request, env, site, now, fetcher) {
   if (request.method === "GET") return answerPage(SIGN_UP_TITLE, writeSignUpPage(site));
   const form = await readForm(request);
   if (form === null) {
@@ -99,10 +102,13 @@ export async function answerSignUp(request, env, site, now) {
     const page = writeSignUpPage(site, { values: shown, errors: refusal.errors });
     return answerPage(SIGN_UP_TITLE, page, refusal.status);
   }
+  const phoneNumber = /** @type {string} */ (normalizeUsPhoneNumber(values.phoneNumber));
   await store.recordConsent({
-    phoneNumber: /** @type {string} */ (normalizeUsPhoneNumber(values.phoneNumber)),
+    phoneNumber,
     consentedAt: now,
     consentText: writeSmsConsentText(site),
   });
-  return answerPage("You're signed up", writeSignedUpPage(site));
+  const sender = readTwilioSender(env);
+  const confirmed = await confirmSignUp({ store, sender, fetcher, site, phoneNumber, now });
+  return answerPage("You're signed up", writeSignedUpPage(site, confirmed));
 }

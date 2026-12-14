@@ -7,5 +7,5 @@ export default {
    * @param {Request} request
    * @param {import("./env.js").Env} env
    */
-  fetch: (request, env) => answerRequest(request, env, Date.now()),
+  fetch: (request, env) => answerRequest(request, env, Date.now(), fetch),
 };

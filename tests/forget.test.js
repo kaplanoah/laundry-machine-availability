@@ -2,7 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { answerRequest } from "../worker/src/answer.js";
 import { writeForgetResult } from "../worker/src/forget.js";
-import { claimIntroduction, recordConsent, recordOptOut } from "../worker/src/consents.js";
+import {
+  claimConfirmation,
+  claimIntroduction,
+  recordConsent,
+  recordOptOut,
+} from "../worker/src/consents.js";
 import { createFakeStore } from "./fake-store.js";
 
 const ACCESS_CODE = "c".repeat(16);
@@ -49,7 +54,7 @@ function createForget(code, phone) {
 function readNumbers(store) {
   return store.sql
     .exec(
-      "SELECT phone_number FROM sms_consents UNION ALL SELECT phone_number FROM sms_opt_outs UNION ALL SELECT phone_number FROM sms_introductions",
+      "SELECT phone_number FROM sms_consents UNION ALL SELECT phone_number FROM sms_opt_outs UNION ALL SELECT phone_number FROM sms_introductions UNION ALL SELECT phone_number FROM sms_confirmations",
     )
     .toArray()
     .map((row) => row.phone_number);
@@ -58,9 +63,10 @@ function readNumbers(store) {
 test("the admin code deletes every record of a number, and only that number", async () => {
   const { env, store } = createSetup();
   claimIntroduction(store.sql, "+12125550123", NOW);
+  claimConfirmation(store.sql, "+12125550123", NOW);
   const response = await answerRequest(createForget(ADMIN_CODE, "(212) 555-0123"), env, NOW);
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /Deleted 4 records/);
+  assert.match(await response.text(), /Deleted 5 records/);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
   assert.deepEqual(readNumbers(store), ["+12125550188"]);
 

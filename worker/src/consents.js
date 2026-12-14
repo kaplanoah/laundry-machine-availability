@@ -23,6 +23,31 @@ export function createConsentsTable(sql) {
   sql.exec(
     "CREATE TABLE IF NOT EXISTS sms_introductions (phone_number TEXT PRIMARY KEY, introduced_at INTEGER NOT NULL)",
   );
+  sql.exec(
+    "CREATE TABLE IF NOT EXISTS sms_confirmations (phone_number TEXT PRIMARY KEY, confirmed_at INTEGER NOT NULL)",
+  );
+}
+
+/** At most one sign-up confirmation text per number in this long, however often it signs up. */
+export const CONFIRMATION_GAP_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Whether a number that just signed up may get a confirmation text, which it may unless it got one
+ * within CONFIRMATION_GAP_MS. Marks it confirmed as it answers, so two quick sign-ups send one.
+ * @param {import("./attempts.js").SqlStorage} sql
+ * @param {string} phoneNumber
+ * @param {number} now
+ */
+export function claimConfirmation(sql, phoneNumber, now) {
+  const claimed = sql
+    .exec(
+      "INSERT INTO sms_confirmations (phone_number, confirmed_at) VALUES (?, ?) ON CONFLICT (phone_number) DO UPDATE SET confirmed_at = excluded.confirmed_at WHERE confirmed_at <= ? RETURNING 1",
+      phoneNumber,
+      now,
+      now - CONFIRMATION_GAP_MS,
+    )
+    .toArray();
+  return claimed.length > 0;
 }
 
 /**
@@ -50,6 +75,15 @@ export function claimIntroduction(sql, phoneNumber, now) {
     )
     .toArray();
   return added.length > 0;
+}
+
+/**
+ * Gives back a claimed confirmation whose text couldn't be sent, so the next sign-up tries again.
+ * @param {import("./attempts.js").SqlStorage} sql
+ * @param {string} phoneNumber
+ */
+export function releaseConfirmation(sql, phoneNumber) {
+  sql.exec("DELETE FROM sms_confirmations WHERE phone_number = ?", phoneNumber);
 }
 
 /**
@@ -114,7 +148,7 @@ export function readTextingStatus(sql, phoneNumber) {
 }
 
 /**
- * Deletes everything kept about a number: its consents, any opt-out, and whether it was greeted. With no consent left, the
+ * Deletes everything kept about a number: its consents, any opt-out, and whether it was greeted or sent a confirmation. With no consent left, the
  * number gets no replies. Returns how many records were deleted.
  * @param {import("./attempts.js").SqlStorage} sql
  * @param {string} phoneNumber
@@ -129,5 +163,8 @@ export function forgetPhoneNumber(sql, phoneNumber) {
   const introductions = sql
     .exec("DELETE FROM sms_introductions WHERE phone_number = ? RETURNING 1", phoneNumber)
     .toArray();
-  return consents.length + optOuts.length + introductions.length;
+  const confirmations = sql
+    .exec("DELETE FROM sms_confirmations WHERE phone_number = ? RETURNING 1", phoneNumber)
+    .toArray();
+  return consents.length + optOuts.length + introductions.length + confirmations.length;
 }

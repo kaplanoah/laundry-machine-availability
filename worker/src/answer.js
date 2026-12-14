@@ -40,8 +40,9 @@ const ALLOWED_METHODS = {
  * @param {Request} request
  * @param {import("./env.js").Env} env
  * @param {number} now
+ * @param {typeof fetch} [fetcher] Reaches Twilio to send texts; tests pass a fake.
  */
-export async function answerRequest(request, env, now) {
+export async function answerRequest(request, env, now, fetcher = fetch) {
   const { pathname } = new URL(request.url);
   const methods = ALLOWED_METHODS[pathname];
   if (!methods) return answerText("Not found.", 404);
@@ -63,5 +64,5 @@ export async function answerRequest(request, env, now) {
   if (pathname === "/privacy") return answerPage("Privacy Policy", writePrivacyPage(site));
   if (pathname === "/terms") return answerPage("Terms & Conditions", writeTermsPage(site));
   if (pathname === "/twilio") return answerIncomingText(request, env, site, now);
-  return answerSignUp(request, env, site, now);
+  return answerSignUp(request, env, site, now, fetcher);
 }
