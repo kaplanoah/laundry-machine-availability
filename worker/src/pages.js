@@ -101,7 +101,7 @@ export function writePrivacyPage(site) {
 <p>Reply STOP to stop all texts. To have your phone number and consent record deleted, email ${writeContactLink(site)}.</p>
 
 <h2>Contact</h2>
-<p>${brand}, ${writeContactLink(site)}</p>`;
+<p>${writeContactLink(site)}</p>`;
 }
 
 /** @param {Site} site */
@@ -124,7 +124,7 @@ export function writeTermsPage(site) {
 <p>The washing machine's status comes from a sensor and may sometimes be wrong or out of date. The service is provided as is, without any warranty.</p>
 
 <h2>Contact</h2>
-<p>${brand}, ${writeContactLink(site)}</p>`;
+<p>${writeContactLink(site)}</p>`;
 }
 
 /**

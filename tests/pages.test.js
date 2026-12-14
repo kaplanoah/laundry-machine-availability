@@ -186,3 +186,12 @@ test("the privacy page says text words go to Anthropic without the phone number"
 test("the privacy page says how long an offer to text is kept", () => {
   assert.match(writePrivacyPage(SITE), /note the offer for 30 minutes/);
 });
+
+test("the privacy and terms pages' contact sections give only the email", () => {
+  for (const page of [writePrivacyPage(SITE), writeTermsPage(SITE)]) {
+    assert.match(
+      page,
+      /<h2>Contact<\/h2>\n<p><a href="mailto:help@example.com">help@example.com<\/a><\/p>/,
+    );
+  }
+});
