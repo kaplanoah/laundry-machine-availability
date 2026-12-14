@@ -8,6 +8,10 @@ declare module "cloudflare:workers" {
   }
 
   export interface DurableObjectState {
-    storage: { sql: import("../worker/src/attempts.js").SqlStorage };
+    storage: {
+      sql: import("../worker/src/attempts.js").SqlStorage;
+      getAlarm(): Promise<number | null>;
+      setAlarm(scheduledTime: number): Promise<void>;
+    };
   }
 }

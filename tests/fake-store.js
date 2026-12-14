@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { countRecentFailures, createAttemptsTable, recordFailure } from "../worker/src/attempts.js";
+import { beginAttempt, createAttemptsTable, forgetAttempt } from "../worker/src/attempts.js";
 import {
   createConsentsTable,
   readTextingStatus,
@@ -37,8 +37,8 @@ export function createFakeStore() {
   createConsentsTable(sql);
   /** @type {import("../worker/src/env.js").Store} */
   const store = {
-    countRecentFailures: (client, now) => countRecentFailures(sql, client, now),
-    recordFailure: (client, now) => recordFailure(sql, client, now),
+    beginAttempt: (address, now) => beginAttempt(sql, address, now),
+    forgetAttempt: (attemptId) => forgetAttempt(sql, attemptId),
     recordConsent: (consent) => recordConsent(sql, consent),
     recordOptOut: (phoneNumber, now) => recordOptOut(sql, phoneNumber, now),
     recordOptIn: (phoneNumber) => recordOptIn(sql, phoneNumber),

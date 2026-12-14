@@ -69,7 +69,7 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a Git
 
 4. **Deploy.** Push to `main`, or re-run the latest CI run on `main`. When CI passes, the Deploy workflow publishes the Worker at `https://laundry-machine-availability.<subdomain>.workers.dev`, where `<subdomain>` is your account's workers.dev subdomain.
 
-5. **Set the Worker's secrets.** Pick a long random access code, then store it and the name and email the public pages show:
+5. **Set the Worker's secrets.** Pick a random access code of at least 16 characters (the Worker refuses a shorter one), then store it and the name and email the public pages show:
 
    ```sh
    npx wrangler login

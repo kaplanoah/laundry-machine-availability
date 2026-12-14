@@ -1,4 +1,4 @@
-import { readAccessCode } from "./access.js";
+import { MIN_ACCESS_CODE_LENGTH, readAccessCode } from "./access.js";
 import { FAILURE_WINDOW_MS } from "./attempts.js";
 import { checkAccessCode } from "./gate.js";
 import { answerPage } from "./html.js";
@@ -15,7 +15,7 @@ const STATUS_TEXT = "Washer: unknown. The sensor isn't reporting yet.";
 const STATUS_REFUSALS = {
   "not-set-up": {
     status: 503,
-    text: "This Worker has no access code yet. See Setup in the README.",
+    text: `This Worker has no ACCESS_CODE of at least ${MIN_ACCESS_CODE_LENGTH} characters yet. See Setup in the README.`,
     headers: {},
   },
   "held-off": {
