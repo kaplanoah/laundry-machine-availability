@@ -44,13 +44,13 @@ export function writeStatusReply(brandName) {
 /**
  * Twilio's replies to the keywords, in the words the texting campaign registered. Twilio sends
  * them, so each copy's owner pastes these into Advanced Opt-Out (`npm run twilio-replies`).
+ * Messages never carry links, as the campaign registered.
  * @param {import("./pages.js").Site} site
- * @param {string} siteAddress Like https://example.com, with no slash at the end.
  */
-export function writeKeywordReplies({ brandName, contactEmail }, siteAddress) {
+export function writeKeywordReplies({ brandName, contactEmail }) {
   const sender = `${brandName} Laundry`;
   return {
-    stop: `${sender}: You're unsubscribed and won't get any more replies. To sign up again, visit ${siteAddress}/sms.`,
+    stop: `${sender}: You're unsubscribed and won't get any more replies.`,
     start: `${sender}: You're signed up for washer status replies. Messages are sent only when you text us, up to a few a day. Msg & data rates may apply. Reply HELP for help, STOP to opt out.`,
     help: `${sender}: Text any question to get the washer's status. Msg & data rates may apply. Reply STOP to opt out. Help: ${contactEmail}`,
   };

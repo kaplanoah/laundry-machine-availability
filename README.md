@@ -120,10 +120,10 @@ To connect a Twilio number:
 4. **Set Twilio's keyword replies.** Twilio itself answers STOP, START and HELP and blocks texts to anyone who sent STOP; the Worker records each STOP and START and adds no reply of its own. Print the replies, worded with your brand, and paste each into the Messaging Service's Opt-Out Management (Advanced Opt-Out):
 
    ```sh
-   npm run twilio-replies -- "<brand name>" <contact email> https://<your domain>
+   npm run twilio-replies -- "<brand name>" <contact email>
    ```
 
-5. **Try it.** Sign up at `/sms`, then text the number anything. The reply opens with your brand name. Text STOP and the replies stop until you text START or sign up again.
+5. **Try it.** Sign up at `/sms`, then text the number anything. The reply opens with your brand name and, like every message, carries no link. Text STOP and the replies stop until you text START or sign up again.
 
 ### Optional: Claude review on pull requests
 
