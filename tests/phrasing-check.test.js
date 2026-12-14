@@ -5,6 +5,7 @@ import {
   isTemplateSafe,
   MAX_PHRASED_LENGTH,
 } from "../worker/src/phrasing-check.js";
+import { writeStatusTemplate } from "../worker/src/status-text.js";
 
 const RUNNING =
   "The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM.";
@@ -147,8 +148,47 @@ test("accepts a reworded template only if it uses each placeholder once and writ
     "In use since {start} until {normal_end} or {long_end}, so about {minutes_left}.",
     "In use since 7:42 PM, ending around {normal_end}, at the latest {long_end}.",
     "In use since {start}, ending around {normal_end}, at the latest {long_end}, so 50 minutes.",
+    "The washing machine is in use. It started at {normal_end} and a normal cycle ends around {start}. Longer cycles can run until about {long_end}.",
+    "The washing machine is in use. It started at {start} and a normal cycle ends around {long_end}. Longer cycles can run until about {normal_end}.",
+    "The washing machine has been in use since {start} until about {normal_end} or {long_end}.",
   ];
   for (const phrased of broken) {
     assert.equal(isTemplateSafe(phrased, template), false, phrased);
+  }
+});
+
+test("accepts every fixed template as its own rewording", () => {
+  const now = 1_800_000_000_000;
+  /** @type {import("../worker/src/machine-status.js").MachineStatus[]} */
+  const statuses = [
+    { kind: "available" },
+    {
+      kind: "running",
+      startedAt: now - 1,
+      expectedEndAt: now + 1,
+      longEndAt: now + 2,
+      runningLong: false,
+    },
+    {
+      kind: "running",
+      startedAt: now - 1,
+      expectedEndAt: now - 1,
+      longEndAt: now + 2,
+      runningLong: true,
+    },
+    {
+      kind: "running",
+      startedAt: now - 3,
+      expectedEndAt: now - 2,
+      longEndAt: now - 1,
+      runningLong: true,
+    },
+    { kind: "finished", endedAt: now - 1 },
+    { kind: "unknown", lastReadingAt: now - 1 },
+    { kind: "unknown", lastReadingAt: null },
+  ];
+  for (const status of statuses) {
+    const template = writeStatusTemplate(status, now);
+    assert.ok(isTemplateSafe(template, template), template);
   }
 });

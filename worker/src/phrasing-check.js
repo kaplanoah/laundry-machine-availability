@@ -54,8 +54,42 @@ function listNumbers(text) {
 }
 
 /**
- * Whether Claude's template uses each of the fixed template's placeholders exactly once and
- * writes no number of its own, so every fact comes from the Worker.
+ * The words that must sit in the same clause as each of a running cycle's times, so a time can't
+ * land where another belongs, like the start time where the end goes. A clause holding one time
+ * may use only that time's words.
+ * @type {Record<string, RegExp>}
+ */
+const PLACEHOLDER_CUES = {
+  start: /\b(start|started|starting|since|began|begun)\b/i,
+  normal_end: /\b(normal|normally|usual|usually|typical|regular)\b/i,
+  long_end: /\b(long|longer|longest|latest)\b/i,
+};
+
+/** Where a sentence breaks into clauses: punctuation, or "and" joining two of them. */
+const CLAUSE_BREAK = /[.,;:]|\band\b/i;
+
+/**
+ * Whether each of a running cycle's times sits in a clause that says what it is, with no other
+ * time or another time's words.
+ * @param {string} phrasedTemplate
+ */
+function arePlaceholdersInPlace(phrasedTemplate) {
+  for (const clause of phrasedTemplate.split(CLAUSE_BREAK)) {
+    const names = listPlaceholders(clause).filter((name) => name in PLACEHOLDER_CUES);
+    if (names.length > 1) return false;
+    if (names.length === 0) continue;
+    const words = clause.replace(/\{[a-z_]+\}/g, "");
+    for (const [name, cue] of Object.entries(PLACEHOLDER_CUES)) {
+      if (cue.test(words) !== (name === names[0])) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Whether Claude's template uses each of the fixed template's placeholders exactly once, each in
+ * a clause that says what it is, and writes no number of its own, so every fact comes from the
+ * Worker and lands where it belongs.
  * @param {string} phrasedTemplate
  * @param {string} statusTemplate
  */
@@ -63,7 +97,10 @@ export function isTemplateSafe(phrasedTemplate, statusTemplate) {
   if (/\d/.test(phrasedTemplate)) return false;
   const given = listPlaceholders(statusTemplate).sort();
   const used = listPlaceholders(phrasedTemplate).sort();
-  return given.length === used.length && given.every((name, index) => name === used[index]);
+  if (given.length !== used.length || given.some((name, index) => name !== used[index])) {
+    return false;
+  }
+  return arePlaceholdersInPlace(phrasedTemplate);
 }
 
 /**

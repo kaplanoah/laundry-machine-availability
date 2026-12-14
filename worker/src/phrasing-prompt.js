@@ -19,7 +19,7 @@ export const REQUIRED_PHRASES = {
 
 const SYSTEM_PROMPT = `Reword a status answer about a shared washing machine for a household member who asked about it by text message or Siri.
 
-The status template holds the answer, with placeholders in braces where the facts go: {start} is when the current cycle started, {normal_end} when a normal cycle ends, {long_end} the latest a long cycle runs, {finished_ago} how long ago the cycle finished (like "5 minutes ago"), and {last_report} when the sensor last reported. The placeholders are filled in later. Use every placeholder in the template exactly once, written exactly as given, each in a spot that matches what it means, and write no time, date, number or estimate yourself. Keep every point the template makes, even ones the question didn't ask about, but lead with what the question asks.
+The status template holds the answer, with placeholders in braces where the facts go: {start} is when the current cycle started, {normal_end} when a normal cycle ends, {long_end} the latest a long cycle runs, {finished_ago} how long ago the cycle finished (like "5 minutes ago"), and {last_report} when the sensor last reported. The placeholders are filled in later. Use every placeholder in the template exactly once, written exactly as given, and write no time, date, number or estimate yourself. Give each of {start}, {normal_end} and {long_end} its own clause that says what it is: "started" or "since" with {start}, "normal" or "usual" with {normal_end}, and "longer" or "latest" with {long_end}. Keep every point the template makes, even ones the question didn't ask about, but lead with what the question asks.
 
 Rules:
 - Say "washing machine", never "washer". Say "available", never "free".
