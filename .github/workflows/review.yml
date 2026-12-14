@@ -54,6 +54,29 @@ jobs:
             echo "review=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # A token pasted with a line break or cut short is refused with a bare "Not logged in".
+      # Say what's wrong with it instead, without ever printing it.
+      - name: Check the token's shape
+        if: steps.decision.outputs.review == 'true'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          token="$CLAUDE_CODE_OAUTH_TOKEN"
+          [ -z "$token" ] && exit 0
+          spaces=$(printf '%s' "$token" | tr -cd ' \t\r\n' | wc -c)
+          echo "CLAUDE_CODE_OAUTH_TOKEN is ${#token} characters, with $spaces spaces or line breaks."
+          if [ "$spaces" -gt 0 ]; then
+            echo "::error::CLAUDE_CODE_OAUTH_TOKEN has $spaces spaces or line breaks. Paste it again as one line."
+            exit 1
+          fi
+          case "$token" in
+            sk-ant-oat01-*) ;;
+            *)
+              echo "::error::CLAUDE_CODE_OAUTH_TOKEN doesn't start with sk-ant-oat01-. Use the token claude setup-token prints."
+              exit 1
+              ;;
+          esac
+
       - if: steps.decision.outputs.review == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
