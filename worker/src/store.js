@@ -42,7 +42,14 @@ import {
 } from "./pending-texts.js";
 import { readTwilioSender } from "./twilio-send.js";
 import { collectWatchTexts } from "./watch-texts.js";
-import { WATCH_CHECK_MS, createWatchesTable, listWatchedSensors, recordWatch } from "./watches.js";
+import {
+  WATCH_CHECK_MS,
+  claimWatchOffer,
+  createWatchesTable,
+  listWatchedSensors,
+  recordWatch,
+  recordWatchOffer,
+} from "./watches.js";
 
 /**
  * The Worker's one store, a SQLite Durable Object. It keeps recent wrong access codes, SMS consents and
@@ -141,6 +148,22 @@ export class LaundryStore extends DurableObject {
   async recordWatch(phoneNumber, sensor, now) {
     recordWatch(this.ctx.storage.sql, phoneNumber, sensor, now);
     await this.scheduleAlarmBy(now + WATCH_CHECK_MS);
+  }
+
+  /**
+   * @param {string} phoneNumber
+   * @param {number} now
+   */
+  recordWatchOffer(phoneNumber, now) {
+    recordWatchOffer(this.ctx.storage.sql, phoneNumber, now);
+  }
+
+  /**
+   * @param {string} phoneNumber
+   * @param {number} now
+   */
+  claimWatchOffer(phoneNumber, now) {
+    return claimWatchOffer(this.ctx.storage.sql, phoneNumber, now);
   }
 
   /** @param {import("./consents.js").Consent} consent */

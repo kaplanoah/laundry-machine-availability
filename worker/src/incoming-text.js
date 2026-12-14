@@ -9,7 +9,7 @@ import { writeStatusReply } from "./status-text.js";
 import { findKeyword } from "./texting.js";
 import { isTwilioSignatureValid, writeTwiml } from "./twilio.js";
 import { readTwilioSender } from "./twilio-send.js";
-import { canWatch, isWatchRequest } from "./watches.js";
+import { canWatch, readWatchAnswer } from "./watches.js";
 
 /**
  * A form's text fields, the ones Twilio signs.
@@ -48,7 +48,7 @@ export function decideWatch(status, isRequest, canSendTexts) {
  * Records a STOP or START, and works out the reply to a text, or null for none. Twilio answers its
  * own keywords, and only a number that signed up and hasn't texted STOP since gets a reply.
  * @param {IncomingText} text
- * @param {Pick<import("./env.js").Store, "recordOptOut" | "recordOptIn" | "readTextingStatus" | "claimIntroduction" | "readMachineStatus" | "recordWatch">} store
+ * @param {Pick<import("./env.js").Store, "recordOptOut" | "recordOptIn" | "readTextingStatus" | "claimIntroduction" | "readMachineStatus" | "recordWatch" | "recordWatchOffer" | "claimWatchOffer">} store
  * @param {{ brandName: string, timeZone: string, canSendTexts: boolean, phrase: import("./claude-phrasing.js").Phraser | null }} voice
  *   Who replies, in which time zone, whether the Worker can text first, as a watch needs, and
  *   who words the status, or null for the fixed wording.
@@ -61,8 +61,13 @@ export async function replyToText({ phoneNumber, body, keyword }, store, voice, 
   if (keyword !== null) return null;
   if ((await store.readTextingStatus(phoneNumber)) !== "signed-up") return null;
   const status = await store.readMachineStatus(WASHER_SENSOR_ID, now);
-  const watch = decideWatch(status, isWatchRequest(body), voice.canSendTexts);
+  const answer = readWatchAnswer(body);
+  const isRequest =
+    answer === "request" ||
+    (answer === "acknowledgement" && (await store.claimWatchOffer(phoneNumber, now)));
+  const watch = decideWatch(status, isRequest, voice.canSendTexts);
   if (watch === "started") await store.recordWatch(phoneNumber, WASHER_SENSOR_ID, now);
+  if (watch === "offer") await store.recordWatchOffer(phoneNumber, now);
   const isFirstReply = await store.claimIntroduction(phoneNumber, now);
   const brandName = isFirstReply ? voice.brandName : null;
   const statusSentence = await phraseStatus(status, body, { ...voice, now });

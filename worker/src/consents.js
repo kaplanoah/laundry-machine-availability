@@ -151,7 +151,7 @@ export function readTextingStatus(sql, phoneNumber) {
 }
 
 /**
- * Deletes everything kept about a number: its consents, any opt-out, and whether it was greeted or sent a confirmation, and any open watch. With no consent left, the
+ * Deletes everything kept about a number: its consents, any opt-out, and whether it was greeted or sent a confirmation, and any open watch or offer of one. With no consent left, the
  * number gets no replies. Returns how many records were deleted.
  * @param {import("./attempts.js").SqlStorage} sql
  * @param {string} phoneNumber

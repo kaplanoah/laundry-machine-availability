@@ -9,12 +9,22 @@ export const WATCH_CHECK_MS = 60_000;
 /** Long enough for any cycle; past it, the watch ends with a text saying so. */
 export const WATCH_EXPIRES_MS = 4 * 60 * 60 * 1000;
 
+/** How long after a reply offers a text that "ok" or "thanks" still answers it. */
+export const WATCH_OFFER_MS = 30 * 60 * 1000;
+
 /**
- * Words that ask to be texted when the washing machine is done: a plain yes to the status reply's
- * question, like "Yes", "Yeah" or "Ok thanks", or a phrase like "notify me" or "let me know".
+ * Words that ask to be texted when the washing machine is done: a clear yes, like "Yes", "Yeah"
+ * or "Sure", or a phrase like "notify me" or "let me know". A yes counts without an offer, since
+ * the Siri Shortcut sends YES after reading the status aloud.
  */
 const WATCH_REQUEST =
-  /^\s*(yes|yeah|yea|yep|yup|ya|yes please|sure|ok|okay|k|kk|please|pls|sounds good|thanks|thank you|thx|ty)\b|\b(notify|alert|remind|let me know|tell me when|text me when|ping me)\b/i;
+  /^\s*(yes|yeah|yea|yep|yup|ya|sure|please|pls)\b|\b(notify|alert|remind|let me know|tell me when|text me when|ping me)\b/i;
+
+/**
+ * Words that say yes only as an answer to an offer, like "Ok thanks". On their own they may just
+ * thank an earlier reply, so they open a watch only soon after one offered it.
+ */
+const ACKNOWLEDGEMENT = /^\s*(ok|okay|k|kk|sounds good|cool|great|thanks|thank you|thx|ty)\b/i;
 
 /** Words that turn a reply down, like "no thanks" or "ok, not now", even when it starts with ok. */
 const DECLINE = /\b(no|nah|nope|not|don't|dont|never mind|nevermind)\b/i;
@@ -31,14 +41,22 @@ export function createWatchesTable(sql) {
   sql.exec(
     "CREATE TABLE IF NOT EXISTS sms_watches (phone_number TEXT PRIMARY KEY, sensor TEXT NOT NULL, requested_at INTEGER NOT NULL)",
   );
+  sql.exec(
+    "CREATE TABLE IF NOT EXISTS sms_watch_offers (phone_number TEXT PRIMARY KEY, offered_at INTEGER NOT NULL)",
+  );
 }
 
 /**
- * Whether a text asks to be told when the washing machine is done.
+ * Whether a text asks to be told when the washing machine is done: "request" for a clear ask,
+ * "acknowledgement" for one that counts only right after an offer, or null for neither.
  * @param {string} body
+ * @returns {"request" | "acknowledgement" | null}
  */
-export function isWatchRequest(body) {
-  return WATCH_REQUEST.test(body) && !DECLINE.test(body);
+export function readWatchAnswer(body) {
+  if (DECLINE.test(body)) return null;
+  if (WATCH_REQUEST.test(body)) return "request";
+  if (ACKNOWLEDGEMENT.test(body)) return "acknowledgement";
+  return null;
 }
 
 /**
@@ -67,14 +85,48 @@ export function recordWatch(sql, phoneNumber, sensor, now) {
 }
 
 /**
- * Ends a number's watch, if it has one. Returns how many were deleted.
+ * Notes that a reply offered a number a text when the cycle ends, so "ok" can answer it. Offers
+ * past WATCH_OFFER_MS can no longer be answered, so they are deleted here too.
+ * @param {import("./attempts.js").SqlStorage} sql
+ * @param {string} phoneNumber
+ * @param {number} now
+ */
+export function recordWatchOffer(sql, phoneNumber, now) {
+  sql.exec("DELETE FROM sms_watch_offers WHERE offered_at <= ?", now - WATCH_OFFER_MS);
+  sql.exec(
+    "INSERT OR REPLACE INTO sms_watch_offers (phone_number, offered_at) VALUES (?, ?)",
+    phoneNumber,
+    now,
+  );
+}
+
+/**
+ * Uses up a number's offer, and says whether one was made within WATCH_OFFER_MS, so an "ok"
+ * answers at most one offer.
+ * @param {import("./attempts.js").SqlStorage} sql
+ * @param {string} phoneNumber
+ * @param {number} now
+ */
+export function claimWatchOffer(sql, phoneNumber, now) {
+  const offers = sql
+    .exec("DELETE FROM sms_watch_offers WHERE phone_number = ? RETURNING offered_at", phoneNumber)
+    .toArray();
+  return offers.some((offer) => Number(offer.offered_at) > now - WATCH_OFFER_MS);
+}
+
+/**
+ * Ends a number's watch and any open offer of one. Returns how many were deleted.
  * @param {import("./attempts.js").SqlStorage} sql
  * @param {string} phoneNumber
  */
 export function forgetWatch(sql, phoneNumber) {
-  return sql
+  const watches = sql
     .exec("DELETE FROM sms_watches WHERE phone_number = ? RETURNING 1", phoneNumber)
-    .toArray().length;
+    .toArray();
+  const offers = sql
+    .exec("DELETE FROM sms_watch_offers WHERE phone_number = ? RETURNING 1", phoneNumber)
+    .toArray();
+  return watches.length + offers.length;
 }
 
 /**

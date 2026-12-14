@@ -12,6 +12,8 @@
  * @property {(phoneNumber: string, now: number) => Promise<boolean> | boolean} claimIntroduction
  * @property {(phoneNumber: string, now: number) => Promise<boolean> | boolean} claimConfirmation
  * @property {(phoneNumber: string, sensor: string, now: number) => Promise<void> | void} recordWatch
+ * @property {(phoneNumber: string, now: number) => Promise<void> | void} recordWatchOffer
+ * @property {(phoneNumber: string, now: number) => Promise<boolean> | boolean} claimWatchOffer
  * @property {(phoneNumber: string) => Promise<void> | void} releaseConfirmation
  * @property {(reading: import("./sensor-reading.js").SensorReading, now: number) => Promise<void> | void} recordReading
  * @property {(sensor: string, now: number) => Promise<import("./machine-status.js").MachineStatus> | import("./machine-status.js").MachineStatus} readMachineStatus

@@ -7,9 +7,11 @@ import { recordReading } from "../worker/src/readings.js";
 import { collectWatchTexts } from "../worker/src/watch-texts.js";
 import {
   WATCH_EXPIRES_MS,
-  isWatchRequest,
+  WATCH_OFFER_MS,
+  readWatchAnswer,
   listWatchedSensors,
   recordWatch,
+  recordWatchOffer,
 } from "../worker/src/watches.js";
 import { createFakeStore } from "./fake-store.js";
 import { createSensorReading } from "./sensor-reading-fixture.js";
@@ -54,17 +56,16 @@ test("knows a request to be texted when the washer is done", () => {
     "Yes please",
     "Yeah",
     "yep",
-    "Ok thanks",
-    "okay",
     "Sure",
-    "thanks!",
-    "Thank you",
     "notify me",
     "Notify",
     "let me know when it's done",
     "text me when free",
   ]) {
-    assert.equal(isWatchRequest(body), true, body);
+    assert.equal(readWatchAnswer(body), "request", body);
+  }
+  for (const body of ["Ok thanks", "okay", "thanks!", "Thank you", "k", "sounds good"]) {
+    assert.equal(readWatchAnswer(body), "acknowledgement", body);
   }
   for (const body of [
     "washer?",
@@ -77,7 +78,7 @@ test("knows a request to be texted when the washer is done", () => {
     "thanks but no",
     "okra?",
   ]) {
-    assert.equal(isWatchRequest(body), false, body);
+    assert.equal(readWatchAnswer(body), null, body);
   }
 });
 
@@ -100,6 +101,30 @@ test("a busy washer's reply offers a text, and asking for one opens a watch", as
   const watching = await replyToText({ ...asked, body: "Ok thanks" }, busyStore, VOICE, START);
   assert.match(String(watching), /Got it\. Will text you when this cycle finishes\.$/);
   assert.deepEqual(listWatchedSensors(sql), ["washer"]);
+});
+
+test("ok or thanks opens a watch only as an answer to a recent offer", async () => {
+  const { store, sql } = createSignedUpStore();
+  const busyStore = { ...store, readMachineStatus: () => RUNNING };
+  const asked = { phoneNumber: PHONE, keyword: null };
+  /**
+   * @param {string} body
+   * @param {number} at
+   */
+  const ask = (body, at) => replyToText({ ...asked, body }, busyStore, VOICE, at);
+
+  // Thanks with no offer before it, as after the sign-up confirmation, just gets the status.
+  assert.match(String(await ask("thanks", START)), /Want a text when this cycle is done\?$/);
+  assert.deepEqual(listWatchedSensors(sql), []);
+
+  // That reply made an offer, but an answer after WATCH_OFFER_MS is too late.
+  assert.doesNotMatch(String(await ask("ok", START + WATCH_OFFER_MS)), /Got it/);
+  assert.deepEqual(listWatchedSensors(sql), []);
+
+  // A fresh offer answered in time opens a watch, and the offer is used up.
+  assert.match(String(await ask("ok thanks", START + WATCH_OFFER_MS + 60_000)), /Got it/);
+  assert.deepEqual(listWatchedSensors(sql), ["washer"]);
+  assert.deepEqual(sql.exec("SELECT * FROM sms_watch_offers").toArray(), []);
 });
 
 test("asking while the washer is free just answers, and opens no watch", async () => {
@@ -140,14 +165,19 @@ test("a watch that outlasts its limit ends with a text saying so", () => {
   assert.match(texts[0].body, /couldn't confirm the washing machine finished within 4 hours/i);
 });
 
-test("STOP and a deletion request end a watch", () => {
+test("STOP and a deletion request end a watch and any offer of one", () => {
   const { sql } = createSignedUpStore();
+  const listOffers = () => sql.exec("SELECT * FROM sms_watch_offers").toArray();
   recordWatch(sql, PHONE, "washer", START);
+  recordWatchOffer(sql, PHONE, START);
   recordOptOut(sql, PHONE, START);
   assert.deepEqual(listWatchedSensors(sql), []);
+  assert.deepEqual(listOffers(), []);
   recordWatch(sql, PHONE, "washer", START);
-  assert.ok(forgetPhoneNumber(sql, PHONE) >= 2);
+  recordWatchOffer(sql, PHONE, START);
+  assert.ok(forgetPhoneNumber(sql, PHONE) >= 3);
   assert.deepEqual(listWatchedSensors(sql), []);
+  assert.deepEqual(listOffers(), []);
 });
 
 test("silence during a cycle does not close or text a watch", () => {
