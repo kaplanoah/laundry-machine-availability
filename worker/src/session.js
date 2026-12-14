@@ -5,7 +5,7 @@
  */
 
 /** `__Host-` makes browsers insist on Secure, Path=/ and no Domain, so no other site can set it. */
-export const SESSION_COOKIE = "__Host-washer";
+export const SESSION_COOKIE = "__Host-session";
 
 /** How long a phone stays signed in before the code is asked for again. */
 export const SESSION_LASTS_MS = 180 * 24 * 60 * 60 * 1000;

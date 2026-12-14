@@ -21,20 +21,20 @@ test("words each status as the campaign's sample messages registered it", () => 
   /** @param {import("../worker/src/machine-status.js").MachineStatus} status */
   const reply = (status) => writeStatusReply("Alex Sample", status, NOW, TIME_ZONE);
   assert.equal(
-    reply({ kind: "free" }),
-    "Alex Sample's Washing Machine Availability: The washer is free right now. Reply STOP to opt out.",
+    reply({ kind: "available" }),
+    "Alex Sample's Washing Machine Availability: The washing machine is available right now. Reply STOP to opt out.",
   );
   assert.equal(
     reply(RUNNING),
-    "Alex Sample's Washing Machine Availability: The washer is busy. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM.",
+    "Alex Sample's Washing Machine Availability: The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM.",
   );
   assert.equal(
     reply({ kind: "finished", endedAt: NOW - 10 * MINUTE_MS }),
-    "Alex Sample's Washing Machine Availability: The washer finished about 10 minutes ago. Clothes may still be inside.",
+    "Alex Sample's Washing Machine Availability: The washing machine finished about 10 minutes ago. Clothes may still be inside.",
   );
   assert.equal(
     reply({ kind: "unknown", lastReadingAt: STARTED_AT - 92 * MINUTE_MS }),
-    "Alex Sample's Washing Machine Availability: The sensor hasn't reported since 6:10 PM, so the washer's status is unknown. Check the machine directly or try again later.",
+    "Alex Sample's Washing Machine Availability: The sensor hasn't reported since 6:10 PM, so the washing machine's status is unknown. Check the machine directly or try again later.",
   );
 });
 
@@ -42,18 +42,18 @@ test("never names an end that has passed while the washer still runs", () => {
   const pastNormal = { ...RUNNING, runningLong: true };
   assert.equal(
     writeStatusSentence(pastNormal, STARTED_AT + 60 * MINUTE_MS, TIME_ZONE),
-    "The washer is busy. It started at 7:42 PM and is running longer than a normal cycle. Longer cycles can run until about 9:20 PM.",
+    "The washing machine is in use. It started at 7:42 PM and is running longer than a normal cycle. Longer cycles can run until about 9:20 PM.",
   );
   assert.equal(
     writeStatusSentence(pastNormal, STARTED_AT + 98 * MINUTE_MS, TIME_ZONE),
-    "The washer is busy. It started at 7:42 PM and is running longer than usual.",
+    "The washing machine is in use. It started at 7:42 PM and is running longer than usual.",
   );
 });
 
 test("says the sensor hasn't reported yet before its first reading", () => {
   assert.equal(
     writeStatusSentence({ kind: "unknown", lastReadingAt: null }, NOW, TIME_ZONE),
-    "The sensor hasn't reported yet, so the washer's status is unknown. Check the machine directly or try again later.",
+    "The sensor hasn't reported yet, so the washing machine's status is unknown. Check the machine directly or try again later.",
   );
 });
 
@@ -79,7 +79,7 @@ test("marks times as UTC when no time zone is set", () => {
 
 test("keeps every status text plain ASCII with no links, so a text stays cheap and allowed", () => {
   const statuses = [
-    { kind: "free" },
+    { kind: "available" },
     RUNNING,
     { kind: "finished", endedAt: NOW - MINUTE_MS },
     { kind: "unknown", lastReadingAt: STARTED_AT },
@@ -98,7 +98,7 @@ test("keeps every status text plain ASCII with no links, so a text stays cheap a
 
 test("a reply after the first leaves out the brand name but keeps the opt-out reminder", () => {
   assert.equal(
-    writeStatusReply(null, { kind: "free" }, NOW, TIME_ZONE),
-    "The washer is free right now. Reply STOP to opt out.",
+    writeStatusReply(null, { kind: "available" }, NOW, TIME_ZONE),
+    "The washing machine is available right now. Reply STOP to opt out.",
   );
 });

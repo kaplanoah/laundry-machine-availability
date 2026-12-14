@@ -35,7 +35,7 @@ export function isWatchRequest(body) {
 }
 
 /**
- * Whether watching makes sense now: only while a cycle runs, since a free or finished washer has
+ * Whether watching makes sense now: only while a cycle runs, since an available or finished machine has
  * nothing to wait for and an unknown one may never report an end.
  * @param {import("./machine-status.js").MachineStatus} status
  */
@@ -93,7 +93,7 @@ export function listWatchedSensors(sql) {
  * @returns {WatchText[]}
  */
 export function takeDueWatches(sql, sensor, status, now) {
-  if (status.kind === "finished" || status.kind === "free") {
+  if (status.kind === "finished" || status.kind === "available") {
     return sql
       .exec("DELETE FROM sms_watches WHERE sensor = ? RETURNING phone_number", sensor)
       .toArray()

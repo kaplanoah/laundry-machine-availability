@@ -1,6 +1,6 @@
 # Laundry machine availability
 
-Find out whether the shared washing machine is free without walking to the basement. Text a number or ask Siri, and get an answer like "Washer: busy since 7:42 PM, normal cycle ends around 8:35."
+Find out whether the shared washing machine is available without walking to the basement. Text a number or ask Siri, and get an answer like "The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM."
 
 A small battery sensor sits on the back of the machine, held on by magnets. It feels the machine vibrate, sees whether the room light is on, and measures how loud it is. It reports over LoRa, a long-range low-power radio, to a receiver in your apartment, which passes the readings to a Cloudflare Worker. The Worker decides whether the machine is running and answers your questions.
 
@@ -11,10 +11,11 @@ A small battery sensor sits on the back of the machine, held on by magnets. It f
 ```
  basement                      your apartment                internet
 +------------------+  LoRa   +------------------+  HTTPS   +---------------------+
-| sensor on washer | ------> | bridge, on Wi-Fi | -------> | Cloudflare Worker   |
-| vibration, light,|         | plugged into USB |          | decides busy / free |
-| sound levels,    |         +------------------+          | stores cycles       |
-| battery          |         |                  |          |                     |
+| sensor on the    | ------> | bridge, on Wi-Fi | -------> | Cloudflare Worker   |
+| washing machine: |         | plugged into USB |          | decides in use or   |
+| vibration, light,|         +------------------+          | available, stores   |
+| sound levels,    |                                       | cycles              |
+| battery          |                                       |                     |
 +------------------+                                       +---------------------+
                                                               ^             ^
                                                     text (Twilio)    Siri Shortcut
@@ -26,12 +27,12 @@ A small battery sensor sits on the back of the machine, held on by magnets. It f
 
 ### Detection
 
-The Worker turns readings into one of four answers: running (with its start time, when a normal cycle ends, and how late a long one can run, or that it is running longer than usual once those pass), finished (stopped in the last half hour, so someone's laundry may still be inside), free, or unknown (no reading or heartbeat for an hour).
+The Worker turns readings into one of four answers: running (with its start time, when a normal cycle ends, and how late a long one can run, or that it is running longer than usual once those pass), finished (stopped in the last half hour, so someone's laundry may still be inside), available, or unknown (no reading or heartbeat for an hour).
 
 - A cycle starts once the drum has turned for 2 minutes straight. Only movement starts one, since people and other machines make noise too.
 - While a cycle runs, movement or sound keeps it going, so a front-loader's soak and drains, when the drum is still, don't end it. It ends after 10 minutes of stillness and quiet.
 - A normal cycle's end is the start plus the median of the last 10 real cycles; a long one's is the start plus the longest of them. Until 3 are logged, they're an hour and an hour and a half.
-- Siri and texts word each answer like the texting campaign's sample messages (`worker/src/status-text.js`), such as "The washer is busy. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM."
+- Siri and texts word each answer like the texting campaign's sample messages (`worker/src/status-text.js`), such as "The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM."
 
 Every number is in `worker/src/detection-settings.js`, a first guess until real cycles are logged. `tests/detection.test.js` runs simulated cycles through the logic, so a change there shows what it breaks.
 
@@ -101,20 +102,20 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a Git
    curl -H "Authorization: Bearer <your code>" https://<your Worker address>/status
    ```
 
-   Until the sensor reports, you should see `The sensor hasn't reported yet, so the washer's status is unknown.` Without the code, you get a 401.
+   Until the sensor reports, you should see `The sensor hasn't reported yet, so the washing machine's status is unknown.` Without the code, you get a 401.
 
-### Washer page
+### Washing machine page
 
-`/washer` shows the status in a browser, fresh each time it's opened or "Check now" is tapped. The first visit asks for the household access code; after that the phone stays signed in for 180 days, or until you change `ACCESS_CODE`, which signs every phone out. Add it to the home screen (Safari: Share > Add to Home Screen; Chrome: menu > Add to Home screen) for a one-tap answer with its own icon.
+`/washing-machine` shows the status in a browser, fresh each time it's opened or "Check now" is tapped. The first visit asks for the household access code; after that the phone stays signed in for 180 days, or until you change `ACCESS_CODE`, which signs every phone out. Add it to the home screen (Safari: Share > Add to Home Screen; Chrome: menu > Add to Home screen) for a one-tap answer with its own icon.
 
 ### Ask Siri
 
 On an iPhone (or iPad, Mac or Apple Watch with the same Apple account):
 
-1. Open the Shortcuts app, tap **+**, and name the shortcut **Is the washer free**. Siri listens for the name, so pick words you'll say.
+1. Open the Shortcuts app, tap **+**, and name the shortcut **Is the washing machine available**. Siri listens for the name, so pick words you'll say.
 2. Add the action **Get Contents of URL**. Set the URL to your `/status` address, like `https://<your domain>/status`. Tap the arrow beside it, leave Method as **GET**, and under Headers add one: key `Authorization`, value `Bearer ` followed by your access code (one space after `Bearer`).
 3. Add the action **Show Result** and leave it showing **Contents of URL**. Siri reads the result aloud when you ask by voice, and shows it when you tap the shortcut.
-4. Say "Hey Siri, is the washer free?" You should hear one of the same answers the texts give, like "The washer is busy. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM."
+4. Say "Hey Siri, is the washing machine available?" You should hear one of the same answers the texts give, like "The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM."
 
 If Siri says "Send the access code as an Authorization: Bearer header", the header is missing or the code is wrong; check step 2. After you change `ACCESS_CODE`, update the header the same way.
 
@@ -124,12 +125,12 @@ To share it with your household, share the shortcut from the Shortcuts app. The 
 
 The Worker serves the public pages a US texting campaign (A2P 10DLC) needs:
 
-- `/washer`: the washer page, for a phone signed in with the access code (see Washer page)
+- `/washing-machine`: the washing machine page, for a phone signed in with the access code (see Washing machine page)
 - `/privacy`: Privacy Policy
 - `/terms`: Terms & Conditions, with SMS terms
 - `/sms`: the sign-up form. It asks for a phone number, the household access code, and two separate, unchecked agreements: one to receive texts and one to the Privacy Policy and Terms. Each sign-up is stored with its time and the exact words agreed to.
 
-The service only replies to texts from people who signed up, and hasn't texted STOP since. The one text it sends unasked is a single confirmation right after someone signs up. While the washer runs, a reply offers to text when it's done; answering "notify" (or "let me know", "text me when...") opens a watch, and the store's alarm checks every minute and sends one text when the cycle ends, or after 4 hours if it never seems to. Watches need the Twilio API key from step 6 below; without it, replies don't offer them.
+The service only replies to texts from people who signed up, and hasn't texted STOP since. The one text it sends unasked is a single confirmation right after someone signs up. While the washing machine runs, a reply offers to text when it's done; answering "notify" (or "let me know", "text me when...") opens a watch, and the store's alarm checks every minute and sends one text when the cycle ends, or after 4 hours if it never seems to. Watches need the Twilio API key from step 6 below; without it, replies don't offer them.
 
 To connect a Twilio number:
 
@@ -149,7 +150,7 @@ To connect a Twilio number:
    npm run twilio-replies -- "<brand name>" <contact email>
    ```
 
-5. **Show the number after sign-up.** The page someone sees after signing up has a button that opens their messages app with "washer?" already written to your number. Give the Worker the number; it stays out of the repository like the other settings:
+5. **Show the number after sign-up.** The page someone sees after signing up has a button that opens their messages app with "free now?" already written to your number. Give the Worker the number; it stays out of the repository like the other settings:
 
    ```sh
    npx wrangler secret put TEXTING_NUMBER --config worker/wrangler.toml
@@ -215,7 +216,7 @@ curl -X POST -H "Authorization: Bearer <your bridge key>" -H "Content-Type: appl
   https://<your domain>/readings
 ```
 
-`vibration` is average movement in milli-g with gravity removed, `loudness` is average loudness in dBFS, `light` is lux, and `battery` is volts. The three band lists give, for each of 8 frequency bands from 62.5 Hz to 8 kHz (lowest first), the average level and the loudest 64 ms in dBFS, and how much the level moved, in dB. `tone` is the strongest tone's frequency in Hz, and `stage` is the sensor's own guess: `idle`, `water`, `tumbling` or `spinning`. The Worker still decides busy or free itself; it logs the sensor's guess beside its readings so the two can be compared. The Worker stamps each reading when it arrives, keeps readings for 90 days to tune detection, and keeps every cycle it finds.
+`vibration` is average movement in milli-g with gravity removed, `loudness` is average loudness in dBFS, `light` is lux, and `battery` is volts. The three band lists give, for each of 8 frequency bands from 62.5 Hz to 8 kHz (lowest first), the average level and the loudest 64 ms in dBFS, and how much the level moved, in dB. `tone` is the strongest tone's frequency in Hz, and `stage` is the sensor's own guess: `idle`, `water`, `tumbling` or `spinning`. The Worker still decides in use or available itself; it logs the sensor's guess beside its readings so the two can be compared. The Worker stamps each reading when it arrives, keeps readings for 90 days to tune detection, and keeps every cycle it finds.
 
 ### Optional: Claude review on pull requests
 
@@ -229,7 +230,7 @@ curl -X POST -H "Authorization: Bearer <your bridge key>" -H "Content-Type: appl
 - **Signing.** Each packet carries an 8-byte HMAC-SHA256 tag made with a key that only the sensor and the bridge hold, so the bridge refuses packets from anyone else. The counter goes up with every packet and with every restart, so the bridge also refuses a recorded packet played back.
 - **Summaries** (`summaries.h`) turn 30 seconds of samples into those numbers as they arrive, keeping only running sums. Vibration is the spread of the acceleration's strength, which leaves out gravity however the sensor is mounted. Loudness is the microphone's power without its DC offset, in dBFS.
 - **Sound bands** (`sound_bands.h`) run an FFT on every 64 ms of microphone samples and add each frame's level in 8 octave bands to the window's sums: the average, the loudest frame, and the spread, plus the strongest tone. Levels travel as one byte each, in half-dB steps.
-- **The stage guess** (`stage_guess.h`) names what the washer seems to be doing from one window: spinning or tumbling from vibration, or water running from the 500 Hz to 4 kHz bands while the drum is still. Its thresholds are guesses until real cycles are logged.
+- **The stage guess** (`stage_guess.h`) names what the washing machine seems to be doing from one window: spinning or tumbling from vibration, or water running from the 500 Hz to 4 kHz bands while the drum is still. Its thresholds are guesses until real cycles are logged.
 - **The bridge's JSON** (`reading_json.h`) is exactly what `/readings` takes.
 
 `firmware/sensor/` and `firmware/bridge/` are the two boards' programs. They only read hardware and call the core. CI compiles both for their real boards on every pull request.
@@ -251,7 +252,7 @@ curl -X POST -H "Authorization: Bearer <your bridge key>" -H "Content-Type: appl
 
 ### Range test
 
-Set `RANGE_TEST_MODE` to 1 in the sensor's `config.h` and flash it, so it sends every 5 seconds. Leave the bridge where it will live, with its Serial Monitor open, and take the sensor to the washer. Each packet prints its RSSI and SNR. At spreading factor 9 the radio can decode down to about -12.5 dB SNR, so steady packets with SNR above -7 dB leave a healthy margin. Set `RANGE_TEST_MODE` back to 0 and flash again before mounting.
+Set `RANGE_TEST_MODE` to 1 in the sensor's `config.h` and flash it, so it sends every 5 seconds. Leave the bridge where it will live, with its Serial Monitor open, and take the sensor to the washing machine. Each packet prints its RSSI and SNR. At spreading factor 9 the radio can decode down to about -12.5 dB SNR, so steady packets with SNR above -7 dB leave a healthy margin. Set `RANGE_TEST_MODE` back to 0 and flash again before mounting.
 
 ## Development
 
@@ -278,7 +279,7 @@ ACCESS_CODE=any-local-code
 3. Siri Shortcut (done)
 4. LoRa range test, basement to apartment (firmware ready; waits for the parts)
 5. Data logger: record real cycles
-6. Busy/free detection, tuned and replayed against the recorded cycles (logic in, tested on simulated cycles; tuning waits for real ones)
+6. In use / available detection, tuned and replayed against the recorded cycles (logic in, tested on simulated cycles; tuning waits for real ones)
 7. Live answers with start time and estimated end (done)
 8. Battery mode, low-battery and offline alerts
 9. Enclosure

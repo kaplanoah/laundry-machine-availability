@@ -6,7 +6,7 @@ const SESSION_DAYS = SESSION_LASTS_MS / (24 * 60 * 60 * 1000);
 /** What lets a phone keep the page on its home screen, with its own name and icon. */
 export const HOME_SCREEN_HEAD = `<link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon.png">
-<meta name="apple-mobile-web-app-title" content="Washer">
+<meta name="apple-mobile-web-app-title" content="Laundry">
 <meta name="theme-color" content="#0b57d0">
 `;
 
@@ -15,9 +15,9 @@ export const HOME_SCREEN_HEAD = `<link rel="manifest" href="/manifest.webmanifes
  */
 export function writeManifest() {
   return JSON.stringify({
-    name: "Washer status",
-    short_name: "Washer",
-    start_url: "/washer",
+    name: "Washing machine",
+    short_name: "Laundry",
+    start_url: "/washing-machine",
     scope: "/",
     display: "standalone",
     background_color: "#ffffff",
@@ -34,10 +34,10 @@ export function writeManifest() {
  * @param {string} checkedAt When the status was read, like "7:42 PM".
  */
 export function writeWasherPage(statusSentence, checkedAt) {
-  return `<h1>Washer</h1>
+  return `<h1>Washing machine</h1>
 <p class="status" role="status">${escapeHtml(statusSentence)}</p>
 <p>Checked at ${escapeHtml(checkedAt)}.</p>
-<p><a class="button" href="/washer">Check now</a></p>
+<p><a class="button" href="/washing-machine">Check now</a></p>
 <h2>Keep it on your home screen</h2>
 <p>On iPhone, tap Share in Safari, then Add to Home Screen. On Android, open Chrome's menu, then Add to Home screen.</p>`;
 }
@@ -52,11 +52,11 @@ export function writeWasherSignInPage(error) {
     error === null
       ? ""
       : `<p class="error" id="code-error" role="alert">${escapeHtml(error)}</p>\n`;
-  return `<h1>Washer</h1>
-<p>Enter the household access code once to see whether the washer is free. This phone stays signed in for ${SESSION_DAYS} days.</p>
-<form method="post" action="/washer">
+  return `<h1>Washing machine</h1>
+<p>Enter the household access code once to see whether the washing machine is available. This phone stays signed in for ${SESSION_DAYS} days.</p>
+<form method="post" action="/washing-machine">
 <label for="code">Household access code</label>
 <input type="password" id="code" name="code" autocomplete="current-password" required${describedBy}>
-${errorHtml}<button type="submit">Show the washer</button>
+${errorHtml}<button type="submit">Check the washing machine</button>
 </form>`;
 }

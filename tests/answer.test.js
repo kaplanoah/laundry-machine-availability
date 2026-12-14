@@ -213,7 +213,7 @@ test("after signing up, offers a button to text the Worker's number", async () =
   const env = { ...createEnv(), TEXTING_NUMBER: "(212) 555-0199" };
   const response = await answerRequest(createSignUp(COMPLETE_SIGN_UP), env, NOW);
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /href="sms:\+12125550199\?&amp;body=washer%3F"/);
+  assert.match(await response.text(), /href="sms:\+12125550199\?&amp;body=free%20now%3F"/);
 });
 
 test("a sign-up gets a text confirming it, and the page says so", async () => {
@@ -330,7 +330,7 @@ test("answers the status from the sensor's readings, in the Worker's time zone",
   );
   assert.equal(
     await response.text(),
-    "The washer is busy. It started at 7:40 PM and a normal cycle ends around 8:40 PM. Longer cycles can run until about 9:10 PM.",
+    "The washing machine is in use. It started at 7:40 PM and a normal cycle ends around 8:40 PM. Longer cycles can run until about 9:10 PM.",
   );
 });
 
