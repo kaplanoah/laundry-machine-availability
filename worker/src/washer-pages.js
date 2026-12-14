@@ -3,9 +3,6 @@ import { SESSION_LASTS_MS } from "./session.js";
 
 const SESSION_DAYS = SESSION_LASTS_MS / (24 * 60 * 60 * 1000);
 
-/** How often the open page reloads itself, in seconds. A meta refresh needs no script. */
-export const WASHER_PAGE_REFRESH_SECONDS = 60;
-
 /** What lets a phone keep the page on its home screen, with its own name and icon. */
 export const HOME_SCREEN_HEAD = `<link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon.png">
@@ -30,14 +27,16 @@ export function writeManifest() {
 }
 
 /**
- * The washer's status, which reloads itself every minute while open.
+ * The washer's status as of `checkedAt`. It doesn't reload itself, since a timed reload moves
+ * screen readers back to the top (WCAG F41); opening it from the home screen or tapping "Check
+ * now" gets a fresh one.
  * @param {string} statusSentence From writeStatusSentence.
  * @param {string} checkedAt When the status was read, like "7:42 PM".
  */
 export function writeWasherPage(statusSentence, checkedAt) {
   return `<h1>Washer</h1>
 <p class="status" role="status">${escapeHtml(statusSentence)}</p>
-<p>Checked at ${escapeHtml(checkedAt)}. This page updates every minute while it's open.</p>
+<p>Checked at ${escapeHtml(checkedAt)}.</p>
 <p><a class="button" href="/washer">Check now</a></p>
 <h2>Keep it on your home screen</h2>
 <p>On iPhone, tap Share in Safari, then Add to Home Screen. On Android, open Chrome's menu, then Add to Home screen.</p>`;

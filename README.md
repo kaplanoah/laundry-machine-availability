@@ -105,7 +105,7 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a Git
 
 ### Washer page
 
-`/washer` shows the status in a browser and updates every minute while open. The first visit asks for the household access code; after that the phone stays signed in for 180 days, or until you change `ACCESS_CODE`, which signs every phone out. Add it to the home screen (Safari: Share > Add to Home Screen; Chrome: menu > Add to Home screen) for a one-tap answer with its own icon.
+`/washer` shows the status in a browser, fresh each time it's opened or "Check now" is tapped. The first visit asks for the household access code; after that the phone stays signed in for 180 days, or until you change `ACCESS_CODE`, which signs every phone out. Add it to the home screen (Safari: Share > Add to Home Screen; Chrome: menu > Add to Home screen) for a one-tap answer with its own icon.
 
 ### Ask Siri
 

@@ -12,12 +12,7 @@ import {
   writeSessionCookie,
 } from "./session.js";
 import { formatClockTime, writeStatusSentence } from "./status-text.js";
-import {
-  HOME_SCREEN_HEAD,
-  WASHER_PAGE_REFRESH_SECONDS,
-  writeWasherPage,
-  writeWasherSignInPage,
-} from "./washer-pages.js";
+import { HOME_SCREEN_HEAD, writeWasherPage, writeWasherSignInPage } from "./washer-pages.js";
 
 const TITLE = "Washer";
 
@@ -75,6 +70,5 @@ export async function answerWasherPage(request, env, now) {
     writeStatusSentence(status, now, timeZone),
     formatClockTime(now, timeZone),
   );
-  const refresh = `<meta http-equiv="refresh" content="${WASHER_PAGE_REFRESH_SECONDS}">\n`;
-  return answerPage(TITLE, body, 200, { headHtml: HOME_SCREEN_HEAD + refresh });
+  return answerPage(TITLE, body, 200, { headHtml: HOME_SCREEN_HEAD });
 }

@@ -67,7 +67,7 @@ test("the right code signs the phone in and sends it back to the page", async ()
   );
 });
 
-test("a signed-in phone sees the status, refreshed every minute and never cached", async () => {
+test("a signed-in phone sees the status, never cached and never reloading on its own", async () => {
   const env = createEnv();
   const cookie = await signIn(env);
   const response = await answerRequest(createVisit(`other=1; ${cookie}`), env, NOW + 1000);
@@ -75,7 +75,8 @@ test("a signed-in phone sees the status, refreshed every minute and never cached
   assert.equal(response.headers.get("Cache-Control"), "no-store");
   const page = await response.text();
   assert.match(page, /<p class="status" role="status">The sensor hasn&#39;t reported yet/);
-  assert.match(page, /<meta http-equiv="refresh" content="60">/);
+  assert.match(page, /Checked at /);
+  assert.doesNotMatch(page, /http-equiv="refresh"/);
 });
 
 test("changing the access code signs every phone out", async () => {
