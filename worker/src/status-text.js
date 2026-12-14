@@ -1,3 +1,5 @@
+import { writeSender } from "./texting.js";
+
 const MINUTE_MS = 60_000;
 
 /**
@@ -94,7 +96,7 @@ export function writeStatusSentence(status, now, timeZone) {
  * @param {string} timeZone
  */
 export function writeStatusReply(brandName, status, now, timeZone) {
-  const opening = brandName === null ? "" : `${brandName} Laundry: `;
+  const opening = brandName === null ? "" : `${writeSender(brandName)}: `;
   const optOut = status.kind === "free" ? " Reply STOP to opt out." : "";
   return `${opening}${writeStatusSentence(status, now, timeZone)}${optOut}`;
 }
