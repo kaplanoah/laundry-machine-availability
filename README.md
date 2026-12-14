@@ -143,7 +143,7 @@ To connect a Twilio number:
    npm run twilio-replies -- "<brand name>" <contact email>
    ```
 
-5. **Try it.** Sign up at `/sms`, then text the number anything. The reply opens with your brand name and, like every message, carries no link. Text STOP and the replies stop until you text START or sign up again.
+5. **Try it.** Sign up at `/sms`, then text the number anything. The first reply after someone signs up, or texts START, opens with your brand name so they know who is texting; later replies leave it out, and Twilio's STOP, START and HELP replies always carry it. No message carries a link. Text STOP and the replies stop until you text START or sign up again.
 
 ### Deleting a number
 

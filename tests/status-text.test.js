@@ -95,3 +95,10 @@ test("keeps every status text plain ASCII with no links, so a text stays cheap a
     assert.doesNotMatch(reply, /https?:|www\./);
   }
 });
+
+test("a reply after the first leaves out the brand name but keeps the opt-out reminder", () => {
+  assert.equal(
+    writeStatusReply(null, { kind: "free" }, NOW, TIME_ZONE),
+    "The washer is free right now. Reply STOP to opt out.",
+  );
+});

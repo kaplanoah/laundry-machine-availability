@@ -9,6 +9,7 @@
  * @property {(phoneNumber: string) => Promise<void> | void} recordOptIn
  * @property {(phoneNumber: string) => Promise<number> | number} forgetPhoneNumber
  * @property {(phoneNumber: string) => Promise<import("./consents.js").TextingStatus> | import("./consents.js").TextingStatus} readTextingStatus
+ * @property {(phoneNumber: string, now: number) => Promise<boolean> | boolean} claimIntroduction
  * @property {(reading: import("./sensor-reading.js").SensorReading, now: number) => Promise<void> | void} recordReading
  * @property {(sensor: string, now: number) => Promise<import("./machine-status.js").MachineStatus> | import("./machine-status.js").MachineStatus} readMachineStatus
  */

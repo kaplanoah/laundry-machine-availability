@@ -162,3 +162,35 @@ test("replyToText records STOP and START and replies only to signed-up numbers",
   assert.equal(store.readTextingStatus(phoneNumber), "signed-up");
   assert.equal(await replyToText({ phoneNumber, keyword: "help" }, store, VOICE, 6), null);
 });
+
+test("only the first reply after each opt-in opens with the brand name", async () => {
+  const { store, sql } = createFakeStore();
+  const phoneNumber = "+12125550123";
+  /** @param {number} at */
+  const ask = async (at) =>
+    String(await replyToText({ phoneNumber, keyword: null }, store, VOICE, at));
+  recordConsent(sql, { phoneNumber, consentedAt: 1, consentText: "I agree." });
+  assert.match(await ask(2), /^Alex Sample Laundry: The sensor/);
+  assert.match(await ask(3), /^The sensor hasn't reported yet/);
+  assert.match(await ask(4), /^The sensor/);
+  // STOP then START is a new opt-in, so the next reply names the brand again.
+  await replyToText({ phoneNumber, keyword: "stop" }, store, VOICE, 5);
+  await replyToText({ phoneNumber, keyword: "start" }, store, VOICE, 6);
+  assert.match(await ask(7), /^Alex Sample Laundry:/);
+  assert.match(await ask(8), /^The sensor/);
+  // So is signing up again on the web.
+  recordConsent(sql, { phoneNumber, consentedAt: 9, consentText: "I agree." });
+  assert.match(await ask(10), /^Alex Sample Laundry:/);
+});
+
+test("a second text through the webhook gets the reply without the brand name", async () => {
+  const { env } = createSetup();
+  await readReply(createIncomingText(SIGNED_UP, "washer?"), env);
+  const reply = await readReply(createIncomingText(SIGNED_UP, "washer?"), env);
+  assert.ok(
+    reply.includes(
+      "<Message>The sensor hasn&#39;t reported yet, so the washer&#39;s status is unknown. Check the machine directly or try again later.</Message>",
+    ),
+    reply,
+  );
+});

@@ -30,7 +30,7 @@ function listTextFields(form) {
  * Records a STOP or START, and works out the reply to a text, or null for none. Twilio answers its
  * own keywords, and only a number that signed up and hasn't texted STOP since gets a reply.
  * @param {IncomingText} text
- * @param {Pick<import("./env.js").Store, "recordOptOut" | "recordOptIn" | "readTextingStatus" | "readMachineStatus">} store
+ * @param {Pick<import("./env.js").Store, "recordOptOut" | "recordOptIn" | "readTextingStatus" | "claimIntroduction" | "readMachineStatus">} store
  * @param {{ brandName: string, timeZone: string }} voice Who replies, and in which time zone.
  * @param {number} now
  * @returns {Promise<string | null>}
@@ -41,7 +41,8 @@ export async function replyToText({ phoneNumber, keyword }, store, voice, now) {
   if (keyword !== null) return null;
   if ((await store.readTextingStatus(phoneNumber)) !== "signed-up") return null;
   const status = await store.readMachineStatus(WASHER_SENSOR_ID, now);
-  return writeStatusReply(voice.brandName, status, now, voice.timeZone);
+  const isFirstReply = await store.claimIntroduction(phoneNumber, now);
+  return writeStatusReply(isFirstReply ? voice.brandName : null, status, now, voice.timeZone);
 }
 
 /**

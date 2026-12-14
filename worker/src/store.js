@@ -10,6 +10,7 @@ import {
   createConsentsTable,
   forgetPhoneNumber,
   readTextingStatus,
+  claimIntroduction,
   recordConsent,
   recordOptIn,
   recordOptOut,
@@ -78,6 +79,14 @@ export class LaundryStore extends DurableObject {
   /** @param {string} phoneNumber */
   readTextingStatus(phoneNumber) {
     return readTextingStatus(this.ctx.storage.sql, phoneNumber);
+  }
+
+  /**
+   * @param {string} phoneNumber
+   * @param {number} now
+   */
+  claimIntroduction(phoneNumber, now) {
+    return claimIntroduction(this.ctx.storage.sql, phoneNumber, now);
   }
 
   /** @param {string} phoneNumber */
