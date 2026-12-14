@@ -1,0 +1,80 @@
+import { openStore, readTimeZone } from "./env.js";
+import { checkCode } from "./gate.js";
+import { answerPage } from "./html.js";
+import { WASHER_SENSOR_ID } from "./machines.js";
+import { ACCESS_REFUSALS } from "./page-refusals.js";
+import { readClientAddress, readCookie, readForm } from "./request.js";
+import {
+  SESSION_COOKIE,
+  SESSION_LASTS_MS,
+  isSessionValid,
+  signSession,
+  writeSessionCookie,
+} from "./session.js";
+import { formatClockTime, writeStatusSentence } from "./status-text.js";
+import {
+  HOME_SCREEN_HEAD,
+  WASHER_PAGE_REFRESH_SECONDS,
+  writeWasherPage,
+  writeWasherSignInPage,
+} from "./washer-pages.js";
+
+const TITLE = "Washer";
+
+/**
+ * @param {string | null} error
+ * @param {number} [status]
+ */
+function answerSignIn(error, status = 200) {
+  return answerPage(TITLE, writeWasherSignInPage(error), status, { headHtml: HOME_SCREEN_HEAD });
+}
+
+/**
+ * The washer page: its status for a phone that signed in with the access code, and the sign-in
+ * form for one that hasn't. Signing in sets a cookie and sends the phone back to the page, so a
+ * reload never posts the code again.
+ * @param {Request} request
+ * @param {import("./env.js").Env} env
+ * @param {number} now
+ */
+export async function answerWasherPage(request, env, now) {
+  const accessCode = env.ACCESS_CODE ?? "";
+  if (request.method === "POST") {
+    const form = await readForm(request);
+    const access = await checkCode({
+      codeName: "ACCESS_CODE",
+      code: form === null ? null : String(form.get("code") ?? ""),
+      expectedCode: env.ACCESS_CODE,
+      address: readClientAddress(request),
+      store: openStore(env),
+      now,
+    });
+    if (access !== "allowed") {
+      const refusal = ACCESS_REFUSALS[access];
+      return answerSignIn(refusal.errors.code ?? refusal.errors.form ?? null, refusal.status);
+    }
+    const session = await signSession(accessCode, now + SESSION_LASTS_MS);
+    return new Response(null, {
+      status: 303,
+      headers: {
+        Location: "/washer",
+        "Set-Cookie": writeSessionCookie(session),
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+  if (
+    accessCode === "" ||
+    !(await isSessionValid(readCookie(request, SESSION_COOKIE), accessCode, now))
+  ) {
+    return answerSignIn(null);
+  }
+  const status = await openStore(env).readMachineStatus(WASHER_SENSOR_ID, now);
+  const timeZone = readTimeZone(env);
+  const body = writeWasherPage(
+    writeStatusSentence(status, now, timeZone),
+    formatClockTime(now, timeZone),
+  );
+  const refresh = `<meta http-equiv="refresh" content="${WASHER_PAGE_REFRESH_SECONDS}">\n`;
+  return answerPage(TITLE, body, 200, { headHtml: HOME_SCREEN_HEAD + refresh });
+}

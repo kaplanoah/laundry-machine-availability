@@ -75,6 +75,7 @@ export function writePrivacyPage(site) {
 <li><strong>Your phone number</strong>, when you sign up for texts, with the time you signed up and the consent wording you agreed to. We keep it to know whom we may reply to and as a record of your opt-in.</li>
 <li><strong>The texts you send us.</strong> We read each text only to reply to it with the washer's status. We do not keep its content after replying. Our texting provider, Twilio, keeps message records as described in its own privacy policy.</li>
 <li><strong>A request to be texted when the washer is done</strong>, if you send one: your phone number and when you asked, until that text goes out, you text STOP, or ${WATCH_EXPIRES_HOURS} hours pass.</li>
+<li><strong>A sign-in cookie</strong>, if you use the washer page. It stays on your phone, holds only when it expires and a code proving you entered the access code, and is used for nothing else.</li>
 <li><strong>Readings from the sensor on the washing machine.</strong> See "The sensor and its microphone" below.</li>
 <li><strong>Your internet address, only if a wrong access code is entered.</strong> To stop people from guessing the access code, we keep it briefly, in a scrambled form that can't be turned back into the address, and delete it within an hour.</li>
 </ul>

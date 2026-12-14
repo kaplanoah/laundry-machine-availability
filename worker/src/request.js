@@ -20,3 +20,18 @@ export async function readForm(request) {
 export function readClientAddress(request) {
   return groupClientAddress(request.headers.get("CF-Connecting-IP") ?? "unknown");
 }
+
+/**
+ * One cookie's value from a request, or null when it didn't send that cookie.
+ * @param {Request} request
+ * @param {string} name
+ */
+export function readCookie(request, name) {
+  for (const part of (request.headers.get("Cookie") ?? "").split(";")) {
+    const separator = part.indexOf("=");
+    if (separator !== -1 && part.slice(0, separator).trim() === name) {
+      return part.slice(separator + 1).trim();
+    }
+  }
+  return null;
+}
