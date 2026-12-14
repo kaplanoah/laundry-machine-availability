@@ -346,3 +346,10 @@ test("gives times in UTC when TIME_ZONE isn't a real time zone", async () => {
   );
   assert.match(await response.text(), /since 1:40 AM UTC,/);
 });
+
+test("answers by text and Siri only: the old status web page is gone", async () => {
+  for (const path of ["/washing-machine", "/washer", "/manifest.webmanifest", "/icon.png"]) {
+    const response = await answerRequest(createRequest(path), createEnv(), NOW);
+    assert.equal(response.status, 404, path);
+  }
+});

@@ -49,7 +49,6 @@ const STYLE = `
   @media (prefers-color-scheme: dark) { :root { ${writeColors(PALETTES.dark)} } }
   body { font: 17px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1.5rem; color: var(--text); background: var(--background); }
   h1 { font-size: 1.6rem; line-height: 1.2; }
-  .status { font-size: 1.4rem; font-weight: 600; }
   h2 { font-size: 1.2rem; margin-top: 2rem; }
   a { color: var(--accent); }
   label { display: block; margin-top: 1rem; font-weight: 600; }
@@ -69,17 +68,15 @@ const STYLE = `
 
 /** Pages load nothing from anywhere and send forms only back to this Worker. */
 const PAGE_POLICY =
-  "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+  "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 
 /**
- * A whole page. `bodyHtml` and `headHtml` must already be escaped.
+ * A whole page. `bodyHtml` must already be escaped.
  * @param {string} title
  * @param {string} bodyHtml
  * @param {number} [status]
- * @param {{ headHtml?: string, headers?: Record<string, string> }} [extras] More for the head, like
- *   a home-screen icon, and more response headers, like a cookie.
  */
-export function answerPage(title, bodyHtml, status = 200, { headHtml = "", headers = {} } = {}) {
+export function answerPage(title, bodyHtml, status = 200) {
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -87,7 +84,7 @@ export function answerPage(title, bodyHtml, status = 200, { headHtml = "", heade
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
 <style>${STYLE}</style>
-${headHtml}</head>
+</head>
 <body>
 ${bodyHtml}
 <footer><a href="/privacy">Privacy Policy</a> &middot; <a href="/terms">Terms &amp; Conditions</a> &middot; <a href="/sms">Sign up for texts</a></footer>
@@ -103,7 +100,6 @@ ${bodyHtml}
       "Content-Security-Policy": PAGE_POLICY,
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
-      ...headers,
     },
   });
 }
