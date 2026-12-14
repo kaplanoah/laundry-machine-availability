@@ -2,7 +2,7 @@ import { readAccessCode } from "./access.js";
 import { FAILURE_WINDOW_MS } from "./attempts.js";
 import { checkAccessCode } from "./gate.js";
 import { answerPage } from "./html.js";
-import { writePrivacyPage, writeTermsPage } from "./pages.js";
+import { writeHomePage, writePrivacyPage, writeTermsPage } from "./pages.js";
 import { answerSignUp } from "./sign-up.js";
 
 /** Every answer is about this moment, so nothing on the way may keep a copy. */
@@ -66,6 +66,7 @@ function readSite(env) {
 
 /** @type {Record<string, string[]>} */
 const ALLOWED_METHODS = {
+  "/": ["GET"],
   "/health": ["GET"],
   "/status": ["GET"],
   "/privacy": ["GET"],
@@ -94,6 +95,7 @@ export async function answerRequest(request, env, now) {
       503,
     );
   }
+  if (pathname === "/") return answerPage("Laundry Machine Availability", writeHomePage(site));
   if (pathname === "/privacy") return answerPage("Privacy Policy", writePrivacyPage(site));
   if (pathname === "/terms") return answerPage("Terms & Conditions", writeTermsPage(site));
   return answerSignUp(request, env, site, now);

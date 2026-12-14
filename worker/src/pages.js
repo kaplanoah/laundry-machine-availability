@@ -30,6 +30,16 @@ function writeContactLink(site) {
 }
 
 /** @param {Site} site */
+export function writeHomePage(site) {
+  const brand = escapeHtml(site.brandName);
+  return `<h1>${SERVICE_NAME}</h1>
+<p>${brand} runs ${SERVICE_NAME}, a small service that tells members of ${brand}'s household whether the shared washing machine in their building is free. A sensor on the machine reports whether it is running, and household members text to ask.</p>
+<p>Texts are sent only in reply to texts you send. ${RATES_NOTICE} Reply STOP to opt out, HELP for help.</p>
+<p><a href="/sms">Sign up for washer status texts</a></p>
+<p>Questions: ${writeContactLink(site)}</p>`;
+}
+
+/** @param {Site} site */
 export function writePrivacyPage(site) {
   const brand = escapeHtml(site.brandName);
   return `<h1>Privacy Policy</h1>

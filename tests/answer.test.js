@@ -84,7 +84,7 @@ test("says how to set up a Worker that has no access code", async () => {
 test("answers health without a code, and nothing else", async () => {
   const env = createEnv();
   assert.equal((await answerRequest(createRequest("/health"), env, NOW)).status, 200);
-  assert.equal((await answerRequest(createRequest("/"), env, NOW)).status, 404);
+  assert.equal((await answerRequest(createRequest("/nothing-here"), env, NOW)).status, 404);
   const post = await answerRequest(
     createRequest("/status", { code: ACCESS_CODE, method: "POST" }),
     env,
@@ -120,9 +120,10 @@ function readConsents(store) {
     .toArray();
 }
 
-test("serves the privacy, terms and sign-up pages without a code", async () => {
+test("serves the home, privacy, terms and sign-up pages without a code", async () => {
   const env = createEnv();
   for (const [path, title] of [
+    ["/", "Laundry Machine Availability"],
     ["/privacy", "Privacy Policy"],
     ["/terms", "Terms &amp; Conditions"],
     ["/sms", "Sign up for washer status texts"],
