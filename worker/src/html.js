@@ -77,9 +77,9 @@ const STYLE = `
   footer { margin-top: 3rem; font-size: 0.9rem; color: var(--muted); }
 `;
 
-/** Pages load nothing from anywhere and send forms only back to this Worker. */
+/** Allow the local favicon and forms while blocking external assets. */
 const PAGE_POLICY =
-  "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+  "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 
 /**
  * A whole page. `bodyHtml` must already be escaped.
@@ -94,6 +94,8 @@ export function answerPage(title, bodyHtml, status = 200) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
 <style>${STYLE}</style>
 </head>
 <body>

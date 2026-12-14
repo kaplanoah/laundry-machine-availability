@@ -61,3 +61,11 @@ test("gives shared pages a skip link and a main landmark", async () => {
   assert.match(page, /<main id="main" tabindex="-1">\s*<h1>Example page<\/h1>\s*<\/main>/);
   assert.match(page, /<footer><nav aria-label="Footer">/);
 });
+
+test("links to the browser icons and allows them through its content policy", async () => {
+  const response = answerPage("Test", "<h1>Example page</h1>");
+  const page = await response.text();
+  assert.match(page, /<link rel="icon" href="\/favicon\.ico"/);
+  assert.match(page, /<link rel="icon" href="\/favicon\.svg" type="image\/svg\+xml"/);
+  assert.match(response.headers.get("Content-Security-Policy") ?? "", /img-src 'self'/);
+});

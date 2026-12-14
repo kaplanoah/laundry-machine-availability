@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-const BINARY_EXTENSIONS = /\.(png|jpe?g|gif|webp|pdf|zip)$/i;
+const BINARY_EXTENSIONS = /\.(png|ico|jpe?g|gif|webp|pdf|zip)$/i;
 
 /** Every file git tracks or would add, with its text. */
 export function readTextFiles() {
