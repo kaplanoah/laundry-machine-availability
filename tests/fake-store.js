@@ -13,6 +13,7 @@ import {
 } from "../worker/src/consents.js";
 import { DETECTION_SETTINGS } from "../worker/src/detection-settings.js";
 import { createReadingsTables, readMachineStatus, recordReading } from "../worker/src/readings.js";
+import { createWatchesTable, recordWatch } from "../worker/src/watches.js";
 
 /**
  * The store's SQLite storage, played by an in-memory node:sqlite database.
@@ -43,6 +44,7 @@ export function createFakeStore() {
   createAttemptsTable(sql);
   createConsentsTable(sql);
   createReadingsTables(sql);
+  createWatchesTable(sql);
   /** @type {import("../worker/src/env.js").Store} */
   const store = {
     beginAttempt: (codeName, address, now) => beginAttempt(sql, codeName, address, now),
@@ -53,6 +55,7 @@ export function createFakeStore() {
     readTextingStatus: (phoneNumber) => readTextingStatus(sql, phoneNumber),
     claimIntroduction: (phoneNumber, now) => claimIntroduction(sql, phoneNumber, now),
     claimConfirmation: (phoneNumber, now) => claimConfirmation(sql, phoneNumber, now),
+    recordWatch: (phoneNumber, sensor, now) => recordWatch(sql, phoneNumber, sensor, now),
     releaseConfirmation: (phoneNumber) => releaseConfirmation(sql, phoneNumber),
     forgetPhoneNumber: (phoneNumber) => forgetPhoneNumber(sql, phoneNumber),
     recordReading: (reading, now) => recordReading(sql, reading, now, DETECTION_SETTINGS),

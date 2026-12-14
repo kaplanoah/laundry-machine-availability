@@ -6,6 +6,8 @@ import { answerText, answerTwiml } from "./responses.js";
 import { writeStatusReply } from "./status-text.js";
 import { findKeyword } from "./texting.js";
 import { isTwilioSignatureValid, writeTwiml } from "./twilio.js";
+import { readTwilioSender } from "./twilio-send.js";
+import { canWatch, isWatchRequest } from "./watches.js";
 
 /**
  * A form's text fields, the ones Twilio signs.
@@ -23,26 +25,44 @@ function listTextFields(form) {
  * A text from a number, as the webhook's form gives it.
  * @typedef {object} IncomingText
  * @property {string} phoneNumber In E.164 form.
+ * @property {string} body
  * @property {"stop" | "start" | "help" | null} keyword
  */
+
+/**
+ * Whether a reply offers to text when the washer is done, says it will, or says nothing of it.
+ * Only a running washer can be watched, and only when the Worker can send texts.
+ * @param {import("./machine-status.js").MachineStatus} status
+ * @param {boolean} isRequest Whether the text asked to be told.
+ * @param {boolean} canSendTexts
+ * @returns {"offer" | "started" | null}
+ */
+export function decideWatch(status, isRequest, canSendTexts) {
+  if (!canSendTexts || !canWatch(status)) return null;
+  return isRequest ? "started" : "offer";
+}
 
 /**
  * Records a STOP or START, and works out the reply to a text, or null for none. Twilio answers its
  * own keywords, and only a number that signed up and hasn't texted STOP since gets a reply.
  * @param {IncomingText} text
- * @param {Pick<import("./env.js").Store, "recordOptOut" | "recordOptIn" | "readTextingStatus" | "claimIntroduction" | "readMachineStatus">} store
- * @param {{ brandName: string, timeZone: string }} voice Who replies, and in which time zone.
+ * @param {Pick<import("./env.js").Store, "recordOptOut" | "recordOptIn" | "readTextingStatus" | "claimIntroduction" | "readMachineStatus" | "recordWatch">} store
+ * @param {{ brandName: string, timeZone: string, canSendTexts: boolean }} voice Who replies, in
+ *   which time zone, and whether the Worker can text first, as a watch needs.
  * @param {number} now
  * @returns {Promise<string | null>}
  */
-export async function replyToText({ phoneNumber, keyword }, store, voice, now) {
+export async function replyToText({ phoneNumber, body, keyword }, store, voice, now) {
   if (keyword === "stop") await store.recordOptOut(phoneNumber, now);
   if (keyword === "start") await store.recordOptIn(phoneNumber);
   if (keyword !== null) return null;
   if ((await store.readTextingStatus(phoneNumber)) !== "signed-up") return null;
   const status = await store.readMachineStatus(WASHER_SENSOR_ID, now);
+  const watch = decideWatch(status, isWatchRequest(body), voice.canSendTexts);
+  if (watch === "started") await store.recordWatch(phoneNumber, WASHER_SENSOR_ID, now);
   const isFirstReply = await store.claimIntroduction(phoneNumber, now);
-  return writeStatusReply(isFirstReply ? voice.brandName : null, status, now, voice.timeZone);
+  const brandName = isFirstReply ? voice.brandName : null;
+  return writeStatusReply(brandName, status, now, voice.timeZone, watch);
 }
 
 /**
@@ -80,11 +100,13 @@ export async function answerIncomingText(request, env, site, now) {
   const phoneNumber = normalizeUsPhoneNumber(String(form.get("From") ?? ""));
   if (phoneNumber === null) return answerTwiml(writeTwiml(null));
   const optOutType = form.get("OptOutType");
-  const keyword = findKeyword(
-    String(form.get("Body") ?? ""),
-    typeof optOutType === "string" ? optOutType : null,
-  );
-  const voice = { brandName: site.brandName, timeZone: readTimeZone(env) };
-  const reply = await replyToText({ phoneNumber, keyword }, openStore(env), voice, now);
+  const body = String(form.get("Body") ?? "");
+  const keyword = findKeyword(body, typeof optOutType === "string" ? optOutType : null);
+  const voice = {
+    brandName: site.brandName,
+    timeZone: readTimeZone(env),
+    canSendTexts: readTwilioSender(env) !== null,
+  };
+  const reply = await replyToText({ phoneNumber, body, keyword }, openStore(env), voice, now);
   return answerTwiml(writeTwiml(reply));
 }

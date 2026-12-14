@@ -19,21 +19,35 @@ import {
 } from "./consents.js";
 import { DETECTION_SETTINGS } from "./detection-settings.js";
 import { createReadingsTables, readMachineStatus, recordReading } from "./readings.js";
+import { readTwilioSender } from "./twilio-send.js";
+import { collectWatchTexts, sendWatchTexts } from "./watch-texts.js";
+import { WATCH_CHECK_MS, createWatchesTable, listWatchedSensors, recordWatch } from "./watches.js";
 
 /**
  * The Worker's one store, a SQLite Durable Object. It keeps recent wrong access codes, SMS consents and
- * opt-outs, and the machines' readings, detection state and cycles.
+ * opt-outs, open watches, and the machines' readings, detection state and cycles.
+ * @extends {DurableObject<import("./env.js").Env>}
  */
 export class LaundryStore extends DurableObject {
   /**
    * @param {import("cloudflare:workers").DurableObjectState} ctx
-   * @param {unknown} env
+   * @param {import("./env.js").Env} env
    */
   constructor(ctx, env) {
     super(ctx, env);
     createAttemptsTable(ctx.storage.sql);
     createConsentsTable(ctx.storage.sql);
     createReadingsTables(ctx.storage.sql);
+    createWatchesTable(ctx.storage.sql);
+  }
+
+  /**
+   * Makes sure the alarm rings by `at`, keeping an earlier one.
+   * @param {number} at
+   */
+  async scheduleAlarmBy(at) {
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null || current > at) await this.ctx.storage.setAlarm(at);
   }
 
   /**
@@ -44,9 +58,7 @@ export class LaundryStore extends DurableObject {
   async beginAttempt(codeName, address, now) {
     const attemptId = await beginAttempt(this.ctx.storage.sql, codeName, address, now);
     // Forget each attempt once its window ends, even if no one sends another code.
-    if (attemptId !== null && (await this.ctx.storage.getAlarm()) === null) {
-      await this.ctx.storage.setAlarm(now + FAILURE_WINDOW_MS);
-    }
+    if (attemptId !== null) await this.scheduleAlarmBy(now + FAILURE_WINDOW_MS);
     return attemptId;
   }
 
@@ -55,9 +67,27 @@ export class LaundryStore extends DurableObject {
     forgetAttempt(this.ctx.storage.sql, attemptId);
   }
 
+  // Wakes to forget old attempts and to text watchers, and rings again while either remains.
   async alarm() {
-    const nextExpiry = purgeOldAttempts(this.ctx.storage.sql, Date.now());
-    if (nextExpiry !== null) await this.ctx.storage.setAlarm(nextExpiry);
+    const now = Date.now();
+    const sql = this.ctx.storage.sql;
+    const nextExpiry = purgeOldAttempts(sql, now);
+    const texts = collectWatchTexts(sql, now, DETECTION_SETTINGS);
+    const sender = readTwilioSender(this.env);
+    if (sender !== null) await sendWatchTexts(fetch, sender, texts);
+    const nextCheck = listWatchedSensors(sql).length > 0 ? now + WATCH_CHECK_MS : null;
+    const next = [nextExpiry, nextCheck].filter((at) => at !== null);
+    if (next.length > 0) await this.ctx.storage.setAlarm(Math.min(...next));
+  }
+
+  /**
+   * @param {string} phoneNumber
+   * @param {string} sensor
+   * @param {number} now
+   */
+  async recordWatch(phoneNumber, sensor, now) {
+    recordWatch(this.ctx.storage.sql, phoneNumber, sensor, now);
+    await this.scheduleAlarmBy(now + WATCH_CHECK_MS);
   }
 
   /** @param {import("./consents.js").Consent} consent */

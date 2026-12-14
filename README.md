@@ -124,7 +124,7 @@ The Worker serves the public pages a US texting campaign (A2P 10DLC) needs:
 - `/terms`: Terms & Conditions, with SMS terms
 - `/sms`: the sign-up form. It asks for a phone number, the household access code, and two separate, unchecked agreements: one to receive texts and one to the Privacy Policy and Terms. Each sign-up is stored with its time and the exact words agreed to.
 
-The service only replies to texts from people who signed up, and hasn't texted STOP since. The one text it sends unasked is a single confirmation right after someone signs up.
+The service only replies to texts from people who signed up, and hasn't texted STOP since. The one text it sends unasked is a single confirmation right after someone signs up. While the washer runs, a reply offers to text when it's done; answering "notify" (or "let me know", "text me when...") opens a watch, and the store's alarm checks every minute and sends one text when the cycle ends, or after 4 hours if it never seems to. Watches need the Twilio API key from step 6 below; without it, replies don't offer them.
 
 To connect a Twilio number:
 

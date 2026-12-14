@@ -1,6 +1,13 @@
 import { writeSender } from "./texting.js";
+import { WATCH_EXPIRES_MS } from "./watches.js";
 
 const MINUTE_MS = 60_000;
+
+/** What a reply about a running washer adds about texting when it's done. */
+const WATCH_NOTES = {
+  offer: 'Reply "notify" to get a text when it\'s done.',
+  started: "We'll text you when it finishes.",
+};
 
 /**
  * A clock time like "7:42 PM". Some time-zone data puts a narrow no-break space before AM or PM,
@@ -94,9 +101,21 @@ export function writeStatusSentence(status, now, timeZone) {
  * @param {import("./machine-status.js").MachineStatus} status
  * @param {number} now
  * @param {string} timeZone
+ * @param {"offer" | "started" | null} [watch] Whether to offer a text when the cycle ends, or say
+ *   one is coming.
  */
-export function writeStatusReply(brandName, status, now, timeZone) {
+export function writeStatusReply(brandName, status, now, timeZone, watch = null) {
   const opening = brandName === null ? "" : `${writeSender(brandName)}: `;
   const optOut = status.kind === "free" ? " Reply STOP to opt out." : "";
-  return `${opening}${writeStatusSentence(status, now, timeZone)}${optOut}`;
+  const watchNote = watch === null ? "" : ` ${WATCH_NOTES[watch]}`;
+  return `${opening}${writeStatusSentence(status, now, timeZone)}${optOut}${watchNote}`;
+}
+
+/**
+ * The one text a watcher gets: the washer is done, or the watch ran out first.
+ * @param {"finished" | "expired"} reason
+ */
+export function writeWatchText(reason) {
+  if (reason === "finished") return "The washer just finished. Clothes may still be inside.";
+  return `The washer still looks busy after ${WATCH_EXPIRES_MS / (60 * MINUTE_MS)} hours, so we've stopped watching it. Text us to check again.`;
 }
