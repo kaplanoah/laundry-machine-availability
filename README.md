@@ -180,12 +180,22 @@ curl -X POST -H "Authorization: Bearer <your bridge key>" -H "Content-Type: appl
 
 `.github/workflows/review.yml` has Claude review each pull request against [AGENTS.md](AGENTS.md). Add a `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` repository secret to turn it on; without one, the review is skipped.
 
+## Firmware
+
+`firmware/core/` holds everything the two boards run that doesn't touch hardware, in plain C++ that `npm run test:firmware` builds and tests on your computer:
+
+- **The packet** (`reading_message.h`) is the only thing the sensor sends: its id, a counter, and the vibration, loudness, light and battery numbers. It has no room for anything else, such as audio.
+- **Signing.** Each packet carries an 8-byte HMAC-SHA256 tag made with a key that only the sensor and the bridge hold, so the bridge refuses packets from anyone else. The counter goes up with every packet and with every restart, so the bridge also refuses a recorded packet played back.
+- **Summaries** (`summaries.h`) turn 30 seconds of samples into those numbers as they arrive, keeping only running sums. Vibration is the spread of the acceleration's strength, which leaves out gravity however the sensor is mounted. Loudness is the microphone's power without its DC offset, in dBFS.
+- **The bridge's JSON** (`reading_json.h`) is exactly what `/readings` takes.
+
 ## Development
 
 ```sh
 npm run check   # format, lint, types, dead code, tests, and a dry-run build
 npm test        # tests only
 npm run test:mutation  # Stryker mutation testing, also run weekly in CI
+npm run test:firmware  # build and test the firmware core with g++
 npm run dev     # run the Worker locally
 ```
 
