@@ -86,6 +86,7 @@ export async function answerSignUp(request, env, site, now) {
   }
   const store = openStore(env);
   const access = await checkCode({
+    codeName: "ACCESS_CODE",
     code: values.code,
     expectedCode: env.ACCESS_CODE,
     address: readClientAddress(request),

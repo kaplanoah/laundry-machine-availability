@@ -39,7 +39,7 @@ Every number is in `worker/src/detection-settings.js`, a first guess until real 
 The sensor lives in a shared room, so it is built to be boring:
 
 - **No audio leaves the chip.** The microphone is only used to measure loudness. The firmware turns sound into one number and discards the samples. Nothing that could hold a conversation is stored or sent.
-- **Answers need an access code**, and wrong guesses are rate-limited.
+- **Answers need an access code**, and wrong guesses are rate-limited: 5 per client and 50 from everyone together in 10 minutes, counted apart for each code, so guessing at the household's code never blocks the bridge's readings or the admin code.
 - Ask your landlord before installing, and consider labeling the box, for example: "Laundry availability sensor. Measures vibration, light and loudness only. No audio is recorded." with a link to this repository.
 
 See [SECURITY.md](SECURITY.md) for details.
@@ -167,7 +167,7 @@ Then delete everything kept about a number, its consents and any opt-out:
 curl -X POST -H "Authorization: Bearer <your admin code>" --data-urlencode "phone=212-555-0123" https://<your domain>/admin/forget
 ```
 
-The number gets no more replies until it signs up again. Wrong codes count against the same limit as the access code.
+The number gets no more replies until it signs up again. Wrong admin codes have their own limit, the same size as the access code's.
 
 ### Bridge
 

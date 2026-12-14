@@ -30,6 +30,7 @@ function parseJson(text) {
 export async function answerReading(request, env, now) {
   const store = openStore(env);
   const access = await checkCode({
+    codeName: "BRIDGE_KEY",
     code: readAccessCode(request.headers.get("Authorization")),
     expectedCode: env.BRIDGE_KEY,
     address: readClientAddress(request),

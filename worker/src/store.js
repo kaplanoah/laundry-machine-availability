@@ -34,11 +34,12 @@ export class LaundryStore extends DurableObject {
   }
 
   /**
+   * @param {import("./attempts.js").CodeName} codeName
    * @param {string} address
    * @param {number} now
    */
-  async beginAttempt(address, now) {
-    const attemptId = await beginAttempt(this.ctx.storage.sql, address, now);
+  async beginAttempt(codeName, address, now) {
+    const attemptId = await beginAttempt(this.ctx.storage.sql, codeName, address, now);
     // Forget each attempt once its window ends, even if no one sends another code.
     if (attemptId !== null && (await this.ctx.storage.getAlarm()) === null) {
       await this.ctx.storage.setAlarm(now + FAILURE_WINDOW_MS);

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { answerRequest } from "../worker/src/answer.js";
+import { MAX_FAILED_ATTEMPTS_OVERALL } from "../worker/src/attempts.js";
 import { createFakeStore } from "./fake-store.js";
 
 const BRIDGE_KEY = "b".repeat(32);
@@ -97,4 +98,26 @@ test("refuses a body whose stated length is too big, before reading it", async (
   request.headers.set("Content-Length", "5000");
   const response = await answerRequest(request, env, NOW);
   assert.equal(response.status, 413);
+});
+
+test("keeps taking readings while the household's access code is under attack", async () => {
+  const ACCESS_CODE = "a".repeat(32);
+  const { env, sql } = createSetup({ BRIDGE_KEY, ACCESS_CODE });
+  for (let client = 0; client < MAX_FAILED_ATTEMPTS_OVERALL; client += 1) {
+    const guess = new Request("https://example.com/status", {
+      headers: { "CF-Connecting-IP": `198.51.100.${client}`, Authorization: "Bearer guess" },
+    });
+    await answerRequest(guess, env, NOW);
+  }
+  const blocked = new Request("https://example.com/status", {
+    headers: { "CF-Connecting-IP": "203.0.113.7", Authorization: `Bearer ${ACCESS_CODE}` },
+  });
+  assert.equal((await answerRequest(blocked, env, NOW)).status, 429);
+  const response = await answerRequest(
+    createReadingRequest(BRIDGE_KEY, JSON.stringify(READING)),
+    env,
+    NOW,
+  );
+  assert.equal(response.status, 200);
+  assert.equal(sql.exec("SELECT * FROM readings").toArray().length, 1);
 });
