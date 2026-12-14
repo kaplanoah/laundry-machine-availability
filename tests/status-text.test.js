@@ -38,6 +38,18 @@ test("words each status as the campaign's sample messages registered it", () => 
   );
 });
 
+test("never names an end that has passed while the washer still runs", () => {
+  const pastNormal = { ...RUNNING, runningLong: true };
+  assert.equal(
+    writeStatusSentence(pastNormal, STARTED_AT + 60 * MINUTE_MS, TIME_ZONE),
+    "The washer is busy. It started at 7:42 PM and is running longer than a normal cycle. Longer cycles can run until about 9:20 PM.",
+  );
+  assert.equal(
+    writeStatusSentence(pastNormal, STARTED_AT + 98 * MINUTE_MS, TIME_ZONE),
+    "The washer is busy. It started at 7:42 PM and is running longer than usual.",
+  );
+});
+
 test("says the sensor hasn't reported yet before its first reading", () => {
   assert.equal(
     writeStatusSentence({ kind: "unknown", lastReadingAt: null }, NOW, TIME_ZONE),

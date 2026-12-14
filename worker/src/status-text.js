@@ -46,6 +46,25 @@ function formatMinutesAgo(since, now) {
 }
 
 /**
+ * A running cycle's start and when it should end. Ends already past are never named: a cycle past
+ * its normal end is running longer, and past the longest recent one, simply longer than usual.
+ * @param {Extract<import("./machine-status.js").MachineStatus, { kind: "running" }>} status
+ * @param {number} now
+ * @param {string} timeZone
+ */
+function writeRunningSentence(status, now, timeZone) {
+  const started = `The washer is busy. It started at ${formatClockTime(status.startedAt, timeZone)}`;
+  const longEnd = `Longer cycles can run until about ${formatClockTime(status.longEndAt, timeZone)}.`;
+  if (!status.runningLong) {
+    const usualEnd = formatClockTime(status.expectedEndAt, timeZone);
+    return `${started} and a normal cycle ends around ${usualEnd}. ${longEnd}`;
+  }
+  if (now < status.longEndAt)
+    return `${started} and is running longer than a normal cycle. ${longEnd}`;
+  return `${started} and is running longer than usual.`;
+}
+
+/**
  * The washer's status in a sentence or two, the way Siri reads it and texts carry it. The wording
  * follows the texting campaign's registered sample messages.
  * @param {import("./machine-status.js").MachineStatus} status
@@ -54,12 +73,7 @@ function formatMinutesAgo(since, now) {
  */
 export function writeStatusSentence(status, now, timeZone) {
   if (status.kind === "free") return "The washer is free right now.";
-  if (status.kind === "running") {
-    const started = formatClockTime(status.startedAt, timeZone);
-    const usualEnd = formatClockTime(status.expectedEndAt, timeZone);
-    const longEnd = formatClockTime(status.longEndAt, timeZone);
-    return `The washer is busy. It started at ${started} and a normal cycle ends around ${usualEnd}. Longer cycles can run until about ${longEnd}.`;
-  }
+  if (status.kind === "running") return writeRunningSentence(status, now, timeZone);
   if (status.kind === "finished") {
     return `The washer finished about ${formatMinutesAgo(status.endedAt, now)}. Clothes may still be inside.`;
   }
