@@ -114,7 +114,7 @@ Each person who signs up at `/sms` gets their own Siri setup code, so the shared
 
 1. **Text**, left empty. It holds the person's setup code.
 2. **Get Contents of URL**, with the URL `https://<your domain>/status`. Under Headers, add `Authorization` with the value `Bearer ` (one space after it) followed by the **Text** from step 1.
-3. **Show Result**, showing **Contents of URL**. Siri reads it aloud.
+3. **Show Content** (called **Show Result** on older iOS), showing **Contents of URL**. Siri reads it aloud. If neither is listed, **Speak Text** with **Contents of URL** works too.
 
 **Share it:**
 
