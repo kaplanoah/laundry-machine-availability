@@ -106,37 +106,30 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a Git
 
 ### Ask Siri
 
-Each person who signs up at `/sms` gets their own Siri setup code, so the shortcut you share never holds the household access code. The store keeps only a hash of each code; signing up again replaces it, and deleting a number (see [Deleting a number](#deleting-a-number)) turns it off. Build the shortcut once on an iPhone, iPad or Mac, share it, and the sign-up page sends everyone to it:
+Say "Hey Siri, is the washing machine available?" and Siri reads the status, like "The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM." To get a text when a cycle is done, text the service and reply yes to its offer.
 
-1. Open the Shortcuts app, tap **+**, and name the shortcut **Is the washing machine available**. Siri listens for the name, so pick words people will say.
-2. Add the action **Text** and leave it empty. It will hold the person's setup code.
-3. Add the action **Get Contents of URL**. Set the URL to your `/status` address, like `https://<your domain>/status`. Tap the arrow beside it, leave Method as **GET**, and under Headers add one: key `Authorization`, value `Bearer ` (one space after it) followed by the **Text** variable from step 2.
-4. Add the action **Show Result** and leave it showing **Contents of URL**. Siri reads the result aloud when asked by voice, and shows it when the shortcut is tapped.
-5. To offer a text when a running cycle is done, add these after **Show Result**:
-   - **If**, with **Contents of URL** **contains** `in use`.
-   - Inside it, **Choose from Menu** with the prompt `Want a text when this cycle is done?` and two items, **Yes** and **No**.
-   - Under **Yes**: **Send Message** with the text `YES` to the number you text for the status, and turn off **Show When Run** so it sends without asking.
-   - Leave **No** empty.
+Each person who signs up at `/sms` gets their own Siri setup code, so the shared shortcut never holds the household access code. The store keeps only a hash of each code. Signing up again replaces it, and deleting a number (see [Deleting a number](#deleting-a-number)) turns it off.
 
-   The YES goes from the person's own phone, the same as replying to a text, so only a number that signed up can ask, and only for itself. The reply comes back as a text: "Got it. Will text you when this cycle finishes."
+**Build the shortcut once** in the Shortcuts app on an iPhone, iPad or Mac. Tap **+**, name it **Is the washing machine available** (Siri listens for the name), and add three actions:
 
-6. Open the shortcut's settings (the **i** button), choose **Set Up Import Questions**, and add one for the **Text** action from step 2, asking `Paste the setup code from the sign-up page`. Then share the shortcut with **Copy iCloud Link**.
-7. Set the link on the Worker, so the sign-up page shows the Siri step:
+1. **Text**, left empty. It holds the person's setup code.
+2. **Get Contents of URL**, with the URL `https://<your domain>/status`. Under Headers, add `Authorization` with the value `Bearer ` (one space after it) followed by the **Text** from step 1.
+3. **Show Result**, showing **Contents of URL**. Siri reads it aloud.
+
+**Share it:**
+
+1. In the shortcut's settings (the **i** button), choose **Set Up Import Questions** and add one for the **Text** from step 1: `Paste the setup code from the sign-up page`.
+2. Choose **Copy iCloud Link** and set it on the Worker:
 
    ```sh
    npx wrangler secret put SHORTCUT_URL --config worker/wrangler.toml
    ```
 
-   It must start with `https://www.icloud.com/shortcuts/`; without it, sign-up skips the Siri step and makes no codes.
+   The link must start with `https://www.icloud.com/shortcuts/`. Until it is set, sign-up skips the Siri step and makes no codes.
 
-8. Sign up at `/sms` on the iPhone. The Siri step's button copies the code and opens the shortcut; paste the code when Shortcuts asks. Then say "Hey Siri, is the washing machine available?" You should hear one of the same answers the texts give, like "The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM."
+**Add it on each phone:** sign up at `/sms`. The Siri step's button copies the code and opens the shortcut, so paste the code when Shortcuts asks. The shortcut then also works on that person's Mac, iPad and Apple Watch through iCloud.
 
-Shortcuts syncs through iCloud, so the shortcut also runs on that person's Mac, iPad and Apple Watch. The YES text always goes from their iPhone's number, which is the one that must be signed up:
-
-- **Mac or iPad:** turn on Text Message Forwarding for it on the iPhone (Settings > Apps > Messages > Text Message Forwarding). The service's number is a plain SMS number, so the text is relayed through the iPhone, which must be on and online.
-- **Apple Watch:** the text goes through the paired iPhone, or over the Watch's own cellular connection if it has one.
-
-If Siri says "Send the access code as an Authorization: Bearer header", the code is missing or no longer works, for example after signing up again. Sign up again at `/sms` and add the shortcut again with the new code. If you change the shortcut, share a new iCloud link and update `SHORTCUT_URL`.
+If Siri says "Send the access code as an Authorization: Bearer header", the code is missing or was replaced by a newer sign-up. Sign up again and add the shortcut with the new code. If you change the shortcut, share a new link and update `SHORTCUT_URL`.
 
 ### Texting
 
