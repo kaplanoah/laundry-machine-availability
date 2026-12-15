@@ -1,3 +1,4 @@
+import { forgetSiriCode } from "./siri-codes.js";
 import { forgetWatch } from "./watches.js";
 
 /**
@@ -151,7 +152,7 @@ export function readTextingStatus(sql, phoneNumber) {
 }
 
 /**
- * Deletes everything kept about a number: its consents, any opt-out, and whether it was greeted or sent a confirmation, and any open watch or offer of one. With no consent left, the
+ * Deletes everything kept about a number: its consents, any opt-out, and whether it was greeted or sent a confirmation, its Siri setup code, and any open watch or offer of one. With no consent left, the
  * number gets no replies. Returns how many records were deleted.
  * @param {import("./attempts.js").SqlStorage} sql
  * @param {string} phoneNumber
@@ -170,5 +171,13 @@ export function forgetPhoneNumber(sql, phoneNumber) {
     .exec("DELETE FROM sms_confirmations WHERE phone_number = ? RETURNING 1", phoneNumber)
     .toArray();
   const watches = forgetWatch(sql, phoneNumber);
-  return consents.length + optOuts.length + introductions.length + confirmations.length + watches;
+  const siriCodes = forgetSiriCode(sql, phoneNumber);
+  return (
+    consents.length +
+    optOuts.length +
+    introductions.length +
+    confirmations.length +
+    watches +
+    siriCodes
+  );
 }

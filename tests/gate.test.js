@@ -45,3 +45,22 @@ test("holds off an address after too many wrong codes, even with the right one",
   assert.equal(await checkCode(createAttempt({ store })), "held-off");
   assert.equal(await checkCode(createAttempt({ store, address: "198.51.100.2" })), "allowed");
 });
+
+test("allows someone's own code, and counts wrong ones against the same limit", async () => {
+  const store = createFakeStore().store;
+  const isPersonalCode = async (/** @type {string} */ code) => code === "PERSONAL";
+  assert.equal(
+    await checkCode(createAttempt({ code: "PERSONAL", store, isPersonalCode })),
+    "allowed",
+  );
+  for (let attempt = 0; attempt < MAX_FAILED_ATTEMPTS; attempt += 1) {
+    assert.equal(
+      await checkCode(createAttempt({ code: "guess", store, isPersonalCode })),
+      "wrong-code",
+    );
+  }
+  assert.equal(
+    await checkCode(createAttempt({ code: "PERSONAL", store, isPersonalCode })),
+    "held-off",
+  );
+});

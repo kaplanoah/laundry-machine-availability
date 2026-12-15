@@ -32,7 +32,10 @@ for (const [scheme, palette] of Object.entries(PALETTES)) {
   test(`the ${scheme} colors are readable and the fields' edges are clear`, () => {
     for (const color of [palette.text, palette.accent, palette.error, palette.muted]) {
       assert.ok(findContrast(color, palette.background) >= 4.5, `${color} text`);
+      assert.ok(findContrast(color, palette.field) >= 4.5, `${color} text on a card`);
+      assert.ok(findContrast(color, palette.tint) >= 4.5, `${color} text on a tint`);
     }
+    assert.ok(findContrast(palette.onAccent, palette.accentHover) >= 4.5, "hovered button text");
     assert.ok(findContrast(palette.text, palette.field) >= 4.5, "typed text");
     assert.ok(findContrast(palette.onAccent, palette.accent) >= 4.5, "button text");
     for (const edge of [palette.border, palette.accent, palette.error]) {
@@ -45,7 +48,11 @@ for (const [scheme, palette] of Object.entries(PALETTES)) {
 test("text fields have a thin, clean outline", async () => {
   const page = await answerPage("Test", "<p>Hi</p>").text();
   assert.match(page, /input\[type="password"\] \{[^}]*border: 1px solid var\(--border\)/);
-  assert.equal(PALETTES.light.border, "#8e8e93");
+  // Focus thickens the field's own border to 2px instead of adding a ring around it.
+  assert.match(
+    page,
+    /input\[type="password"\]:focus \{ outline: none; border-color: var\(--accent\); box-shadow: inset 0 0 0 1px var\(--accent\); \}/,
+  );
 });
 
 test("the Tabler checkmark is centered in its box", async () => {
@@ -60,7 +67,10 @@ test("gives shared pages a skip link and a main landmark", async () => {
   const page = await answerPage("Test", "<h1>Example page</h1>").text();
   assert.match(page, /<a class="skip-link" href="#main">Skip to main content<\/a>/);
   assert.match(page, /<main id="main" tabindex="-1">\s*<h1>Example page<\/h1>\s*<\/main>/);
-  assert.match(page, /<footer><nav aria-label="Footer">/);
+  assert.match(
+    page,
+    /<footer><nav aria-label="Footer"><a href="\/privacy">Privacy Policy<\/a> <a href="\/terms">Terms &amp; Conditions<\/a><\/nav><\/footer>/,
+  );
 });
 
 test("links to the browser icons and allows them through its content policy", async () => {

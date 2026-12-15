@@ -193,11 +193,14 @@ test("records a complete sign-up with its time and the exact consent words", asy
   const env = { ...createEnv(), STORE: store.binding };
   const response = await answerRequest(createSignUp(COMPLETE_SIGN_UP), env, NOW);
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /You're signed up/);
+  assert.match(await response.text(), /<title>You&#39;re signed up<\/title>/);
   const [consent] = readConsents(store);
   assert.equal(consent.phone_number, "+12125550123");
   assert.equal(consent.consented_at, NOW);
-  assert.match(String(consent.consent_text), /^I agree to receive text messages from Alex Sample/);
+  assert.equal(
+    consent.consent_text,
+    "I agree to receive text messages answering my questions about whether the washing machine is free. Messages are sent only in reply to texts you send, usually one reply per text, up to a few per day. Message and data rates may apply. Reply STOP to opt out, HELP for help.",
+  );
 });
 
 test("records nothing when a box is unchecked, the number is wrong, or the code is wrong", async () => {
@@ -234,7 +237,7 @@ test("a sign-up gets a text confirming it, and the page says so", async () => {
   const fake = createFakeFetch();
   const response = await answerRequest(createSignUp(COMPLETE_SIGN_UP), env, NOW, fake.fetcher);
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /We just texted you to confirm/);
+  assert.match(await response.text(), /A text confirming the sign-up is on its way/);
   assert.equal(fake.requests.length, 1);
   assert.equal(new URLSearchParams(String(fake.requests[0].init.body)).get("To"), "+12125550123");
 });
@@ -250,7 +253,7 @@ test("a sign-up still succeeds when the confirmation text fails or isn't set up"
     failing.fetcher,
   );
   assert.equal(failed.status, 200);
-  assert.doesNotMatch(await failed.text(), /We just texted you/);
+  assert.doesNotMatch(await failed.text(), /on its way/);
 
   const unused = createFakeFetch();
   const without = await answerRequest(
@@ -261,6 +264,68 @@ test("a sign-up still succeeds when the confirmation text fails or isn't set up"
   );
   assert.equal(without.status, 200);
   assert.equal(unused.requests.length, 0);
+});
+
+const SHORTCUT_URL = "https://www.icloud.com/shortcuts/0123456789abcdef";
+
+/** @param {string} page */
+function readSiriCode(page) {
+  return page.match(/id="siri-code">([^<]+)</)?.[1] ?? "";
+}
+
+test("a sign-up gets its own Siri setup code, which then answers the status", async () => {
+  const env = { ...createEnv(), SHORTCUT_URL };
+  const page = await (await answerRequest(createSignUp(COMPLETE_SIGN_UP), env, NOW)).text();
+  assert.ok(page.includes(`href="${SHORTCUT_URL}" data-copy="siri-code"`));
+  const code = readSiriCode(page);
+  assert.match(code, /^\w{4}-\w{4}-\w{4}-\w{4}$/);
+  const status = await answerRequest(createRequest("/status", { code }), env, NOW);
+  assert.equal(status.status, 200);
+  assert.match(await status.text(), /^The sensor hasn't reported yet/);
+});
+
+test("signing up again replaces the Siri code, and forgetting the number turns it off", async () => {
+  const env = { ...createEnv(), SHORTCUT_URL, ADMIN_CODE: "a".repeat(16) };
+  const signUp = async () =>
+    readSiriCode(await (await answerRequest(createSignUp(COMPLETE_SIGN_UP), env, NOW)).text());
+  const status = async (/** @type {string} */ code) =>
+    (await answerRequest(createRequest("/status", { code }), env, NOW)).status;
+  const first = await signUp();
+  const second = await signUp();
+  assert.equal(await status(first), 401);
+  assert.equal(await status(second), 200);
+  await env.STORE.getByName().forgetPhoneNumber("+12125550123");
+  assert.equal(await status(second), 401);
+});
+
+test("without a shortcut link, sign-up has no Siri step and makes no code", async () => {
+  const store = createFakeStore();
+  const env = { ...createEnv(), STORE: store.binding, SHORTCUT_URL: "https://example.com/x" };
+  const form = await (await answerRequest(createRequest("/sms"), env, NOW)).text();
+  assert.doesNotMatch(form, /Siri/);
+  const page = await (await answerRequest(createSignUp(COMPLETE_SIGN_UP), env, NOW)).text();
+  assert.doesNotMatch(page, /Siri|siri-code/);
+  assert.deepEqual(store.sql.exec("SELECT * FROM siri_codes").toArray(), []);
+});
+
+test("signing up again after STOP says to text START", async () => {
+  const store = createFakeStore();
+  const env = { ...createEnv(), STORE: store.binding, TEXTING_NUMBER: "(212) 555-0199" };
+  await answerRequest(createSignUp(COMPLETE_SIGN_UP), env, NOW);
+  await store.store.recordOptOut("+12125550123", NOW);
+  const page = await (await answerRequest(createSignUp(COMPLETE_SIGN_UP), env, NOW)).text();
+  assert.match(page, /Turn texts back on/);
+  assert.match(page, /href="sms:\+12125550199\?&amp;body=START"/);
+});
+
+test("the setup page loads its script and the Inter font from the site itself", async () => {
+  const response = await answerRequest(createSignUp(COMPLETE_SIGN_UP), createEnv(), NOW);
+  const policy = response.headers.get("Content-Security-Policy") ?? "";
+  assert.match(policy, /script-src 'self'/);
+  assert.match(policy, /font-src 'self'/);
+  const page = await response.text();
+  assert.match(page, /<script src="\/setup\.js" defer><\/script>/);
+  assert.match(page, /url\("\/fonts\/inter\.woff2"\)/);
 });
 
 test("a missing box shows its own error and keeps everything else that was entered", async () => {

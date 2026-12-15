@@ -6,6 +6,7 @@ import { readClientAddress } from "./request.js";
 import { answerCodeRefusal, answerText } from "./responses.js";
 import { readPhraser } from "./claude-phrasing.js";
 import { phraseStatus } from "./phrase-status.js";
+import { isSiriCodeKnown } from "./siri-codes.js";
 
 /** @type {import("./responses.js").CodeKind} */
 const ACCESS_CODE_KIND = {
@@ -15,7 +16,8 @@ const ACCESS_CODE_KIND = {
 };
 
 /**
- * Answers whether the washing machine is available, to a client with the household's access code.
+ * Answers whether the washing machine is available, to a client with the household's access code
+ * or someone's own Siri setup code.
  * @param {Request} request
  * @param {import("./env.js").Env} env
  * @param {number} now
@@ -30,6 +32,7 @@ export async function answerStatus(request, env, now, fetcher) {
     address: readClientAddress(request),
     store,
     now,
+    isPersonalCode: (code) => isSiriCodeKnown(store, code),
   });
   if (access !== "allowed") return answerCodeRefusal(access, ACCESS_CODE_KIND);
   const status = await store.readMachineStatus(WASHER_SENSOR_ID, now);
