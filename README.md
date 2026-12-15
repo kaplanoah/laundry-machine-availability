@@ -118,8 +118,8 @@ Each person who signs up at `/sms` gets their own Siri setup code, so the shared
 
 **Share it:**
 
-1. In the shortcut's settings (the **i** button), choose **Set Up Import Questions** and add one for the **Text** from step 1: `Paste the setup code from the sign-up page`.
-2. Choose **Copy iCloud Link** and set it on the Worker:
+1. In the shortcut's settings (the **i** button), choose **Import Questions** and add one for the **Text** from step 1: `Paste the setup code from the sign-up page`.
+2. Choose **Copy iCloud Link** and save it on the Worker as `SHORTCUT_URL`. Either add it in the Cloudflare dashboard (Workers & Pages > laundry-machine-availability > Settings > Variables and Secrets > Add, type **Secret**), or run:
 
    ```sh
    npx wrangler secret put SHORTCUT_URL --config worker/wrangler.toml
