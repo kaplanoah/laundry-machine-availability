@@ -132,21 +132,27 @@ for (const name of engineNames) {
 
     test("the browser reads the phone as a phone number and the code as an existing password", async () => {
       const page = await openPage("/sign-up");
-      const fields = await page.$eval("#sign-up-form", (form) =>
-        [...form.querySelectorAll("input:not([type=checkbox])")].map((element) => {
-          const input = /** @type {HTMLInputElement} */ (element);
-          return {
-            name: input.name,
-            type: input.type,
-            autocomplete: input.autocomplete,
-            rendered: input.getClientRects().length > 0,
-            tabIndex: input.tabIndex,
-            description: (input.getAttribute("aria-describedby") ?? "")
-              .split(" ")
-              .filter(Boolean)
-              .map((id) => document.getElementById(id)?.textContent ?? ""),
-          };
-        }),
+      // Firefox doesn't reflect autofill tokens in the autocomplete property, so read the
+      // attribute there; the others return the token only if they understood it.
+      const readsTokens = name !== "firefox";
+      const fields = await page.$eval(
+        "#sign-up-form",
+        (form, readsTokens) =>
+          [...form.querySelectorAll("input:not([type=checkbox])")].map((element) => {
+            const input = /** @type {HTMLInputElement} */ (element);
+            return {
+              name: input.name,
+              type: input.type,
+              autocomplete: readsTokens ? input.autocomplete : input.getAttribute("autocomplete"),
+              rendered: input.getClientRects().length > 0,
+              tabIndex: input.tabIndex,
+              description: (input.getAttribute("aria-describedby") ?? "")
+                .split(" ")
+                .filter(Boolean)
+                .map((id) => document.getElementById(id)?.textContent ?? ""),
+            };
+          }),
+        readsTokens,
       );
       assert.deepEqual(fields, [
         {
