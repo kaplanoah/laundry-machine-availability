@@ -44,9 +44,9 @@ const EXTERNAL_LINK_ICON =
   '<svg class="action-icon" data-tabler-icon="external-link" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6"/><path d="M11 13l9 -9"/><path d="M15 4h5v5"/></svg>';
 
 /**
- * A fixed, hidden username for the access code, so iPhone AutoFill pairs the saved code with it
- * instead of treating the phone number field as the login's username and hiding phone numbers.
- * Kept out of view and out of the tab order rather than display: none, which AutoFill skips.
+ * A fixed, hidden username for the access code, so password managers save and fill the code under
+ * it rather than under the phone number. Kept out of view and out of the tab order rather than
+ * display: none, which AutoFill skips.
  */
 const HOUSEHOLD_USERNAME =
   '<input class="visually-hidden" type="text" name="username" autocomplete="username" value="household" tabindex="-1" aria-hidden="true" readonly>';
@@ -101,8 +101,8 @@ function describeFieldError(id, error, hintId) {
 }
 
 const SIGN_UP_FIELDS = /** @type {const} */ ([
-  ["phoneNumber", "phone"],
   ["code", "password"],
+  ["phoneNumber", "phone"],
   ["smsConsent", "sms-consent"],
   ["policyConsent", "policy-consent"],
 ]);
@@ -130,6 +130,10 @@ ${formError}${links}
 const writeChecked = (checked) => (checked ? " checked" : "");
 
 /**
+ * The access code comes before the phone number. Every iPhone browser but Safari uses WebKit's own
+ * AutoFill pairing, which takes a text field followed in tab order by a password field as a
+ * login's username (computeAutofillElements in WebKit's AutofillElements.cpp), and then offers
+ * passwords instead of phone numbers in it.
  * @param {{ values?: Omit<SignUpValues, "code">, errors?: SignUpErrors, hasSiri?: boolean }} [state]
  *   What the last submission held, what was wrong with it, and whether a Siri step follows.
  */
@@ -144,16 +148,16 @@ ${writeProgress(listSteps(hasSiri), 0)}
 ${writeSignUpErrors(errors)}
 <form id="sign-up-form" method="post" action="/sms">
 <div class="field">
-<label for="phone">Your phone number</label>
-<input id="phone" name="phone" type="tel" autocomplete="tel" required value="${escapeHtml(values.phoneNumber)}"${phone.attributes}>
-${phone.html}
-</div>
-<div class="field">
 ${HOUSEHOLD_USERNAME}
 <label for="password">Household access code</label>
 <p class="hint" id="password-hint">${ACCESS_CODE_HINT}</p>
 <input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required value=""${code.attributes}>
 ${code.html}
+</div>
+<div class="field">
+<label for="phone">Your phone number</label>
+<input id="phone" name="phone" type="tel" autocomplete="tel" required value="${escapeHtml(values.phoneNumber)}"${phone.attributes}>
+${phone.html}
 </div>
 <label class="check"><input type="checkbox" id="sms-consent" name="sms_consent" value="yes" required${writeChecked(values.smsConsent)}${smsConsent.attributes}><span>${escapeHtml(SMS_CONSENT_TEXT)}</span></label>
 ${smsConsent.html}

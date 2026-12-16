@@ -101,6 +101,13 @@ test("the access code is asked for as an existing password, with a hint that say
   assert.match(page, /<form id="sign-up-form" method="post" action="\/sms">/);
 });
 
+test("the error summary lists problems in the order of the fields", () => {
+  const page = writeSignUpPage({
+    errors: { phoneNumber: "Enter a phone number.", code: "Enter the code." },
+  });
+  assert.ok(page.indexOf('href="#password"') < page.indexOf('href="#phone"'));
+});
+
 test("a wrong access code is described by both its hint and its error", () => {
   const page = writeSignUpPage({ errors: { code: "Check the code." } });
   assert.match(
@@ -174,12 +181,12 @@ test("writes the texting number the way people read it", () => {
   assert.equal(writeReadableNumber("+12125550199"), "(212) 555-0199");
 });
 
-test("pairs the access code with a hidden fixed username, so the phone field stays a phone field", () => {
+test("pairs the access code with a hidden fixed username, and asks for it before the phone number", () => {
   const page = writeSignUpPage();
   const username = page.match(/<input [^>]*autocomplete="username"[^>]*>/)?.[0] ?? "";
   assert.match(username, /class="visually-hidden"/);
   assert.match(username, /tabindex="-1" aria-hidden="true" readonly/);
   assert.ok(page.indexOf('autocomplete="username"') < page.indexOf('id="password"'));
-  assert.ok(page.indexOf('autocomplete="tel"') < page.indexOf('autocomplete="username"'));
+  assert.ok(page.indexOf('id="password"') < page.indexOf('autocomplete="tel"'));
   assert.equal(page.match(/autocomplete="username"/g)?.length, 1);
 });
