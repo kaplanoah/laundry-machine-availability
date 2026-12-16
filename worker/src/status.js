@@ -13,6 +13,8 @@ const ACCESS_CODE_KIND = {
   secretName: "ACCESS_CODE",
   label: "access code",
   readmeSection: "Setup",
+  wrongCodeText:
+    "That code isn't right. A Siri setup code stops working when the same phone number signs up again. Sign up again and paste the new code into the shortcut.",
 };
 
 /**

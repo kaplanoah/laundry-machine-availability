@@ -37,6 +37,8 @@ export function answerTwiml(twiml) {
  * @property {string} secretName The Worker secret that holds it, like ACCESS_CODE.
  * @property {string} label What people call it, like "access code".
  * @property {string} readmeSection The README section that explains setting it.
+ * @property {string} wrongCodeText What to say when a code was sent but isn't right, with how to
+ *   fix it, so it isn't mistaken for a missing one.
  */
 
 /**
@@ -56,7 +58,9 @@ export function answerCodeRefusal(outcome, kind) {
       "Retry-After": String(FAILURE_WINDOW_MS / 1000),
     });
   }
-  return answerText(`Send the ${kind.label} as an Authorization: Bearer header.`, 401, {
-    "WWW-Authenticate": "Bearer",
-  });
+  const text =
+    outcome === "no-code"
+      ? `Send the ${kind.label} as an Authorization: Bearer header.`
+      : kind.wrongCodeText;
+  return answerText(text, 401, { "WWW-Authenticate": "Bearer" });
 }

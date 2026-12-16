@@ -10,6 +10,7 @@ const ADMIN_CODE_KIND = {
   secretName: "ADMIN_CODE",
   label: "admin code",
   readmeSection: "Deleting a number",
+  wrongCodeText: "That admin code isn't right. Check it against the Worker's ADMIN_CODE secret.",
 };
 
 /**

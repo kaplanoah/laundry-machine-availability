@@ -1,6 +1,6 @@
 import { MIN_ACCESS_CODE_LENGTH, isAccessCodeCorrect } from "./access.js";
 
-/** @typedef {"allowed" | "not-set-up" | "held-off" | "wrong-code"} AccessOutcome */
+/** @typedef {"allowed" | "not-set-up" | "held-off" | "no-code" | "wrong-code"} AccessOutcome */
 
 /**
  * One try at a code, with everything the check needs handed in so tests can supply each part.
@@ -34,10 +34,8 @@ export async function checkCode({
   if (!expectedCode || expectedCode.length < MIN_ACCESS_CODE_LENGTH) return "not-set-up";
   const attemptId = await store.beginAttempt(codeName, address, now);
   if (attemptId === null) return "held-off";
-  if (
-    code !== null &&
-    ((await isAccessCodeCorrect(code, expectedCode)) || (await isPersonalCode?.(code)))
-  ) {
+  if (code === null) return "no-code";
+  if ((await isAccessCodeCorrect(code, expectedCode)) || (await isPersonalCode?.(code))) {
     await store.forgetAttempt(attemptId);
     return "allowed";
   }
