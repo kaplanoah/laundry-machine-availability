@@ -1,5 +1,6 @@
 import { escapeHtml } from "./html.js";
 import { FIRST_QUESTION, SIGN_UP_TITLE, SMS_CONSENT_TEXT } from "./pages.js";
+import { writeStepNumber } from "./step-numbers.js";
 
 /**
  * What a person entered on the sign-up form, kept when the form comes back so nothing they did
@@ -50,6 +51,12 @@ const EXTERNAL_LINK_ICON =
 const HOUSEHOLD_USERNAME =
   '<input class="visually-hidden" type="text" name="username" autocomplete="username" value="household" tabindex="-1" aria-hidden="true" readonly>';
 
+/**
+ * Says the code already exists. Password managers are told the same by
+ * autocomplete="current-password", so they offer a saved code rather than a new one.
+ */
+const ACCESS_CODE_HINT = "Use the code you were given, not a new password.";
+
 /** Said after a link that opens a new tab, for people who can't see that it did. */
 const NEW_TAB_NOTE = '<span class="visually-hidden"> (opens in a new tab)</span>';
 
@@ -63,7 +70,7 @@ export function writeProgress(steps, current) {
   const items = steps.map((name, index) => {
     const state =
       index < current ? ' class="done"' : index === current ? ' aria-current="step"' : "";
-    const mark = index < current ? CHECK_ICON : `<span class="step-number">${index + 1}</span>`;
+    const mark = index < current ? CHECK_ICON : writeStepNumber(index + 1);
     const done = index < current ? '<span class="visually-hidden">, done</span>' : "";
     const step = name === SIRI_STEP ? ' data-siri-only=""' : "";
     return `<li${state}${step}><span class="step-mark" aria-hidden="true">${mark}</span><span>${name}${done}</span></li>`;
@@ -77,14 +84,18 @@ function listSteps(hasSiri) {
 }
 
 /**
- * A field's error message, and the attributes that tie it to the field for screen readers.
+ * A field's error message, and the attributes that tie it and any hint to the field for screen
+ * readers.
  * @param {string} id The field's id.
  * @param {string | undefined} error
+ * @param {string} [hintId] The id of the field's hint, if it has one.
  */
-function describeFieldError(id, error) {
-  if (error === undefined) return { attributes: "", html: "" };
+function describeFieldError(id, error, hintId) {
+  const described = [hintId, error === undefined ? undefined : `${id}-error`].filter(Boolean);
+  const describedBy = described.length > 0 ? ` aria-describedby="${described.join(" ")}"` : "";
+  if (error === undefined) return { attributes: describedBy, html: "" };
   return {
-    attributes: ` aria-invalid="true" aria-describedby="${id}-error"`,
+    attributes: ` aria-invalid="true"${describedBy}`,
     html: `<p class="error" id="${id}-error">${escapeHtml(error)}</p>`,
   };
 }
@@ -124,14 +135,14 @@ const writeChecked = (checked) => (checked ? " checked" : "");
  */
 export function writeSignUpPage({ values = EMPTY_SIGN_UP, errors = {}, hasSiri = false } = {}) {
   const phone = describeFieldError("phone", errors.phoneNumber);
-  const code = describeFieldError("password", errors.code);
+  const code = describeFieldError("password", errors.code, "password-hint");
   const smsConsent = describeFieldError("sms-consent", errors.smsConsent);
   const policyConsent = describeFieldError("policy-consent", errors.policyConsent);
   return `<section class="screen" aria-labelledby="sign-up-title">
 ${writeProgress(listSteps(hasSiri), 0)}
 <h1 id="sign-up-title">${SIGN_UP_TITLE}</h1>
 ${writeSignUpErrors(errors)}
-<form method="post" action="/sms">
+<form id="sign-up-form" method="post" action="/sms">
 <div class="field">
 <label for="phone">Your phone number</label>
 <input id="phone" name="phone" type="tel" autocomplete="tel" required value="${escapeHtml(values.phoneNumber)}"${phone.attributes}>
@@ -140,7 +151,8 @@ ${phone.html}
 <div class="field">
 ${HOUSEHOLD_USERNAME}
 <label for="password">Household access code</label>
-<input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required value=""${code.attributes}>
+<p class="hint" id="password-hint">${ACCESS_CODE_HINT}</p>
+<input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required value=""${code.attributes}>
 ${code.html}
 </div>
 <label class="check"><input type="checkbox" id="sms-consent" name="sms_consent" value="yes" required${writeChecked(values.smsConsent)}${smsConsent.attributes}><span>${escapeHtml(SMS_CONSENT_TEXT)}</span></label>

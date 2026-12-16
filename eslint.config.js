@@ -24,4 +24,9 @@ export default [
     files: ["tests/**/*.js", "scripts/**/*.js", "*.js"],
     languageOptions: { globals: { ...globals.node } },
   },
+  {
+    // Their callbacks to page.evaluate run in the browser.
+    files: ["tests/browser/**/*.js"],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
 ];

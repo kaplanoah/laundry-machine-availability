@@ -75,8 +75,8 @@ const STYLE = `
   .progress li:not(:last-child)::after { content: ""; position: absolute; top: calc(0.75rem - 0.5px); left: calc(50% + 0.75rem + 6px); right: calc(-50% + 0.75rem + 6px); height: 1px; background: var(--rule); }
   .progress li.done::after { background: var(--accent); }
   .progress [aria-current="step"] { color: var(--accent); font-weight: 600; }
-  .step-mark { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid var(--rule); border-radius: 50%; background: var(--field); color: var(--muted); font-size: 0.71875rem; font-weight: 600; line-height: 1; }
-  .step-number { display: block; font-variant-numeric: tabular-nums; text-box: trim-both cap alphabetic; }
+  .step-mark { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid var(--rule); border-radius: 50%; background: var(--field); color: var(--muted); font-size: 0.71875rem; }
+  .step-number { display: block; }
   .progress [aria-current="step"] .step-mark { border-color: var(--accent); background: var(--accent); color: var(--onAccent); }
   .done .step-mark { border: 1.5px solid var(--accent); color: var(--accent); }
   .step-icon { width: 0.85rem; height: 0.85rem; }
@@ -87,6 +87,7 @@ const STYLE = `
   .error-summary a:hover { text-decoration: underline; }
   .field { margin-top: 1rem; }
   .field label { display: block; margin-bottom: 0.25rem; font-weight: 650; }
+  .screen .hint { margin: -0.05rem 0 0.4rem; color: var(--muted); font-size: 0.875rem; }
   input[type="tel"], input[type="password"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-height: 44px; padding: 0.5rem 0.65rem; font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--border); border-radius: 7px; }
   input[type="tel"]:focus, input[type="password"]:focus { outline: none; border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
   input[aria-invalid="true"] { border-color: var(--error); }

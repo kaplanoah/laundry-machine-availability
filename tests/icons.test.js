@@ -22,6 +22,15 @@ function readShape(markup) {
 }
 
 /**
+ * Whether an SVG draws text in the site's font rather than an icon, like the step numbers in
+ * `worker/src/step-numbers.js`.
+ * @param {string} attributes The SVG's opening tag.
+ */
+function isFontGlyph(attributes) {
+  return /\bdata-font-glyph="inter"/.test(attributes);
+}
+
+/**
  * @param {string} svg
  * @param {string} file
  */
@@ -33,7 +42,7 @@ function describeIconProblem(svg, file) {
     const tile = shape.match(/^<rect\b[^>]*\/><g\b([^>]*)>([\s\S]*)<\/g>$/);
     if (!tile) return "the favicon needs one blue tile and the Tabler wash icon";
     [, attributes, shape] = tile;
-  } else if (!/\bviewBox=/.test(attributes)) {
+  } else if (!/\bviewBox=/.test(attributes) || isFontGlyph(attributes)) {
     return null;
   }
   const [, , name] = attributes.match(/\bdata-tabler-icon=(["'])([a-z0-9-]+)\1/) ?? [];
@@ -91,6 +100,8 @@ test("rejects modified paths, unnamed icons, and extra shapes in inline or encod
   assert.match(describeIconProblem(changed, "worker/public/check.svg") ?? "", /do not match/);
   assert.match(describeIconProblem(unnamed, "worker/public/check.svg") ?? "", /name a Tabler/);
   assert.match(describeIconProblem(extra, "worker/public/check.svg") ?? "", /do not match/);
+  const glyph = unnamed.replace("<svg ", '<svg data-font-glyph="inter" ');
+  assert.equal(describeIconProblem(glyph, "worker/public/check.svg"), null);
   assert.match(
     listIconProblems({
       path: "worker/public/style.css",
