@@ -176,7 +176,7 @@ function createSignUp(fields, address = "203.0.113.7") {
 
 const COMPLETE_SIGN_UP = {
   phone: "(212) 555-0123",
-  code: ACCESS_CODE,
+  password: ACCESS_CODE,
   sms_consent: "yes",
   policy_consent: "yes",
 };
@@ -234,7 +234,7 @@ test("records nothing when a box is unchecked, the number is wrong, or the code 
     assert.match(await response.text(), /class="error"/);
   }
   const wrongCode = await answerRequest(
-    createSignUp({ ...COMPLETE_SIGN_UP, code: "guess" }),
+    createSignUp({ ...COMPLETE_SIGN_UP, password: "guess" }),
     env,
     NOW,
   );
@@ -357,7 +357,7 @@ test("a missing box shows its own error and keeps everything else that was enter
   assert.equal(response.status, 400);
   const page = await response.text();
   assert.match(page, /id="phone"[^>]*value="\(212\) 555-0123"/);
-  assert.match(page, /id="code"[^>]*value=""/);
+  assert.match(page, /id="password"[^>]*value=""/);
   assert.ok(!page.includes(ACCESS_CODE));
   assert.match(page, /<input [^>]*id="policy-consent"[^>]* checked/);
   assert.match(page, /id="sms-consent-error"/);
@@ -366,14 +366,14 @@ test("a missing box shows its own error and keeps everything else that was enter
 
 test("a wrong code is cleared and marked, and the rest is kept", async () => {
   const response = await answerRequest(
-    createSignUp({ ...COMPLETE_SIGN_UP, code: "guess" }),
+    createSignUp({ ...COMPLETE_SIGN_UP, password: "guess" }),
     createEnv(),
     NOW,
   );
   assert.equal(response.status, 403);
   const page = await response.text();
-  assert.match(page, /id="code"[^>]*value=""[^>]*aria-invalid="true"/);
-  assert.match(page, /id="code-error"[^>]*>That access code isn&#39;t right/);
+  assert.match(page, /id="password"[^>]*value=""[^>]*aria-invalid="true"/);
+  assert.match(page, /id="password-error"[^>]*>That access code isn&#39;t right/);
   assert.doesNotMatch(page, /guess/);
   assert.match(page, /<input [^>]*id="sms-consent"[^>]* checked/);
   assert.match(page, /<input [^>]*id="policy-consent"[^>]* checked/);
@@ -393,7 +393,7 @@ test("answers 400, not a crash, to a sign-up that isn't a form", async () => {
 test("sign-up and status share one limit on wrong codes", async () => {
   const env = createEnv();
   for (let attempt = 0; attempt < MAX_FAILED_ATTEMPTS; attempt += 1) {
-    await answerRequest(createSignUp({ ...COMPLETE_SIGN_UP, code: "guess" }), env, NOW);
+    await answerRequest(createSignUp({ ...COMPLETE_SIGN_UP, password: "guess" }), env, NOW);
   }
   const held = await answerRequest(createRequest("/status", { code: ACCESS_CODE }), env, NOW);
   assert.equal(held.status, 429);
@@ -450,5 +450,38 @@ test("answers by text and Siri only: the old status web page is gone", async () 
   for (const path of ["/washing-machine", "/washer", "/manifest.webmanifest", "/icon.png"]) {
     const response = await answerRequest(createRequest(path), createEnv(), NOW);
     assert.equal(response.status, 404, path);
+  }
+});
+
+test("sends a page asked for over plain HTTP to its HTTPS address", async () => {
+  const response = await answerRequest(
+    new Request("http://example.com/sms?from=qr"),
+    createEnv(),
+    NOW,
+  );
+  assert.equal(response.status, 301);
+  assert.equal(response.headers.get("Location"), "https://example.com/sms?from=qr");
+});
+
+test("refuses anything but reading a page over plain HTTP, and records nothing", async () => {
+  const store = createFakeStore();
+  const env = { ...createEnv(), STORE: store.binding };
+  const request = new Request("http://example.com/sms", {
+    method: "POST",
+    body: new URLSearchParams(COMPLETE_SIGN_UP),
+  });
+  const response = await answerRequest(request, env, NOW);
+  assert.equal(response.status, 403);
+  assert.deepEqual(readConsents(store), []);
+});
+
+test("tells browsers to use only HTTPS from then on", async () => {
+  for (const path of ["/sms", "/status", "/health"]) {
+    const response = await answerRequest(createRequest(path), createEnv(), NOW);
+    assert.equal(
+      response.headers.get("Strict-Transport-Security"),
+      "max-age=31536000; includeSubDomains",
+      path,
+    );
   }
 });
