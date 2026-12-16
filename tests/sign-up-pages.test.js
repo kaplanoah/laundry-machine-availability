@@ -55,7 +55,7 @@ test("a returned form keeps what was entered and shows each error by its field",
   assert.match(page, /id="phone"[^>]*type="tel"[^>]*autocomplete="tel"[^>]*value="212-555-0123"/);
   assert.match(
     page,
-    /id="code"[^>]*type="password"[^>]*autocomplete="current-password"[^>]*value=""/,
+    /id="password"[^>]*name="password"[^>]*type="password"[^>]*autocomplete="current-password"[^>]*value=""/,
   );
   assert.match(page, /class="error-summary" tabindex="-1" autofocus/);
   assert.match(page, /<h2 id="error-title">Fix these to sign up<\/h2>/);

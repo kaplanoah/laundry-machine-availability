@@ -83,7 +83,7 @@ function describeFieldError(id, error) {
 
 const SIGN_UP_FIELDS = /** @type {const} */ ([
   ["phoneNumber", "phone"],
-  ["code", "code"],
+  ["code", "password"],
   ["smsConsent", "sms-consent"],
   ["policyConsent", "policy-consent"],
 ]);
@@ -116,7 +116,7 @@ const writeChecked = (checked) => (checked ? " checked" : "");
  */
 export function writeSignUpPage({ values = EMPTY_SIGN_UP, errors = {}, hasSiri = false } = {}) {
   const phone = describeFieldError("phone", errors.phoneNumber);
-  const code = describeFieldError("code", errors.code);
+  const code = describeFieldError("password", errors.code);
   const smsConsent = describeFieldError("sms-consent", errors.smsConsent);
   const policyConsent = describeFieldError("policy-consent", errors.policyConsent);
   return `<section class="screen" aria-labelledby="sign-up-title">
@@ -130,8 +130,8 @@ ${writeSignUpErrors(errors)}
 ${phone.html}
 </div>
 <div class="field">
-<label for="code">Household access code</label>
-<input id="code" name="code" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required value=""${code.attributes}>
+<label for="password">Household access code</label>
+<input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required value=""${code.attributes}>
 ${code.html}
 </div>
 <label class="check"><input type="checkbox" id="sms-consent" name="sms_consent" value="yes" required${writeChecked(values.smsConsent)}${smsConsent.attributes}><span>${escapeHtml(SMS_CONSENT_TEXT)}</span></label>

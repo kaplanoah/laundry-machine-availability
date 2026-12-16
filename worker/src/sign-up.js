@@ -17,7 +17,8 @@ import { readTwilioSender } from "./twilio-send.js";
 function readSignUpValues(form) {
   return {
     phoneNumber: String(form.get("phone") ?? ""),
-    code: String(form.get("code") ?? ""),
+    // Named "password", not "code", so phones offer saved passwords here rather than texted codes.
+    code: String(form.get("password") ?? ""),
     smsConsent: form.get("sms_consent") === "yes",
     policyConsent: form.get("policy_consent") === "yes",
   };
