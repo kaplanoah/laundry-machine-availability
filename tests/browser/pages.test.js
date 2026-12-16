@@ -155,14 +155,6 @@ for (const name of engineNames) {
         readsTokens,
       );
       assert.deepEqual(fields, [
-        {
-          name: "phone",
-          type: "tel",
-          autocomplete: "tel",
-          rendered: true,
-          tabIndex: 0,
-          description: [],
-        },
         // Password managers pair the code with this, not with the phone number. AutoFill skips
         // fields that aren't rendered, so it is hidden from view rather than with display: none.
         {
@@ -181,7 +173,47 @@ for (const name of engineNames) {
           tabIndex: 0,
           description: ["Use the code you were given, not a new password."],
         },
+        {
+          name: "phone",
+          type: "tel",
+          autocomplete: "tel",
+          rendered: true,
+          tabIndex: 0,
+          description: [],
+        },
       ]);
+      await page.context().close();
+    });
+
+    // WebKit's AutoFill, which every iPhone browser but Safari relies on, takes a text field as a
+    // login's username when the next text field in tab order is a password field
+    // (computeAutofillElements in WebKit's AutofillElements.cpp). The phone field must not be one.
+    test("no text field is followed in tab order by a password field", async () => {
+      const page = await openPage("/sign-up");
+      /** @type {{ name: string, type: string }[]} */
+      const order = [];
+      for (let presses = 0; presses < 20; presses += 1) {
+        await page.keyboard.press("Tab");
+        const field = await page.evaluate(() => {
+          const active = document.activeElement;
+          return active instanceof HTMLInputElement
+            ? { name: active.name, type: active.type }
+            : null;
+        });
+        if (field && order.some(({ name }) => name === field.name)) break;
+        if (field) order.push(field);
+      }
+      const textFields = order.filter(({ type }) => type !== "checkbox");
+      assert.deepEqual(
+        textFields.map(({ name }) => name),
+        ["password", "phone"],
+      );
+      textFields.forEach((field, index) => {
+        const next = textFields[index + 1];
+        if (field.type !== "password" && next) {
+          assert.notEqual(next.type, "password", `${field.name} would be taken for a username`);
+        }
+      });
       await page.context().close();
     });
   });
