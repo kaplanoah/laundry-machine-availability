@@ -76,6 +76,7 @@ const STYLE = `
   .progress li.done::after { background: var(--accent); }
   .progress [aria-current="step"] { color: var(--accent); font-weight: 600; }
   .step-mark { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid var(--rule); border-radius: 50%; background: var(--field); color: var(--muted); font-size: 0.71875rem; font-weight: 600; line-height: 1; }
+  .step-number { display: block; font-variant-numeric: tabular-nums; text-box: trim-both cap alphabetic; }
   .progress [aria-current="step"] .step-mark { border-color: var(--accent); background: var(--accent); color: var(--onAccent); }
   .done .step-mark { border: 1.5px solid var(--accent); color: var(--accent); }
   .step-icon { width: 0.85rem; height: 0.85rem; }

@@ -80,3 +80,8 @@ test("links to the browser icons and allows them through its content policy", as
   assert.match(page, /<link rel="icon" href="\/favicon\.svg" type="image\/svg\+xml"/);
   assert.match(response.headers.get("Content-Security-Policy") ?? "", /img-src 'self'/);
 });
+
+test("centers step numbers on their cap height, not the font's line box", async () => {
+  const page = await answerPage("Test", "<p>Hi</p>").text();
+  assert.match(page, /\.step-number \{[^}]*text-box: trim-both cap alphabetic;/);
+});
