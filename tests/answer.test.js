@@ -61,7 +61,7 @@ test("refuses the status without an access code or with a wrong one", async () =
   assert.equal(wrong.status, 401);
   assert.match(await missing.text(), /^Send the access code as an Authorization: Bearer header/);
   const wrongText = await wrong.text();
-  assert.match(wrongText, /^That code isn't right\. .*signs up again/);
+  assert.match(wrongText, /^That code isn't right\. Sign up again/);
   assert.doesNotMatch(wrongText, /Washer/);
 });
 
@@ -301,7 +301,7 @@ test("a sign-up gets its own Siri setup code, which then answers the status", as
   assert.match(await status.text(), /^The sensor hasn't reported yet/);
 });
 
-test("signing up again replaces the Siri code, and forgetting the number turns it off", async () => {
+test("signing up again leaves the older Siri code working, and forgetting the number ends both", async () => {
   const env = { ...createEnv(), SHORTCUT_URL, ADMIN_CODE: "a".repeat(16) };
   const signUp = async () =>
     readSiriCode(await (await answerRequest(createSignUp(COMPLETE_SIGN_UP), env, NOW)).text());
@@ -309,12 +309,13 @@ test("signing up again replaces the Siri code, and forgetting the number turns i
     (await answerRequest(createRequest("/status", { code }), env, NOW)).status;
   const first = await signUp();
   const second = await signUp();
-  assert.equal(await status(first), 401);
-  const replaced = await answerRequest(createRequest("/status", { code: first }), env, NOW);
-  assert.match(await replaced.text(), /^That code isn't right/);
+  assert.equal(await status(first), 200);
   assert.equal(await status(second), 200);
   await env.STORE.getByName().forgetPhoneNumber("+12125550123");
+  assert.equal(await status(first), 401);
   assert.equal(await status(second), 401);
+  const forgotten = await answerRequest(createRequest("/status", { code: first }), env, NOW);
+  assert.match(await forgotten.text(), /^That code isn't right/);
 });
 
 test("without a shortcut link, sign-up has no Siri step and makes no code", async () => {
@@ -324,7 +325,7 @@ test("without a shortcut link, sign-up has no Siri step and makes no code", asyn
   assert.doesNotMatch(form, /Siri/);
   const page = await (await answerRequest(createSignUp(COMPLETE_SIGN_UP), env, NOW)).text();
   assert.doesNotMatch(page, /Siri|siri-code/);
-  assert.deepEqual(store.sql.exec("SELECT * FROM siri_codes").toArray(), []);
+  assert.deepEqual(store.sql.exec("SELECT * FROM siri_setup_codes").toArray(), []);
 });
 
 test("signing up again after STOP says to text START", async () => {

@@ -14,7 +14,12 @@ import {
 import { DETECTION_SETTINGS } from "../worker/src/detection-settings.js";
 import { createReadingsTables, readMachineStatus, recordReading } from "../worker/src/readings.js";
 import { createAlertsTable, readSensorSummaries } from "../worker/src/health.js";
-import { createSiriCodesTable, isSiriCodeSaved, saveSiriCode } from "../worker/src/siri-codes.js";
+import {
+  createSiriCodesTable,
+  forgetSiriCodes,
+  isSiriCodeSaved,
+  saveSiriCode,
+} from "../worker/src/siri-codes.js";
 import {
   claimWatchOffer,
   createWatchesTable,
@@ -64,6 +69,7 @@ export function createFakeStore() {
     readTextingStatus: (phoneNumber) => readTextingStatus(sql, phoneNumber),
     saveSiriCode: (phoneNumber, codeHash, now) => saveSiriCode(sql, phoneNumber, codeHash, now),
     isSiriCodeSaved: (codeHash) => isSiriCodeSaved(sql, codeHash),
+    forgetSiriCodes: (phoneNumber) => forgetSiriCodes(sql, phoneNumber),
     claimIntroduction: (phoneNumber, now) => claimIntroduction(sql, phoneNumber, now),
     claimConfirmation: (phoneNumber, now) => claimConfirmation(sql, phoneNumber, now),
     recordWatch: (phoneNumber, sensor, now) => recordWatch(sql, phoneNumber, sensor, now),

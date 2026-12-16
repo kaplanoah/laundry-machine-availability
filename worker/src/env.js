@@ -11,6 +11,7 @@
  * @property {(phoneNumber: string) => Promise<import("./consents.js").TextingStatus> | import("./consents.js").TextingStatus} readTextingStatus
  * @property {(phoneNumber: string, codeHash: string, now: number) => Promise<void> | void} saveSiriCode
  * @property {(codeHash: string) => Promise<boolean> | boolean} isSiriCodeSaved
+ * @property {(phoneNumber: string) => Promise<number> | number} forgetSiriCodes
  * @property {(phoneNumber: string, now: number) => Promise<boolean> | boolean} claimIntroduction
  * @property {(phoneNumber: string, now: number) => Promise<boolean> | boolean} claimConfirmation
  * @property {(phoneNumber: string, sensor: string, now: number) => Promise<void> | void} recordWatch

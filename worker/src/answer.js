@@ -1,4 +1,4 @@
-import { answerForget } from "./forget.js";
+import { answerForget, answerSiriReset } from "./forget.js";
 import { answerHealth } from "./health-check.js";
 import { answerPage } from "./html.js";
 import { answerReading } from "./incoming-reading.js";
@@ -33,6 +33,7 @@ const ALLOWED_METHODS = {
   "/sms": ["GET", "POST"],
   "/twilio": ["POST"],
   "/admin/forget": ["POST"],
+  "/admin/reset-siri": ["POST"],
   "/readings": ["POST"],
 };
 
@@ -53,6 +54,7 @@ export async function answerRequest(request, env, now, fetcher = fetch) {
   if (pathname === "/health") return answerHealth(env, now);
   if (pathname === "/status") return answerStatus(request, env, now, fetcher);
   if (pathname === "/admin/forget") return answerForget(request, env, now);
+  if (pathname === "/admin/reset-siri") return answerSiriReset(request, env, now);
   if (pathname === "/readings") return answerReading(request, env, now);
   const site = readSite(env);
   if (site === null) {

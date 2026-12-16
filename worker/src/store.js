@@ -41,7 +41,12 @@ import {
   queueTexts,
   sendPendingTexts,
 } from "./pending-texts.js";
-import { createSiriCodesTable, isSiriCodeSaved, saveSiriCode } from "./siri-codes.js";
+import {
+  createSiriCodesTable,
+  forgetSiriCodes,
+  isSiriCodeSaved,
+  saveSiriCode,
+} from "./siri-codes.js";
 import { readTwilioSender } from "./twilio-send.js";
 import { collectWatchTexts } from "./watch-texts.js";
 import {
@@ -209,6 +214,11 @@ export class LaundryStore extends DurableObject {
   /** @param {string} codeHash */
   isSiriCodeSaved(codeHash) {
     return isSiriCodeSaved(this.ctx.storage.sql, codeHash);
+  }
+
+  /** @param {string} phoneNumber */
+  forgetSiriCodes(phoneNumber) {
+    return forgetSiriCodes(this.ctx.storage.sql, phoneNumber);
   }
 
   /** @param {string} phoneNumber */

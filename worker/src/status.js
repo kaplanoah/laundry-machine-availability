@@ -14,7 +14,7 @@ const ACCESS_CODE_KIND = {
   label: "access code",
   readmeSection: "Setup",
   wrongCodeText:
-    "That code isn't right. A Siri setup code stops working when the same phone number signs up again. Sign up again and paste the new code into the shortcut.",
+    "That code isn't right. Sign up again for a new Siri setup code and paste it into the shortcut.",
 };
 
 /**

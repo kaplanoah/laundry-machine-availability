@@ -1,4 +1,4 @@
-import { forgetSiriCode } from "./siri-codes.js";
+import { forgetSiriCodes } from "./siri-codes.js";
 import { forgetWatch } from "./watches.js";
 
 /**
@@ -171,7 +171,7 @@ export function forgetPhoneNumber(sql, phoneNumber) {
     .exec("DELETE FROM sms_confirmations WHERE phone_number = ? RETURNING 1", phoneNumber)
     .toArray();
   const watches = forgetWatch(sql, phoneNumber);
-  const siriCodes = forgetSiriCode(sql, phoneNumber);
+  const siriCodes = forgetSiriCodes(sql, phoneNumber);
   return (
     consents.length +
     optOuts.length +

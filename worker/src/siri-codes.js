@@ -1,8 +1,12 @@
 /**
  * Siri setup codes: one per signed-up number, pasted into the Siri shortcut so it can ask for the
  * status without the household's access code. The store keeps only a hash of each, so a code
- * shows once, on the page right after sign-up, and signing up again replaces it.
+ * shows once, on the page right after sign-up. Signing up again adds a code and leaves older ones
+ * working, so a shortcut that works never breaks without warning; deleting the number ends them all.
  */
+
+/** Codes a number keeps at once. A new one past this drops the oldest, so they can't pile up. */
+export const MAX_SIRI_CODES_PER_NUMBER = 5;
 
 /** Crockford's base 32: no I, L, O or U, so a code reads back without mix-ups. */
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -56,12 +60,32 @@ export async function hashSiriCode(normalizedCode) {
 /** @param {import("./attempts.js").SqlStorage} sql */
 export function createSiriCodesTable(sql) {
   sql.exec(
-    "CREATE TABLE IF NOT EXISTS siri_codes (phone_number TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS siri_setup_codes (code_hash TEXT PRIMARY KEY, phone_number TEXT NOT NULL, created_at INTEGER NOT NULL)",
   );
+  sql.exec(
+    "CREATE INDEX IF NOT EXISTS siri_setup_codes_by_number ON siri_setup_codes (phone_number, created_at)",
+  );
+  moveOneCodePerNumberTable(sql);
 }
 
 /**
- * Keeps a number's new code, replacing any it had, so an older copy of the shortcut stops working.
+ * Carries codes over from the first table, which held one per number, so they keep working.
+ * @param {import("./attempts.js").SqlStorage} sql
+ */
+function moveOneCodePerNumberTable(sql) {
+  const oldTables = sql
+    .exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'siri_codes'")
+    .toArray();
+  if (oldTables.length === 0) return;
+  sql.exec(
+    "INSERT OR IGNORE INTO siri_setup_codes (code_hash, phone_number, created_at) SELECT code_hash, phone_number, created_at FROM siri_codes",
+  );
+  sql.exec("DROP TABLE siri_codes");
+}
+
+/**
+ * Keeps a number's new code next to its older ones, dropping the oldest past
+ * MAX_SIRI_CODES_PER_NUMBER.
  * @param {import("./attempts.js").SqlStorage} sql
  * @param {string} phoneNumber
  * @param {string} codeHash From hashSiriCode.
@@ -69,10 +93,16 @@ export function createSiriCodesTable(sql) {
  */
 export function saveSiriCode(sql, phoneNumber, codeHash, now) {
   sql.exec(
-    "INSERT INTO siri_codes (phone_number, code_hash, created_at) VALUES (?, ?, ?) ON CONFLICT (phone_number) DO UPDATE SET code_hash = excluded.code_hash, created_at = excluded.created_at",
-    phoneNumber,
+    "INSERT INTO siri_setup_codes (code_hash, phone_number, created_at) VALUES (?, ?, ?)",
     codeHash,
+    phoneNumber,
     now,
+  );
+  sql.exec(
+    "DELETE FROM siri_setup_codes WHERE phone_number = ? AND rowid NOT IN (SELECT rowid FROM siri_setup_codes WHERE phone_number = ? ORDER BY created_at DESC, rowid DESC LIMIT ?)",
+    phoneNumber,
+    phoneNumber,
+    MAX_SIRI_CODES_PER_NUMBER,
   );
 }
 
@@ -82,23 +112,25 @@ export function saveSiriCode(sql, phoneNumber, codeHash, now) {
  * @param {string} codeHash
  */
 export function isSiriCodeSaved(sql, codeHash) {
-  return sql.exec("SELECT 1 FROM siri_codes WHERE code_hash = ?", codeHash).toArray().length > 0;
+  return (
+    sql.exec("SELECT 1 FROM siri_setup_codes WHERE code_hash = ?", codeHash).toArray().length > 0
+  );
 }
 
 /**
- * Deletes a number's code. Returns how many were deleted.
+ * Deletes all of a number's codes. Returns how many were deleted.
  * @param {import("./attempts.js").SqlStorage} sql
  * @param {string} phoneNumber
  */
-export function forgetSiriCode(sql, phoneNumber) {
+export function forgetSiriCodes(sql, phoneNumber) {
   return sql
-    .exec("DELETE FROM siri_codes WHERE phone_number = ? RETURNING 1", phoneNumber)
+    .exec("DELETE FROM siri_setup_codes WHERE phone_number = ? RETURNING 1", phoneNumber)
     .toArray().length;
 }
 
 /**
- * Makes a number a new code and keeps its hash, replacing any older one. Returns the code, which
- * is shown once and kept nowhere.
+ * Makes a number a new code and keeps its hash. Returns the code, which is shown once and kept
+ * nowhere.
  * @param {Pick<import("./env.js").Store, "saveSiriCode">} store
  * @param {string} phoneNumber
  * @param {number} now

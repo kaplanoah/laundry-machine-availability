@@ -1,13 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { answerRequest } from "../worker/src/answer.js";
-import { writeForgetResult } from "../worker/src/forget.js";
+import { writeForgetResult, writeSiriResetResult } from "../worker/src/forget.js";
 import {
   claimConfirmation,
   claimIntroduction,
   recordConsent,
   recordOptOut,
 } from "../worker/src/consents.js";
+import { isSiriCodeKnown, issueSiriCode } from "../worker/src/siri-codes.js";
 import { createFakeStore } from "./fake-store.js";
 
 const ACCESS_CODE = "c".repeat(16);
@@ -38,12 +39,13 @@ function createSetup() {
 /**
  * @param {string | undefined} code
  * @param {string} phone
+ * @param {string} [path]
  */
-function createForget(code, phone) {
+function createForget(code, phone, path = "/admin/forget") {
   /** @type {Record<string, string>} */
   const headers = { "CF-Connecting-IP": "203.0.113.7" };
   if (code !== undefined) headers.Authorization = `Bearer ${code}`;
-  return new Request("https://example.com/admin/forget", {
+  return new Request(`https://example.com${path}`, {
     method: "POST",
     headers,
     body: new URLSearchParams({ phone }),
@@ -108,4 +110,39 @@ test("tells the owner how many records a deletion removed", () => {
   assert.equal(writeForgetResult(0), "Nothing was kept for that number.");
   assert.match(writeForgetResult(1), /^Deleted 1 record for/);
   assert.match(writeForgetResult(3), /^Deleted 3 records for/);
+});
+
+test("the admin code resets a number's Siri codes and leaves its sign-up and texts", async () => {
+  const { env, store } = createSetup();
+  const first = await issueSiriCode(store.store, PHONE, NOW);
+  const second = await issueSiriCode(store.store, PHONE, NOW + 1);
+  const other = await issueSiriCode(store.store, "+12125550188", NOW);
+  const reset = (/** @type {string | undefined} */ code) =>
+    answerRequest(createForget(code, "212-555-0123", "/admin/reset-siri"), env, NOW);
+
+  const response = await reset(ADMIN_CODE);
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /^Turned off 2 Siri setup codes/);
+  assert.equal(await isSiriCodeKnown(store.store, first), false);
+  assert.equal(await isSiriCodeKnown(store.store, second), false);
+  assert.equal(await isSiriCodeKnown(store.store, other), true);
+  assert.equal(readNumbers(store).length, 4, "sign-ups and opt-outs stay");
+
+  assert.match(await (await reset(ADMIN_CODE)).text(), /no Siri setup codes/);
+});
+
+test("only the admin code resets Siri codes", async () => {
+  const { env, store } = createSetup();
+  const code = await issueSiriCode(store.store, PHONE, NOW);
+  for (const tried of [ACCESS_CODE, code, "guess", undefined]) {
+    const response = await answerRequest(createForget(tried, PHONE, "/admin/reset-siri"), env, NOW);
+    assert.equal(response.status, 401, String(tried));
+  }
+  assert.equal(await isSiriCodeKnown(store.store, code), true);
+});
+
+test("tells the owner how many Siri codes a reset turned off", () => {
+  assert.equal(writeSiriResetResult(0), "That number has no Siri setup codes.");
+  assert.match(writeSiriResetResult(1), /^Turned off 1 Siri setup code for/);
+  assert.match(writeSiriResetResult(3), /^Turned off 3 Siri setup codes for/);
 });
