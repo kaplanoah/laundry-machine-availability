@@ -188,7 +188,24 @@ The Worker can text you when the sensor goes quiet for an hour (often the bridge
 npx wrangler secret put OWNER_PHONE_NUMBER --config worker/wrangler.toml
 ```
 
-Each alert is sent once, not on every check. Problems with the Worker itself are for an outside uptime monitor and Cloudflare's own notifications, since a broken Worker can't report itself.
+Each alert is sent once, not on every check. A broken Worker can't report itself, so the [uptime watch](#uptime-watch) checks it from outside.
+
+### Uptime watch
+
+Every 15 minutes, the **Watch site** workflow opens the site's home page and `/health`. It keeps one open GitHub issue while the site isn't answering (checked twice a minute apart, so a moment's hiccup opens nothing), one for each sensor that hasn't reported for an hour, and one for each sensor whose battery is below 3.5 V. Each issue closes itself once it's right again, and a low battery's once it's back above 3.8 V. GitHub emails new issues to anyone watching the repository.
+
+`/health` needs no code, so it says only whether each sensor is reporting and whether its battery is low, never a time or a reading:
+
+```json
+{
+  "ok": true,
+  "sensors": [
+    { "sensor": "washer", "reporting": true, "batteryLow": false, "batteryCharged": true }
+  ]
+}
+```
+
+Give the workflow the site's address as the secret `SITE_URL` in the `production` environment, like `https://example.com`. Until then, each run fails and says so. GitHub turns off a schedule after 60 days without a commit to the repository; turn it back on under Actions > Watch site.
 
 ### Answers worded by Claude
 

@@ -1,4 +1,5 @@
 import { answerForget } from "./forget.js";
+import { answerHealth } from "./health-check.js";
 import { answerPage } from "./html.js";
 import { answerReading } from "./incoming-reading.js";
 import { answerIncomingText } from "./incoming-text.js";
@@ -49,7 +50,7 @@ export async function answerRequest(request, env, now, fetcher = fetch) {
   if (!methods.includes(request.method)) {
     return answerText(`Use ${methods.join(" or ")}.`, 405, { Allow: methods.join(", ") });
   }
-  if (pathname === "/health") return answerText("ok");
+  if (pathname === "/health") return answerHealth(env, now);
   if (pathname === "/status") return answerStatus(request, env, now, fetcher);
   if (pathname === "/admin/forget") return answerForget(request, env, now);
   if (pathname === "/readings") return answerReading(request, env, now);

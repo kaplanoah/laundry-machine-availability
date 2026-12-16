@@ -16,6 +16,14 @@ export function answerText(text, status = 200, headers = {}) {
   });
 }
 
+/**
+ * @param {unknown} body
+ * @param {number} [status]
+ */
+export function answerJson(body, status = 200) {
+  return Response.json(body, { status, headers: NO_STORE });
+}
+
 /** @param {string} twiml */
 export function answerTwiml(twiml) {
   return new Response(twiml, {

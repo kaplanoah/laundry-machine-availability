@@ -19,6 +19,7 @@
  * @property {(phoneNumber: string) => Promise<void> | void} releaseConfirmation
  * @property {(reading: import("./sensor-reading.js").SensorReading, now: number) => Promise<void> | void} recordReading
  * @property {(sensor: string, now: number) => Promise<import("./machine-status.js").MachineStatus> | import("./machine-status.js").MachineStatus} readMachineStatus
+ * @property {(now: number) => Promise<import("./health.js").SensorSummary[]> | import("./health.js").SensorSummary[]} readSensorSummaries
  */
 
 /**

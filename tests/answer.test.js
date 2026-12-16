@@ -132,7 +132,21 @@ test("says how to set up a Worker that has no access code", async () => {
   assert.match(await response.text(), /README/);
 });
 
-test("answers health without a code, and nothing else", async () => {
+test("answers health without a code, saying only whether each sensor reports and its battery", async () => {
+  const fake = createFakeStore();
+  const env = { ...createEnv(), STORE: fake.binding };
+  const empty = await answerRequest(createRequest("/health"), env, NOW);
+  assert.equal(empty.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await empty.json(), { ok: true, sensors: [] });
+  fake.store.recordReading(createSensorReading(), NOW);
+  const response = await answerRequest(createRequest("/health"), env, NOW + 1000);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    sensors: [{ sensor: "washer", reporting: true, batteryLow: false, batteryCharged: true }],
+  });
+});
+
+test("answers health, and nothing else, at unknown paths and methods", async () => {
   const env = createEnv();
   assert.equal((await answerRequest(createRequest("/health"), env, NOW)).status, 200);
   assert.equal((await answerRequest(createRequest("/nothing-here"), env, NOW)).status, 404);

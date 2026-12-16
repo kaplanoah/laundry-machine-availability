@@ -31,6 +31,7 @@ import {
   createAlertsTable,
   findNextHealthCheck,
   needsHealthCheck,
+  readSensorSummaries,
 } from "./health.js";
 import { normalizeUsPhoneNumber } from "./phone.js";
 import {
@@ -263,5 +264,10 @@ export class LaundryStore extends DurableObject {
    */
   readMachineStatus(sensor, now) {
     return readMachineStatus(this.ctx.storage.sql, sensor, now, DETECTION_SETTINGS);
+  }
+
+  /** @param {number} now */
+  readSensorSummaries(now) {
+    return readSensorSummaries(this.ctx.storage.sql, now, DETECTION_SETTINGS);
   }
 }

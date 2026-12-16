@@ -3,12 +3,15 @@ import assert from "node:assert/strict";
 import { recordConsent, recordOptOut } from "../worker/src/consents.js";
 import { DETECTION_SETTINGS } from "../worker/src/detection-settings.js";
 import {
+  CHARGED_VOLTS,
   LOW_BATTERY_VOLTS,
   collectHealthTexts,
   decideHealthChange,
   findNextHealthCheck,
   needsHealthCheck,
   readSensorHealth,
+  readSensorSummaries,
+  summarizeSensorHealth,
   writeHealthText,
 } from "../worker/src/health.js";
 import { recordReading } from "../worker/src/readings.js";
@@ -120,4 +123,41 @@ test("knows when to look next, and when a reading calls for a look now", () => {
   assert.equal(needsHealthCheck(sql, createReading(3.4)), true);
   collectHealthTexts(sql, OWNER, NOW + OFFLINE_MS, DETECTION_SETTINGS, "UTC");
   assert.equal(needsHealthCheck(sql, createReading()), true);
+});
+
+test("sums up each sensor's health with no time or reading in it", () => {
+  assert.deepEqual(summarizeSensorHealth(HEALTHY, NOW + OFFLINE_MS - 1, DETECTION_SETTINGS), {
+    sensor: "washer",
+    reporting: true,
+    batteryLow: false,
+    batteryCharged: true,
+  });
+  const quiet = summarizeSensorHealth(HEALTHY, NOW + OFFLINE_MS, DETECTION_SETTINGS);
+  assert.equal(quiet.reporting, false);
+  const low = { ...HEALTHY, battery: LOW_BATTERY_VOLTS - 0.01 };
+  assert.deepEqual(summarizeSensorHealth(low, NOW, DETECTION_SETTINGS), {
+    sensor: "washer",
+    reporting: true,
+    batteryLow: true,
+    batteryCharged: false,
+  });
+  // Between low and charged is neither, so a monitor leaves a low-battery issue open.
+  const between = { ...HEALTHY, battery: CHARGED_VOLTS - 0.01 };
+  const middle = summarizeSensorHealth(between, NOW, DETECTION_SETTINGS);
+  assert.equal(middle.batteryLow, false);
+  assert.equal(middle.batteryCharged, false);
+  assert.equal(
+    summarizeSensorHealth({ ...HEALTHY, battery: LOW_BATTERY_VOLTS }, NOW, DETECTION_SETTINGS)
+      .batteryLow,
+    false,
+  );
+});
+
+test("sums up every sensor that has reported", () => {
+  const { sql } = createFakeStore();
+  assert.deepEqual(readSensorSummaries(sql, NOW, DETECTION_SETTINGS), []);
+  recordReading(sql, createReading(3.4), NOW, DETECTION_SETTINGS);
+  assert.deepEqual(readSensorSummaries(sql, NOW + OFFLINE_MS, DETECTION_SETTINGS), [
+    { sensor: "washer", reporting: false, batteryLow: true, batteryCharged: false },
+  ]);
 });

@@ -1,0 +1,41 @@
+name: Watch site
+
+# Every 15 minutes, asks the live site whether it answers and what its health says of each sensor.
+# It keeps one open issue while the site isn't answering, and one for each sensor that isn't
+# reporting or whose battery is low, each closing itself once it's right again
+# (scripts/watch-site.js).
+on:
+  schedule:
+    - cron: "4,19,34,49 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The site's address lives in the production environment beside the deploy's secrets, and
+    # checking it deploys nothing.
+    environment:
+      name: production
+      deployment: false
+    concurrency:
+      group: watch-site
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      # The watch uses only Node's own modules, so nothing is installed where the token is. As a
+      # secret, the site's address is masked in this public log.
+      - run: node scripts/watch-site.js
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SITE_URL: ${{ secrets.SITE_URL }}
