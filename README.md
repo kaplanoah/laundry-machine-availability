@@ -108,7 +108,7 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a Git
 
 Say "Hey Siri, is the washing machine available?" and Siri reads the status, like "The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM." To get a text when a cycle is done, text the service and reply yes to its offer.
 
-Each person who signs up at `/sms` gets their own Siri setup code, so the shared shortcut never holds the household access code. The store keeps only a hash of each code. Signing up again adds a new code and leaves older ones working, up to the five newest per number, so a working shortcut never breaks because someone signed up again. Deleting a number (see [Deleting a number](#deleting-a-number)) turns it off.
+Each person who signs up at `/sms` gets their own Siri setup code, so the shared shortcut never holds the household access code. The store keeps only a hash of each code. Signing up again adds a new code and leaves older ones working, up to the five newest per number, so a working shortcut never breaks because someone signed up again. Codes stop working only when the owner resets that number's Siri codes or deletes the number (see [Deleting a number](#deleting-a-number)).
 
 **Build the shortcut once** in the Shortcuts app on an iPhone, iPad or Mac. Tap **+**, name it **Is the washing machine available** (Siri listens for the name), and add three actions:
 
@@ -234,6 +234,14 @@ curl -X POST -H "Authorization: Bearer <your admin code>" --data-urlencode "phon
 ```
 
 The number gets no more replies until it signs up again. Wrong admin codes have their own limit, the same size as the access code's.
+
+If a Siri setup code leaks, turn off all of that number's Siri codes and leave its sign-up and texts as they are:
+
+```sh
+curl -X POST -H "Authorization: Bearer <your admin code>" --data-urlencode "phone=212-555-0123" https://<your domain>/admin/reset-siri
+```
+
+The person then signs up again at `/sms` for a new code. A leaked code only answers whether the washing machine is available; it can't send texts or read numbers.
 
 ### Bridge
 

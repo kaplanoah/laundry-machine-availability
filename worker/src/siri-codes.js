@@ -122,7 +122,7 @@ export function isSiriCodeSaved(sql, codeHash) {
  * @param {import("./attempts.js").SqlStorage} sql
  * @param {string} phoneNumber
  */
-export function forgetSiriCode(sql, phoneNumber) {
+export function forgetSiriCodes(sql, phoneNumber) {
   return sql
     .exec("DELETE FROM siri_setup_codes WHERE phone_number = ? RETURNING 1", phoneNumber)
     .toArray().length;
