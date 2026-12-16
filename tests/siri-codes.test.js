@@ -95,3 +95,12 @@ test("a made-up code isn't known", async () => {
   assert.equal(await isSiriCodeKnown(store, "ABCD-EFGH-JKMN-PQRS"), false);
   assert.equal(await isSiriCodeKnown(store, "not a code"), false);
 });
+
+test("texting STOP stops texts only, and leaves the Siri code working", async () => {
+  const { store } = createFakeStore();
+  await store.recordConsent({ phoneNumber: PHONE, consentedAt: 1000, consentText: "Agreed." });
+  const code = await issueSiriCode(store, PHONE, 1000);
+  await store.recordOptOut(PHONE, 2000);
+  assert.equal(await store.readTextingStatus(PHONE), "opted-out");
+  assert.equal(await isSiriCodeKnown(store, code), true);
+});
