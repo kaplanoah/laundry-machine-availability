@@ -129,7 +129,7 @@ Each person who signs up at `/sms` gets their own Siri setup code, so the shared
 
 **Add it on each phone:** sign up at `/sms`. The Siri step's button copies the code and opens the shortcut, so paste the code when Shortcuts asks. The shortcut then also works on that person's Mac, iPad and Apple Watch through iCloud.
 
-If Siri says "Send the access code as an Authorization: Bearer header", the code is missing or was replaced by a newer sign-up. Sign up again and add the shortcut with the new code. If you change the shortcut, share a new link and update `SHORTCUT_URL`.
+If Siri says "That code isn't right", the code was replaced by a newer sign-up for the same number. Sign up again and paste the new code into the shortcut. If Siri says "Send the access code as an Authorization: Bearer header", the shortcut sent no code: check that the **Authorization** header is `Bearer ` followed by the **Text** from step 1, and that the **Text** holds the code. If you change the shortcut, share a new link and update `SHORTCUT_URL`.
 
 ### Texting
 

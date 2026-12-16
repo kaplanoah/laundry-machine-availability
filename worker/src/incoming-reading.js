@@ -6,7 +6,12 @@ import { answerCodeRefusal, answerText } from "./responses.js";
 import { MAX_READING_BYTES, parseSensorReading } from "./sensor-reading.js";
 
 /** @type {import("./responses.js").CodeKind} */
-const BRIDGE_KEY_KIND = { secretName: "BRIDGE_KEY", label: "bridge key", readmeSection: "Bridge" };
+const BRIDGE_KEY_KIND = {
+  secretName: "BRIDGE_KEY",
+  label: "bridge key",
+  readmeSection: "Bridge",
+  wrongCodeText: "That bridge key isn't right. Check it against the Worker's BRIDGE_KEY secret.",
+};
 
 /**
  * A body's JSON, or null when it isn't JSON.

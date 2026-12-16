@@ -3,7 +3,7 @@ import { checkCode } from "./gate.js";
 import { answerPage } from "./html.js";
 import { SIGN_UP_TITLE, SMS_CONSENT_TEXT } from "./pages.js";
 import { normalizeUsPhoneNumber } from "./phone.js";
-import { ACCESS_REFUSALS } from "./page-refusals.js";
+import { ACCESS_REFUSALS, MISSING_ACCESS_CODE } from "./page-refusals.js";
 import { readClientAddress, readForm } from "./request.js";
 import { EMPTY_SIGN_UP, SETUP_TITLE, writeSetupPage, writeSignUpPage } from "./sign-up-pages.js";
 import { confirmSignUp } from "./sign-up-confirmation.js";
@@ -35,7 +35,7 @@ export function findFormProblems(values) {
   if (normalizeUsPhoneNumber(values.phoneNumber) === null) {
     errors.phoneNumber = "Enter a 10-digit phone number.";
   }
-  if (values.code === "") errors.code = "Enter the household access code.";
+  if (values.code === "") errors.code = MISSING_ACCESS_CODE;
   if (!values.smsConsent) errors.smsConsent = "Check the box to agree to texts.";
   if (!values.policyConsent) {
     errors.policyConsent = "Check the box to agree to the Privacy Policy and Terms.";

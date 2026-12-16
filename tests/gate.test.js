@@ -27,9 +27,17 @@ test("allows the expected code and forgets the attempt", async () => {
   assert.equal(fake.sql.exec("SELECT * FROM failed_attempts").toArray().length, 0);
 });
 
-test("refuses a wrong or missing code", async () => {
+test("refuses a wrong code, and tells a missing one apart", async () => {
   assert.equal(await checkCode(createAttempt({ code: "guess" })), "wrong-code");
-  assert.equal(await checkCode(createAttempt({ code: null })), "wrong-code");
+  assert.equal(await checkCode(createAttempt({ code: null })), "no-code");
+});
+
+test("counts a missing code against the limit like a wrong one", async () => {
+  const store = createFakeStore().store;
+  for (let attempt = 0; attempt < MAX_FAILED_ATTEMPTS; attempt += 1) {
+    await checkCode(createAttempt({ code: null, store }));
+  }
+  assert.equal(await checkCode(createAttempt({ store })), "held-off");
 });
 
 test("is not set up without an expected code long enough to resist guessing", async () => {

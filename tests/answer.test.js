@@ -59,7 +59,10 @@ test("refuses the status without an access code or with a wrong one", async () =
   const wrong = await answerRequest(createRequest("/status", { code: "guess" }), env, NOW);
   assert.equal(missing.status, 401);
   assert.equal(wrong.status, 401);
-  assert.doesNotMatch(await wrong.text(), /Washer/);
+  assert.match(await missing.text(), /^Send the access code as an Authorization: Bearer header/);
+  const wrongText = await wrong.text();
+  assert.match(wrongText, /^That code isn't right\. .*signs up again/);
+  assert.doesNotMatch(wrongText, /Washer/);
 });
 
 test("holds off a client after too many wrong codes, even with the right one", async () => {
@@ -307,6 +310,8 @@ test("signing up again replaces the Siri code, and forgetting the number turns i
   const first = await signUp();
   const second = await signUp();
   assert.equal(await status(first), 401);
+  const replaced = await answerRequest(createRequest("/status", { code: first }), env, NOW);
+  assert.match(await replaced.text(), /^That code isn't right/);
   assert.equal(await status(second), 200);
   await env.STORE.getByName().forgetPhoneNumber("+12125550123");
   assert.equal(await status(second), 401);
