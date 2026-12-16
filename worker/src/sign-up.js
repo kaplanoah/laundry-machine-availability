@@ -1,7 +1,7 @@
 import { openStore, readShortcutUrl } from "./env.js";
 import { checkCode } from "./gate.js";
 import { answerPage } from "./html.js";
-import { CONNECT_TITLE, SMS_CONSENT_TEXT } from "./pages.js";
+import { SIGN_UP_TITLE, SMS_CONSENT_TEXT } from "./pages.js";
 import { normalizeUsPhoneNumber } from "./phone.js";
 import { ACCESS_REFUSALS, MISSING_ACCESS_CODE } from "./page-refusals.js";
 import { readClientAddress, readForm } from "./request.js";
@@ -56,17 +56,17 @@ export function findFormProblems(values) {
 export async function answerSignUp(request, env, site, now, fetcher) {
   const shortcutUrl = readShortcutUrl(env);
   const hasSiri = shortcutUrl !== null;
-  if (request.method === "GET") return answerPage(CONNECT_TITLE, writeSignUpPage({ hasSiri }));
+  if (request.method === "GET") return answerPage(SIGN_UP_TITLE, writeSignUpPage({ hasSiri }));
   const form = await readForm(request);
   if (form === null) {
     const errors = { form: "The form didn't arrive. Reload this page and try again." };
     const page = writeSignUpPage({ values: EMPTY_SIGN_UP, errors, hasSiri });
-    return answerPage(CONNECT_TITLE, page, 400);
+    return answerPage(SIGN_UP_TITLE, page, 400);
   }
   const values = readSignUpValues(form);
   const errors = findFormProblems(values);
   if (Object.keys(errors).length > 0) {
-    return answerPage(CONNECT_TITLE, writeSignUpPage({ values, errors, hasSiri }), 400);
+    return answerPage(SIGN_UP_TITLE, writeSignUpPage({ values, errors, hasSiri }), 400);
   }
   const store = openStore(env);
   const access = await checkCode({
@@ -80,7 +80,7 @@ export async function answerSignUp(request, env, site, now, fetcher) {
   if (access !== "allowed") {
     const refusal = ACCESS_REFUSALS[access];
     const page = writeSignUpPage({ values, errors: refusal.errors, hasSiri });
-    return answerPage(CONNECT_TITLE, page, refusal.status);
+    return answerPage(SIGN_UP_TITLE, page, refusal.status);
   }
   const phoneNumber = /** @type {string} */ (normalizeUsPhoneNumber(values.phoneNumber));
   // Read before the consent is recorded, which clears an opt-out on the Worker's side only: the

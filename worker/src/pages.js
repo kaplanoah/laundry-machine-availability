@@ -28,15 +28,8 @@ const RATES_NOTICE = "Message and data rates may apply.";
 /** The one text the service sends without being asked a question, said wherever texts are described. */
 const CONFIRMATION_NOTICE = "When you sign up, we also send one text confirming it.";
 
-/** The home page's link to the sign-up page. */
-const SIGN_UP_TITLE = "Sign up for washing machine availability texts";
-
-/**
- * The sign-up page's title and heading. It says "connect" rather than "sign up" because iPhone
- * AutoFill takes a form worded as a sign-up for a new account and offers a new strong password for
- * the access code, which already exists.
- */
-export const CONNECT_TITLE = "Connect your phone";
+/** The sign-up page's title and heading, and the home page's link to it. */
+export const SIGN_UP_TITLE = "Sign up for washing machine availability texts";
 
 const FREQUENCY_TEXT =
   "Messages are sent only in reply to texts you send, usually one reply per text, up to a few per day.";

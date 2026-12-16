@@ -58,7 +58,7 @@ test("a returned form keeps what was entered and shows each error by its field",
     /id="password"[^>]*name="password"[^>]*type="password"[^>]*autocomplete="current-password"[^>]*value=""/,
   );
   assert.match(page, /class="error-summary" tabindex="-1" autofocus/);
-  assert.match(page, /<h2 id="error-title">Fix these to connect<\/h2>/);
+  assert.match(page, /<h2 id="error-title">Fix these to sign up<\/h2>/);
   assert.match(page, /href="#sms-consent">Check the box to agree to texts\.<\/a>/);
   assert.match(page, /<input [^>]*id="policy-consent"[^>]* checked/);
   assert.doesNotMatch(page, /<input [^>]*id="sms-consent"[^>]* checked/);
@@ -71,11 +71,11 @@ test("a returned form keeps what was entered and shows each error by its field",
 });
 
 test("the progress marks finished steps, the current one, and the Siri step", () => {
-  const progress = writeProgress(["Connect", "Texts", "Siri"], 1);
+  const progress = writeProgress(["Sign up", "Texts", "Siri"], 1);
   assert.match(progress, /<ol class="progress" aria-label="Setup steps">/);
   assert.match(
     progress,
-    /<li class="done">.*data-tabler-icon="check".*Connect<span class="visually-hidden">, done<\/span>/,
+    /<li class="done">.*data-tabler-icon="check".*Sign up<span class="visually-hidden">, done<\/span>/,
   );
   assert.match(
     progress,
