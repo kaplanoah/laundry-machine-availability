@@ -8,8 +8,8 @@ import { formatPastTime } from "./status-text.js";
  */
 export const LOW_BATTERY_VOLTS = 3.5;
 
-/** A battery back above this has been charged, so the next low one is worth another text. */
-const CHARGED_VOLTS = 3.8;
+/** A battery back above this has been charged, so the next low one is worth another alert. */
+export const CHARGED_VOLTS = 3.8;
 
 /**
  * What the owner hears about a sensor's health.
@@ -29,6 +29,16 @@ const CHARGED_VOLTS = 3.8;
  * @typedef {object} HealthChange
  * @property {AlertKind[]} open Alerts that start now, each texted.
  * @property {AlertKind[]} close Alerts that are over. Only a sensor coming back is texted.
+ */
+
+/**
+ * What /health says about a sensor, for an outside monitor. It names no time and no reading, so
+ * it says nothing of when the washing machine runs: an idle sensor still reports every 15 minutes.
+ * @typedef {object} SensorSummary
+ * @property {string} sensor
+ * @property {boolean} reporting Whether it has reported recently enough to know the status.
+ * @property {boolean} batteryLow
+ * @property {boolean} batteryCharged High enough that a low battery has been charged since.
  */
 
 /** @param {import("./attempts.js").SqlStorage} sql */
@@ -60,16 +70,28 @@ function isOffline(lastReadingAt, now, settings) {
 export function decideHealthChange(health, openAlerts, now, settings) {
   /** @type {HealthChange} */
   const change = { open: [], close: [] };
-  const offline = isOffline(health.lastReadingAt, now, settings);
-  if (offline && !openAlerts.has("offline")) change.open.push("offline");
-  if (!offline && openAlerts.has("offline")) change.close.push("offline");
-  if (health.battery < LOW_BATTERY_VOLTS && !openAlerts.has("low-battery")) {
-    change.open.push("low-battery");
-  }
-  if (health.battery >= CHARGED_VOLTS && openAlerts.has("low-battery")) {
-    change.close.push("low-battery");
-  }
+  const { reporting, batteryLow, batteryCharged } = summarizeSensorHealth(health, now, settings);
+  if (!reporting && !openAlerts.has("offline")) change.open.push("offline");
+  if (reporting && openAlerts.has("offline")) change.close.push("offline");
+  if (batteryLow && !openAlerts.has("low-battery")) change.open.push("low-battery");
+  if (batteryCharged && openAlerts.has("low-battery")) change.close.push("low-battery");
   return change;
+}
+
+/**
+ * A sensor's health, as /health tells it.
+ * @param {SensorHealth} health
+ * @param {number} now
+ * @param {import("./detection-settings.js").DetectionSettings} settings
+ * @returns {SensorSummary}
+ */
+export function summarizeSensorHealth(health, now, settings) {
+  return {
+    sensor: health.sensor,
+    reporting: !isOffline(health.lastReadingAt, now, settings),
+    batteryLow: health.battery < LOW_BATTERY_VOLTS,
+    batteryCharged: health.battery >= CHARGED_VOLTS,
+  };
 }
 
 /**
@@ -107,6 +129,16 @@ export function readSensorHealth(sql) {
       lastReadingAt: Number(row.received_at),
       battery: Number(row.battery),
     }));
+}
+
+/**
+ * Each sensor's health, as /health tells it.
+ * @param {import("./attempts.js").SqlStorage} sql
+ * @param {number} now
+ * @param {import("./detection-settings.js").DetectionSettings} settings
+ */
+export function readSensorSummaries(sql, now, settings) {
+  return readSensorHealth(sql).map((health) => summarizeSensorHealth(health, now, settings));
 }
 
 /**

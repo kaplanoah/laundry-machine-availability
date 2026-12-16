@@ -13,7 +13,7 @@ import {
 } from "../worker/src/consents.js";
 import { DETECTION_SETTINGS } from "../worker/src/detection-settings.js";
 import { createReadingsTables, readMachineStatus, recordReading } from "../worker/src/readings.js";
-import { createAlertsTable } from "../worker/src/health.js";
+import { createAlertsTable, readSensorSummaries } from "../worker/src/health.js";
 import { createSiriCodesTable, isSiriCodeSaved, saveSiriCode } from "../worker/src/siri-codes.js";
 import {
   claimWatchOffer,
@@ -73,6 +73,7 @@ export function createFakeStore() {
     forgetPhoneNumber: (phoneNumber) => forgetPhoneNumber(sql, phoneNumber),
     recordReading: (reading, now) => recordReading(sql, reading, now, DETECTION_SETTINGS),
     readMachineStatus: (sensor, now) => readMachineStatus(sql, sensor, now, DETECTION_SETTINGS),
+    readSensorSummaries: (now) => readSensorSummaries(sql, now, DETECTION_SETTINGS),
   };
   return { binding: { getByName: () => store }, store, sql };
 }
