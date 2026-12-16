@@ -65,7 +65,7 @@ export function writePrivacyPage(site) {
 <h2>What we collect</h2>
 <ul>
 <li><strong>Your phone number</strong>, when you sign up for texts, with the time you signed up and the consent wording you agreed to. We keep it to know whom we may reply to and as a record of your opt-in.</li>
-<li><strong>A Siri setup code.</strong> Each sign-up gets its own code, which the Siri shortcut sends to ask about the washing machine. We keep only a one-way hash of it, with your phone number, and signing up again replaces it.</li>
+<li><strong>A Siri setup code.</strong> Each sign-up gets its own code, which the Siri shortcut sends to ask about the washing machine. We keep only a one-way hash of it, with your phone number. Signing up again adds a new code and keeps up to five, so older copies of the shortcut keep working.</li>
 <li><strong>The texts you send us.</strong> We read each text only to reply to it with the washing machine's status. We do not keep its content after replying. Our texting provider, Twilio, keeps message records as described in its own privacy policy. To word each reply so it fits the question, we send the text's words, without your phone number, to Anthropic, whose Claude model writes the wording. Anthropic handles them as described in its own policies.</li>
 <li><strong>A request to be texted when the washing machine is done</strong>, if you send one: your phone number and when you asked, until that text goes out, you text STOP, or ${WATCH_EXPIRES_HOURS} hours pass. When a reply offers that text, we also note the offer for ${WATCH_OFFER_MINUTES} minutes, so that "ok" or "thanks" can answer it, and then delete it.</li>
 <li><strong>Readings from the sensor on the washing machine.</strong> See "The sensor and its microphone" below.</li>

@@ -108,7 +108,7 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a Git
 
 Say "Hey Siri, is the washing machine available?" and Siri reads the status, like "The washing machine is in use. It started at 7:42 PM and a normal cycle ends around 8:35 PM. Longer cycles can run until about 9:20 PM." To get a text when a cycle is done, text the service and reply yes to its offer.
 
-Each person who signs up at `/sms` gets their own Siri setup code, so the shared shortcut never holds the household access code. The store keeps only a hash of each code. Signing up again replaces it, and deleting a number (see [Deleting a number](#deleting-a-number)) turns it off.
+Each person who signs up at `/sms` gets their own Siri setup code, so the shared shortcut never holds the household access code. The store keeps only a hash of each code. Signing up again adds a new code and leaves older ones working, up to the five newest per number, so a working shortcut never breaks because someone signed up again. Deleting a number (see [Deleting a number](#deleting-a-number)) turns it off.
 
 **Build the shortcut once** in the Shortcuts app on an iPhone, iPad or Mac. Tap **+**, name it **Is the washing machine available** (Siri listens for the name), and add three actions:
 
@@ -129,7 +129,7 @@ Each person who signs up at `/sms` gets their own Siri setup code, so the shared
 
 **Add it on each phone:** sign up at `/sms`. The Siri step's button copies the code and opens the shortcut, so paste the code when Shortcuts asks. The shortcut then also works on that person's Mac, iPad and Apple Watch through iCloud.
 
-If Siri says "That code isn't right", the code was replaced by a newer sign-up for the same number. Sign up again and paste the new code into the shortcut. If Siri says "Send the access code as an Authorization: Bearer header", the shortcut sent no code: check that the **Authorization** header is `Bearer ` followed by the **Text** from step 1, and that the **Text** holds the code. If you change the shortcut, share a new link and update `SHORTCUT_URL`.
+If Siri says "That code isn't right", the code isn't one the Worker knows: it was mistyped, the number was deleted, or five newer sign-ups pushed it out. Sign up again and paste the new code into the shortcut. If Siri says "Send the access code as an Authorization: Bearer header", the shortcut sent no code: check that the **Authorization** header is `Bearer ` followed by the **Text** from step 1, and that the **Text** holds the code. If you change the shortcut, share a new link and update `SHORTCUT_URL`.
 
 ### Texting
 
