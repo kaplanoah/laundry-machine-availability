@@ -1,5 +1,5 @@
 import { escapeHtml } from "./html.js";
-import { FIRST_QUESTION, SIGN_UP_TITLE, SMS_CONSENT_TEXT } from "./pages.js";
+import { CONNECT_TITLE, FIRST_QUESTION, SMS_CONSENT_TEXT } from "./pages.js";
 import { writeStepNumber } from "./step-numbers.js";
 
 /**
@@ -80,7 +80,7 @@ export function writeProgress(steps, current) {
 
 /** @param {boolean} hasSiri Whether the Worker offers the Siri shortcut. */
 function listSteps(hasSiri) {
-  return hasSiri ? ["Sign up", "Texts", SIRI_STEP] : ["Sign up", "Texts"];
+  return hasSiri ? ["Connect", "Texts", SIRI_STEP] : ["Connect", "Texts"];
 }
 
 /**
@@ -121,7 +121,7 @@ function writeSignUpErrors(errors) {
   });
   const links = fieldErrors.length > 0 ? `<ul>${fieldErrors.join("")}</ul>` : "";
   return `<section class="error-summary" tabindex="-1" autofocus aria-labelledby="error-title">
-<h2 id="error-title">Fix these to sign up</h2>
+<h2 id="error-title">Fix these to connect</h2>
 ${formError}${links}
 </section>`;
 }
@@ -144,7 +144,7 @@ export function writeSignUpPage({ values = EMPTY_SIGN_UP, errors = {}, hasSiri =
   const policyConsent = describeFieldError("policy-consent", errors.policyConsent);
   return `<section class="screen" aria-labelledby="sign-up-title">
 ${writeProgress(listSteps(hasSiri), 0)}
-<h1 id="sign-up-title">${SIGN_UP_TITLE}</h1>
+<h1 id="sign-up-title">${CONNECT_TITLE}</h1>
 ${writeSignUpErrors(errors)}
 <form id="sign-up-form" method="post" action="/sms">
 <div class="field">
@@ -163,7 +163,7 @@ ${phone.html}
 ${smsConsent.html}
 <label class="check"><input type="checkbox" id="policy-consent" name="policy_consent" value="yes" required${writeChecked(values.policyConsent)}${policyConsent.attributes}><span>I have read and agree to the <a href="/privacy" target="_blank">Privacy Policy${NEW_TAB_NOTE}</a> and <a href="/terms" target="_blank">Terms &amp; Conditions${NEW_TAB_NOTE}</a>.</span></label>
 ${policyConsent.html}
-<button class="button" type="submit">Sign up</button>
+<button class="button" type="submit">Connect</button>
 </form>
 </section>`;
 }

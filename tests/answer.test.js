@@ -61,7 +61,7 @@ test("refuses the status without an access code or with a wrong one", async () =
   assert.equal(wrong.status, 401);
   assert.match(await missing.text(), /^Send the access code as an Authorization: Bearer header/);
   const wrongText = await wrong.text();
-  assert.match(wrongText, /^That code isn't right\. Sign up again/);
+  assert.match(wrongText, /^That code isn't right\. Connect the phone again/);
   assert.doesNotMatch(wrongText, /Washer/);
 });
 
@@ -194,7 +194,7 @@ test("serves the home, privacy, terms and sign-up pages without a code", async (
     ["/", "Laundry Machine Availability"],
     ["/privacy", "Privacy Policy"],
     ["/terms", "Terms &amp; Conditions"],
-    ["/sms", "Sign up for washing machine availability texts"],
+    ["/sms", "Connect your phone"],
   ]) {
     const response = await answerRequest(createRequest(path), env, NOW);
     assert.equal(response.status, 200, path);

@@ -12,7 +12,7 @@ import { writeProgress, writeSignUpPage } from "../../worker/src/sign-up-pages.j
 const ENGINES = { chromium, webkit, firefox };
 const SITE = "https://site.test";
 const PUBLIC_FILES = new URL("../../worker/public/", import.meta.url);
-const STEPS = ["Sign up", "Texts", "Siri"];
+const STEPS = ["Connect", "Texts", "Siri"];
 
 /** How far off center, in CSS pixels, still counts as centered: under a tenth of a pixel. */
 const CENTERING_TOLERANCE = 0.05;
