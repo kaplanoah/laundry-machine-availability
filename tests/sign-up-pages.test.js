@@ -79,11 +79,33 @@ test("the progress marks finished steps, the current one, and the Siri step", ()
   );
   assert.match(
     progress,
-    /<li aria-current="step"><span class="step-mark" aria-hidden="true"><span class="step-number">2<\/span><\/span><span>Texts<\/span>/,
+    /<li aria-current="step"><span class="step-mark" aria-hidden="true"><svg class="step-number"[^>]*><path d="[^"]+"\/><\/svg><\/span><span>Texts<\/span>/,
   );
   assert.match(
     progress,
-    /<li data-siri-only=""><span class="step-mark" aria-hidden="true"><span class="step-number">3<\/span><\/span>/,
+    /<li data-siri-only=""><span class="step-mark" aria-hidden="true"><svg class="step-number"[^>]*>/,
+  );
+});
+
+test("the access code is asked for as an existing password, with a hint that says so", () => {
+  const page = writeSignUpPage();
+  const field = page.match(/<input id="password"[^>]*>/)?.[0] ?? "";
+  assert.match(field, /autocomplete="current-password"/);
+  assert.match(field, /autocorrect="off"/);
+  assert.match(field, /aria-describedby="password-hint"/);
+  assert.match(
+    page,
+    /<p class="hint" id="password-hint">Use the code you were given, not a new password\.<\/p>/,
+  );
+  assert.doesNotMatch(page, /new-password/);
+  assert.match(page, /<form id="sign-up-form" method="post" action="\/sms">/);
+});
+
+test("a wrong access code is described by both its hint and its error", () => {
+  const page = writeSignUpPage({ errors: { code: "Check the code." } });
+  assert.match(
+    page,
+    /<input id="password"[^>]*aria-invalid="true" aria-describedby="password-hint password-error"/,
   );
 });
 

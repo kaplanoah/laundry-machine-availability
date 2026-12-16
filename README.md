@@ -308,8 +308,10 @@ Set `RANGE_TEST_MODE` to 1 in the sensor's `config.h` and flash it, so it sends 
 ## Development
 
 ```sh
-npm run check   # format, lint, types, dead code, tests, and a dry-run build
+npx playwright install chromium webkit firefox  # once, for the browser tests
+npm run check   # format, lint, types, dead code, tests, browser tests, and a dry-run build
 npm test        # tests only
+npm run test:browsers  # measure the pages in WebKit, Chromium and Firefox
 npm run test:mutation  # Stryker mutation testing, also run weekly in CI
 npm run test:firmware  # build and test the firmware core with g++
 npm run dev     # run the Worker locally

@@ -57,6 +57,23 @@ jobs:
       # The firmware's core (packet format, signing, summaries) builds and runs on the runner too.
       - run: npm run test:firmware
 
+  # Renders the pages in the three browser engines people use: WebKit (Safari), Chromium (Chrome,
+  # Edge, Arc) and Firefox, and measures layout and form fields there.
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit firefox
+      - run: npm run test:browsers
+
   # Bundles the Worker the way a deploy would, without deploying, so a broken import or
   # configuration fails here rather than in the deploy.
   build:
@@ -116,7 +133,7 @@ jobs:
   # fails, because GitHub counts a skipped required check as passing.
   check:
     if: always()
-    needs: [static, test, build, firmware]
+    needs: [static, test, browsers, build, firmware]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
