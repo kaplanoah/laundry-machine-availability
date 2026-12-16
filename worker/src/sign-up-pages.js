@@ -42,6 +42,14 @@ const CHECK_ICON =
 const EXTERNAL_LINK_ICON =
   '<svg class="action-icon" data-tabler-icon="external-link" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6"/><path d="M11 13l9 -9"/><path d="M15 4h5v5"/></svg>';
 
+/**
+ * A fixed, hidden username for the access code, so iPhone AutoFill pairs the saved code with it
+ * instead of treating the phone number field as the login's username and hiding phone numbers.
+ * Kept out of view and out of the tab order rather than display: none, which AutoFill skips.
+ */
+const HOUSEHOLD_USERNAME =
+  '<input class="visually-hidden" type="text" name="username" autocomplete="username" value="household" tabindex="-1" aria-hidden="true" readonly>';
+
 /** Said after a link that opens a new tab, for people who can't see that it did. */
 const NEW_TAB_NOTE = '<span class="visually-hidden"> (opens in a new tab)</span>';
 
@@ -130,6 +138,7 @@ ${writeSignUpErrors(errors)}
 ${phone.html}
 </div>
 <div class="field">
+${HOUSEHOLD_USERNAME}
 <label for="password">Household access code</label>
 <input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required value=""${code.attributes}>
 ${code.html}

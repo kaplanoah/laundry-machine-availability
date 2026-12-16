@@ -151,3 +151,13 @@ test("the last screen leads with Siri and keeps the number for devices without i
 test("writes the texting number the way people read it", () => {
   assert.equal(writeReadableNumber("+12125550199"), "(212) 555-0199");
 });
+
+test("pairs the access code with a hidden fixed username, so the phone field stays a phone field", () => {
+  const page = writeSignUpPage();
+  const username = page.match(/<input [^>]*autocomplete="username"[^>]*>/)?.[0] ?? "";
+  assert.match(username, /class="visually-hidden"/);
+  assert.match(username, /tabindex="-1" aria-hidden="true" readonly/);
+  assert.ok(page.indexOf('autocomplete="username"') < page.indexOf('id="password"'));
+  assert.ok(page.indexOf('autocomplete="tel"') < page.indexOf('autocomplete="username"'));
+  assert.equal(page.match(/autocomplete="username"/g)?.length, 1);
+});
