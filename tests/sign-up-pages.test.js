@@ -79,11 +79,11 @@ test("the progress marks finished steps, the current one, and the Siri step", ()
   );
   assert.match(
     progress,
-    /<li aria-current="step"><span class="step-mark" aria-hidden="true">2<\/span><span>Texts<\/span>/,
+    /<li aria-current="step"><span class="step-mark" aria-hidden="true"><span class="step-number">2<\/span><\/span><span>Texts<\/span>/,
   );
   assert.match(
     progress,
-    /<li data-siri-only=""><span class="step-mark" aria-hidden="true">3<\/span>/,
+    /<li data-siri-only=""><span class="step-mark" aria-hidden="true"><span class="step-number">3<\/span><\/span>/,
   );
 });
 

@@ -63,7 +63,7 @@ export function writeProgress(steps, current) {
   const items = steps.map((name, index) => {
     const state =
       index < current ? ' class="done"' : index === current ? ' aria-current="step"' : "";
-    const mark = index < current ? CHECK_ICON : String(index + 1);
+    const mark = index < current ? CHECK_ICON : `<span class="step-number">${index + 1}</span>`;
     const done = index < current ? '<span class="visually-hidden">, done</span>' : "";
     const step = name === SIRI_STEP ? ' data-siri-only=""' : "";
     return `<li${state}${step}><span class="step-mark" aria-hidden="true">${mark}</span><span>${name}${done}</span></li>`;
