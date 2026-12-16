@@ -23,7 +23,7 @@ async function watch(health, openIssues) {
   /** @type {typeof fetch} */
   const fetcher = async (url, init = {}) => {
     const address = String(url);
-    if (address.startsWith(SITE_URL)) {
+    if (new URL(address).origin === SITE_URL) {
       if (health === null) return new Response("Error", { status: 500 });
       return address.endsWith("/health") ? Response.json(health) : new Response("<html>");
     }
