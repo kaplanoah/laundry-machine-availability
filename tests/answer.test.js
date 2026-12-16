@@ -452,3 +452,36 @@ test("answers by text and Siri only: the old status web page is gone", async () 
     assert.equal(response.status, 404, path);
   }
 });
+
+test("sends a page asked for over plain HTTP to its HTTPS address", async () => {
+  const response = await answerRequest(
+    new Request("http://example.com/sms?from=qr"),
+    createEnv(),
+    NOW,
+  );
+  assert.equal(response.status, 301);
+  assert.equal(response.headers.get("Location"), "https://example.com/sms?from=qr");
+});
+
+test("refuses anything but reading a page over plain HTTP, and records nothing", async () => {
+  const store = createFakeStore();
+  const env = { ...createEnv(), STORE: store.binding };
+  const request = new Request("http://example.com/sms", {
+    method: "POST",
+    body: new URLSearchParams(COMPLETE_SIGN_UP),
+  });
+  const response = await answerRequest(request, env, NOW);
+  assert.equal(response.status, 403);
+  assert.deepEqual(readConsents(store), []);
+});
+
+test("tells browsers to use only HTTPS from then on", async () => {
+  for (const path of ["/sms", "/status", "/health"]) {
+    const response = await answerRequest(createRequest(path), createEnv(), NOW);
+    assert.equal(
+      response.headers.get("Strict-Transport-Security"),
+      "max-age=31536000; includeSubDomains",
+      path,
+    );
+  }
+});

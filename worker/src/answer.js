@@ -38,13 +38,41 @@ const ALLOWED_METHODS = {
 };
 
 /**
- * Sends each request to the one handler for its path, after refusing unknown paths and methods.
+ * Tells browsers to use only HTTPS on this site for a year, so a typed or old http:// link can't
+ * load a page where a password manager won't fill the access code.
+ */
+const STRICT_TRANSPORT_SECURITY = "max-age=31536000; includeSubDomains";
+
+/**
+ * Answers a request over HTTPS. A page asked for over plain HTTP is sent to its HTTPS address,
+ * and anything else over HTTP is refused, so nothing sent to the Worker travels unencrypted.
  * @param {Request} request
  * @param {import("./env.js").Env} env
  * @param {number} now
  * @param {typeof fetch} [fetcher] Reaches Twilio and the Claude API; tests pass a fake.
  */
 export async function answerRequest(request, env, now, fetcher = fetch) {
+  const url = new URL(request.url);
+  if (url.protocol === "http:") {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return answerText("Use https:// for this address.", 403);
+    }
+    url.protocol = "https:";
+    return new Response(null, { status: 301, headers: { Location: url.href } });
+  }
+  const response = await routeRequest(request, env, now, fetcher);
+  response.headers.set("Strict-Transport-Security", STRICT_TRANSPORT_SECURITY);
+  return response;
+}
+
+/**
+ * Sends each request to the one handler for its path, after refusing unknown paths and methods.
+ * @param {Request} request
+ * @param {import("./env.js").Env} env
+ * @param {number} now
+ * @param {typeof fetch} fetcher
+ */
+async function routeRequest(request, env, now, fetcher) {
   const { pathname } = new URL(request.url);
   const methods = ALLOWED_METHODS[pathname];
   if (!methods) return answerText("Not found.", 404);
