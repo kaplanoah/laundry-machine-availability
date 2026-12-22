@@ -291,7 +291,7 @@ The required `review` check can use Claude or Codex. Claude is the default. Set 
 1. Install the [Arduino IDE](https://www.arduino.cc/en/software). In Settings, add these Additional boards manager URLs:
    - `https://raw.githubusercontent.com/RAKWireless/RAKwireless-Arduino-BSP-Index/main/package_rakwireless_index.json`
    - `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
-2. In Boards Manager, install **RAKwireless nRF Boards** 0.21.0 and **esp32** by Espressif 3.3.13. In Library Manager, install **RadioLib** 7.8.1, **SparkFun LIS3DH Arduino Library** 1.0.3 and **Adafruit VEML7700 Library** 2.1.6. Then add `firmware/core` as a library: Sketch > Include Library > Add .ZIP Library, and pick the folder.
+2. In Boards Manager, install **RAKwireless nRF Boards** 0.21.20 and **esp32** by Espressif 3.3.13. In Library Manager, install **RadioLib** 7.8.1, **SparkFun LIS3DH Arduino Library** 1.0.3 and **Adafruit VEML7700 Library** 2.1.6. Then add `firmware/core` as a library: compress the folder into a `.zip`, and pick that file in Sketch > Include Library > Add .ZIP Library. Do this again whenever `firmware/core` changes.
 3. Make the key that signs LoRa packets, already written as C bytes:
 
    ```sh
@@ -299,7 +299,8 @@ The required `review` check can use Claude or Codex. Claude is the default. Set 
    ```
 
 4. Copy `firmware/sensor/config.example.h` to `config.h` in the same folder (git ignores it), and paste the key into `LORA_KEY`. Do the same for `firmware/bridge/`, with the same key, your Wi-Fi, your Worker's `/readings` address and the `BRIDGE_KEY` from [Bridge](#bridge).
-5. Flash `firmware/sensor` to the RAK4631 (board **WisBlock Core RAK4631 Board**) and `firmware/bridge` to the RAK3312 (board **RAKwireless RAK3112**). Open the Serial Monitor at 115200 baud to watch either one.
+5. Attach each core's LoRa and Bluetooth antennas before powering it: running a radio without its antenna can damage it. The RAK3312 takes only MHF-4 antenna plugs, so use the pair that came with it.
+6. Flash `firmware/sensor` to the RAK4631 (board **WisBlock Core RAK4631 Board**) and `firmware/bridge` to the RAK3312 (board **RAKwireless RAK3112**). Open the Serial Monitor at 115200 baud to watch either one. A sensor that is missing a module says which one and stops.
 
 ### Range test
 

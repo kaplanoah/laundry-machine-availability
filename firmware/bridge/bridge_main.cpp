@@ -44,10 +44,13 @@ volatile bool packetArrived = false;
 uint32_t lastWifiAttemptAt = 0;
 bool isClockRequested = false;
 
+// Repeats the reason, since a Serial Monitor that opens after startup misses anything printed once.
 void stopWithError(const char *what) {
-  Serial.print("Stopped: ");
-  Serial.println(what);
-  while (true) delay(1000);
+  while (true) {
+    Serial.print("Stopped: ");
+    Serial.println(what);
+    delay(1000);
+  }
 }
 
 void IRAM_ATTR notePacketArrived() { packetArrived = true; }
@@ -71,6 +74,7 @@ void startRadio() {
 void connectWifi(uint32_t now) {
   if (WiFi.status() == WL_CONNECTED) {
     if (!isClockRequested) {
+      Serial.println("Joined Wi-Fi");
       configTime(0, 0, "pool.ntp.org", "time.google.com");
       isClockRequested = true;
     }

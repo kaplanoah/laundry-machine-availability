@@ -67,10 +67,13 @@ uint32_t windowStartedAt = 0;
 uint32_t lastAccelerationAt = 0;
 uint32_t lastLightAt = 0;
 
+// Repeats the reason, since a Serial Monitor that opens after startup misses anything printed once.
 void stopWithError(const char *what) {
-  Serial.print("Stopped: ");
-  Serial.println(what);
-  while (true) delay(1000);
+  while (true) {
+    Serial.print("Stopped: ");
+    Serial.println(what);
+    delay(1000);
+  }
 }
 
 // Counts this start in flash, so packet counters never repeat after a restart.
