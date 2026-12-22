@@ -304,7 +304,7 @@ The required `review` check can use Claude or Codex. Claude is the default. Set 
 
 ### Range test
 
-Set `RANGE_TEST_MODE` to 1 in the sensor's `config.h` and flash it, so it sends every 5 seconds. Leave the bridge where it will live, with its Serial Monitor open, and take the sensor to the washing machine. Each packet prints its RSSI and SNR. At spreading factor 9 the radio can decode down to about -12.5 dB SNR, so steady packets with SNR above -7 dB leave a healthy margin. Set `RANGE_TEST_MODE` back to 0 and flash again before mounting.
+Set `RANGE_TEST_MODE` to 1 in the sensor's `config.h` and flash it, so it sends every 5 seconds. Leave the bridge where it will live, with its Serial Monitor open, and take the sensor to the washing machine. Each packet prints its RSSI and SNR. At spreading factor 9 the radio can decode down to about -12.5 dB SNR, so steady packets with SNR above -7 dB leave a healthy margin. Set `RANGE_TEST_MODE` back to 0 and flash again before mounting. The test sends real readings to the Worker, so ignore its answers meanwhile, and leave both boards running afterward: an hour without a reading counts as the sensor going quiet, and sets off the [alerts](#sensor-alerts).
 
 ## Development
 
