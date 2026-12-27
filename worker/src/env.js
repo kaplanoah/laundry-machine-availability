@@ -24,12 +24,14 @@
  */
 
 /**
- * The Worker's bindings, secrets and settings. ACCESS_CODE, ADMIN_CODE, BRIDGE_KEY, TWILIO_AUTH_TOKEN, ANTHROPIC_API_KEY and the TWILIO_API_KEY ones are secrets;
+ * The Worker's bindings, secrets and settings. ACCESS_CODE, ADMIN_CODE, BRIDGE_KEY, PHONE_NUMBER_KEY, TWILIO_AUTH_TOKEN, ANTHROPIC_API_KEY and the TWILIO_API_KEY ones are secrets;
  * BRAND_NAME, CONTACT_EMAIL, TEXTING_NUMBER, SHORTCUT_URL and TIME_ZONE are set on the Worker too, so the public repository names none.
  * @typedef {object} Env
  * @property {string} [ACCESS_CODE]
  * @property {string} [ADMIN_CODE] Only the owner's: lets them delete a number on request.
  * @property {string} [BRIDGE_KEY] Only the bridge's: lets it send readings.
+ * @property {string} [PHONE_NUMBER_KEY] Encrypts stored phone numbers. Changing it makes every
+ *   number already stored unreadable, so those people would have to sign up again.
  * @property {string} [BRAND_NAME]
  * @property {string} [CONTACT_EMAIL]
  * @property {string} [TEXTING_NUMBER] The Twilio number people text, like 212-555-0123.
