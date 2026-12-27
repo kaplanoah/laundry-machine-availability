@@ -4,7 +4,7 @@ import { answerRequest } from "../worker/src/answer.js";
 import { recordConsent } from "../worker/src/consents.js";
 import { replyToText } from "../worker/src/incoming-text.js";
 import { createFakeClaude } from "./fake-claude.js";
-import { createFakeStore } from "./fake-store.js";
+import { createFakeStore, writeTestPhoneId } from "./fake-store.js";
 import { signLikeTwilio } from "./twilio-sign.js";
 
 const AUTH_TOKEN = "7".repeat(32);
@@ -20,7 +20,7 @@ const STATUS_REPLY =
 function createSetup() {
   const store = createFakeStore();
   recordConsent(store.sql, {
-    phoneNumber: SIGNED_UP,
+    phoneId: writeTestPhoneId(SIGNED_UP),
     consentedAt: NOW - 1000,
     consentText: "I agree.",
   });
@@ -98,7 +98,7 @@ test("stops replying after STOP until START or a new sign-up", async () => {
   await readReply(createIncomingText(SIGNED_UP, "anything", { optOutType: "STOP" }), env);
   assert.equal(await readReply(createIncomingText(SIGNED_UP, "washer?"), env), NO_REPLY);
   recordConsent(store.sql, {
-    phoneNumber: SIGNED_UP,
+    phoneId: writeTestPhoneId(SIGNED_UP),
     consentedAt: NOW,
     consentText: "I agree.",
   });
@@ -155,7 +155,11 @@ test("replyToText records STOP and START and replies only to signed-up numbers",
     await replyToText({ phoneNumber, body: "washer?", keyword: null }, store, VOICE, 1),
     null,
   );
-  recordConsent(sql, { phoneNumber, consentedAt: 1, consentText: "I agree." });
+  recordConsent(sql, {
+    phoneId: writeTestPhoneId(phoneNumber),
+    consentedAt: 1,
+    consentText: "I agree.",
+  });
   assert.match(
     String(await replyToText({ phoneNumber, body: "washer?", keyword: null }, store, VOICE, 2)),
     /^Alex Sample's Washing Machine Availability:/,
@@ -185,7 +189,11 @@ test("only the first reply after each opt-in opens with the brand name and says 
   /** @param {number} at */
   const ask = async (at) =>
     String(await replyToText({ phoneNumber, body: "washer?", keyword: null }, store, VOICE, at));
-  recordConsent(sql, { phoneNumber, consentedAt: 1, consentText: "I agree." });
+  recordConsent(sql, {
+    phoneId: writeTestPhoneId(phoneNumber),
+    consentedAt: 1,
+    consentText: "I agree.",
+  });
   assert.match(await ask(2), /^Alex Sample's Washing Machine Availability: The sensor/);
   assert.match(await ask(3), /^The sensor hasn't reported yet/);
   assert.doesNotMatch(await ask(3), /STOP/);
@@ -196,7 +204,11 @@ test("only the first reply after each opt-in opens with the brand name and says 
   assert.match(await ask(7), /^Alex Sample's Washing Machine Availability:/);
   assert.match(await ask(8), /^The sensor/);
   // So is signing up again on the web.
-  recordConsent(sql, { phoneNumber, consentedAt: 9, consentText: "I agree." });
+  recordConsent(sql, {
+    phoneId: writeTestPhoneId(phoneNumber),
+    consentedAt: 9,
+    consentText: "I agree.",
+  });
   assert.match(await ask(10), /^Alex Sample's Washing Machine Availability:/);
 });
 

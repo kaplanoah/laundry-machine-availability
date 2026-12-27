@@ -41,7 +41,14 @@ import {
   queueTexts,
   sendPendingTexts,
 } from "./pending-texts.js";
-import { createPhoneNumbersTable, derivePhoneKeys, restorePhoneNumbers } from "./phone-numbers.js";
+import {
+  createPhoneNumbersTable,
+  derivePhoneKeys,
+  encryptPhoneNumbers,
+  readPhoneNumber,
+  savePhoneNumber,
+  writePhoneId,
+} from "./phone-numbers.js";
 import {
   createSiriCodesTable,
   forgetSiriCodes,
@@ -62,8 +69,8 @@ import {
 } from "./watches.js";
 
 /**
- * The Worker's one store, a SQLite Durable Object. It keeps recent wrong access codes, SMS consents and
- * opt-outs, hashes of Siri setup codes, open watches, and the machines' readings, detection state and cycles.
+ * The Worker's one store, a SQLite Durable Object. It keeps recent wrong access codes, phone numbers (encrypted), SMS consents
+ * and opt-outs, hashes of Siri setup codes, open watches, and the machines' readings, detection state and cycles.
  * @extends {DurableObject<import("./env.js").Env>}
  */
 export class LaundryStore extends DurableObject {
@@ -81,11 +88,8 @@ export class LaundryStore extends DurableObject {
     createPendingTextsTable(ctx.storage.sql);
     createSiriCodesTable(ctx.storage.sql);
     createPhoneNumbersTable(ctx.storage.sql);
-    // The next version encrypts the numbers. This lets the Worker go back to this one from it.
-    if (env.PHONE_NUMBER_KEY) {
-      const phoneKeys = derivePhoneKeys(env.PHONE_NUMBER_KEY);
-      ctx.storage.transactionSync(() => restorePhoneNumbers(ctx.storage.sql, phoneKeys));
-    }
+    this.phoneKeys = derivePhoneKeys(env.PHONE_NUMBER_KEY ?? "");
+    ctx.storage.transactionSync(() => encryptPhoneNumbers(ctx.storage.sql, this.phoneKeys));
     // Readings saved before expiry alarms were added still need a wakeup.
     const nextReadingExpiry = findNextReadingExpiry(ctx.storage.sql);
     if (nextReadingExpiry !== null) {
@@ -93,6 +97,11 @@ export class LaundryStore extends DurableObject {
     }
     // The removed washing machine page kept a sign-in secret here; nothing needs it now.
     ctx.storage.sql.exec("DROP TABLE IF EXISTS secrets");
+  }
+
+  /** @param {string} phoneNumber */
+  writePhoneId(phoneNumber) {
+    return writePhoneId(this.phoneKeys, phoneNumber);
   }
 
   /**
@@ -127,7 +136,8 @@ export class LaundryStore extends DurableObject {
     const now = Date.now();
     const sql = this.ctx.storage.sql;
     const nextExpiry = purgeOldAttempts(sql, now);
-    const owner = normalizeUsPhoneNumber(this.env.OWNER_PHONE_NUMBER ?? "");
+    const ownerNumber = normalizeUsPhoneNumber(this.env.OWNER_PHONE_NUMBER ?? "");
+    const owner = ownerNumber === null ? null : this.writePhoneId(ownerNumber);
     const timeZone = readTimeZone(this.env);
     purgeOldReadings(sql, now);
     const nextOfferExpiry = purgeOldWatchOffers(sql, now);
@@ -142,8 +152,14 @@ export class LaundryStore extends DurableObject {
         );
       }
     });
-    await sendPendingTexts(sql, now, fetch, readTwilioSender(this.env), owner, (at) =>
-      this.scheduleAlarmBy(at),
+    await sendPendingTexts(
+      sql,
+      now,
+      fetch,
+      readTwilioSender(this.env),
+      owner,
+      (phoneId) => readPhoneNumber(sql, this.phoneKeys, phoneId),
+      (at) => this.scheduleAlarmBy(at),
     );
     const nextWatchCheck = listWatchedSensors(sql).length > 0 ? now + WATCH_CHECK_MS : null;
     const nextHealthCheck =
@@ -165,7 +181,7 @@ export class LaundryStore extends DurableObject {
    * @param {number} now
    */
   async recordWatch(phoneNumber, sensor, now) {
-    recordWatch(this.ctx.storage.sql, phoneNumber, sensor, now);
+    recordWatch(this.ctx.storage.sql, this.writePhoneId(phoneNumber), sensor, now);
     await this.scheduleAlarmBy(now + WATCH_CHECK_MS);
   }
 
@@ -174,7 +190,7 @@ export class LaundryStore extends DurableObject {
    * @param {number} now
    */
   async recordWatchOffer(phoneNumber, now) {
-    recordWatchOffer(this.ctx.storage.sql, phoneNumber, now);
+    recordWatchOffer(this.ctx.storage.sql, this.writePhoneId(phoneNumber), now);
     // Delete the offer once it can't be answered, even if the number never texts again.
     await this.scheduleAlarmBy(now + WATCH_OFFER_MS);
   }
@@ -184,12 +200,16 @@ export class LaundryStore extends DurableObject {
    * @param {number} now
    */
   claimWatchOffer(phoneNumber, now) {
-    return claimWatchOffer(this.ctx.storage.sql, phoneNumber, now);
+    return claimWatchOffer(this.ctx.storage.sql, this.writePhoneId(phoneNumber), now);
   }
 
   /** @param {import("./consents.js").Consent} consent */
-  recordConsent(consent) {
-    recordConsent(this.ctx.storage.sql, consent);
+  recordConsent({ phoneNumber, consentedAt, consentText }) {
+    const { sql } = this.ctx.storage;
+    this.ctx.storage.transactionSync(() => {
+      const phoneId = savePhoneNumber(sql, this.phoneKeys, phoneNumber);
+      recordConsent(sql, { phoneId, consentedAt, consentText });
+    });
   }
 
   /**
@@ -198,15 +218,16 @@ export class LaundryStore extends DurableObject {
    */
   recordOptOut(phoneNumber, now) {
     const { sql } = this.ctx.storage;
+    const phoneId = this.writePhoneId(phoneNumber);
     this.ctx.storage.transactionSync(() => {
-      recordOptOut(sql, phoneNumber, now);
-      forgetPendingTexts(sql, phoneNumber);
+      recordOptOut(sql, phoneId, now);
+      forgetPendingTexts(sql, phoneId);
     });
   }
 
   /** @param {string} phoneNumber */
   recordOptIn(phoneNumber) {
-    recordOptIn(this.ctx.storage.sql, phoneNumber);
+    recordOptIn(this.ctx.storage.sql, this.writePhoneId(phoneNumber));
   }
 
   /**
@@ -215,7 +236,7 @@ export class LaundryStore extends DurableObject {
    * @param {number} now
    */
   saveSiriCode(phoneNumber, codeHash, now) {
-    saveSiriCode(this.ctx.storage.sql, phoneNumber, codeHash, now);
+    saveSiriCode(this.ctx.storage.sql, this.writePhoneId(phoneNumber), codeHash, now);
   }
 
   /** @param {string} codeHash */
@@ -225,12 +246,12 @@ export class LaundryStore extends DurableObject {
 
   /** @param {string} phoneNumber */
   forgetSiriCodes(phoneNumber) {
-    return forgetSiriCodes(this.ctx.storage.sql, phoneNumber);
+    return forgetSiriCodes(this.ctx.storage.sql, this.writePhoneId(phoneNumber));
   }
 
   /** @param {string} phoneNumber */
   readTextingStatus(phoneNumber) {
-    return readTextingStatus(this.ctx.storage.sql, phoneNumber);
+    return readTextingStatus(this.ctx.storage.sql, this.writePhoneId(phoneNumber));
   }
 
   /**
@@ -238,7 +259,7 @@ export class LaundryStore extends DurableObject {
    * @param {number} now
    */
   claimIntroduction(phoneNumber, now) {
-    return claimIntroduction(this.ctx.storage.sql, phoneNumber, now);
+    return claimIntroduction(this.ctx.storage.sql, this.writePhoneId(phoneNumber), now);
   }
 
   /**
@@ -246,19 +267,20 @@ export class LaundryStore extends DurableObject {
    * @param {number} now
    */
   claimConfirmation(phoneNumber, now) {
-    return claimConfirmation(this.ctx.storage.sql, phoneNumber, now);
+    return claimConfirmation(this.ctx.storage.sql, this.writePhoneId(phoneNumber), now);
   }
 
   /** @param {string} phoneNumber */
   releaseConfirmation(phoneNumber) {
-    releaseConfirmation(this.ctx.storage.sql, phoneNumber);
+    releaseConfirmation(this.ctx.storage.sql, this.writePhoneId(phoneNumber));
   }
 
   /** @param {string} phoneNumber */
   forgetPhoneNumber(phoneNumber) {
     const { sql } = this.ctx.storage;
+    const phoneId = this.writePhoneId(phoneNumber);
     return this.ctx.storage.transactionSync(
-      () => forgetPhoneNumber(sql, phoneNumber) + forgetPendingTexts(sql, phoneNumber),
+      () => forgetPhoneNumber(sql, phoneId) + forgetPendingTexts(sql, phoneId),
     );
   }
 

@@ -15,11 +15,11 @@ import {
   writeHealthText,
 } from "../worker/src/health.js";
 import { recordReading } from "../worker/src/readings.js";
-import { createFakeStore } from "./fake-store.js";
+import { createFakeStore, writeTestPhoneId } from "./fake-store.js";
 import { createSensorReading } from "./sensor-reading-fixture.js";
 
 const NOW = Date.UTC(2026, 11, 14, 18, 10);
-const OWNER = "+12125550123";
+const OWNER = writeTestPhoneId("+12125550123");
 const OFFLINE_MS = DETECTION_SETTINGS.offlineAfterMs;
 const HEALTHY = { sensor: "washer", lastReadingAt: NOW, battery: 3.9 };
 
@@ -30,7 +30,7 @@ function createReading(battery = 3.9) {
 
 function createOwnerStore() {
   const fake = createFakeStore();
-  recordConsent(fake.sql, { phoneNumber: OWNER, consentedAt: 1, consentText: "I agree." });
+  recordConsent(fake.sql, { phoneId: OWNER, consentedAt: 1, consentText: "I agree." });
   return fake;
 }
 
@@ -107,7 +107,7 @@ test("texts the owner only while signed up, and tells them once they sign up aga
   recordOptOut(sql, OWNER, NOW);
   recordReading(sql, createReading(3.4), NOW, DETECTION_SETTINGS);
   assert.deepEqual(collectHealthTexts(sql, OWNER, NOW, DETECTION_SETTINGS, "UTC"), []);
-  recordConsent(sql, { phoneNumber: OWNER, consentedAt: NOW + 1, consentText: "I agree." });
+  recordConsent(sql, { phoneId: OWNER, consentedAt: NOW + 1, consentText: "I agree." });
   const texts = collectHealthTexts(sql, OWNER, NOW + 2, DETECTION_SETTINGS, "UTC");
   assert.equal(texts.length, 1);
   assert.match(texts[0].body, /battery is low/);

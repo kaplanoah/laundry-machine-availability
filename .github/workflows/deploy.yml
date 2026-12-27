@@ -60,19 +60,11 @@ jobs:
             echo "::error::The production environment has no CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID secret, so nothing was deployed. See Setup in the README."
             exit 1
           fi
-          npx wrangler deploy --config worker/wrangler.toml
-      # The next version needs this key. It is made here so that nobody has to see or handle it,
-      # and never remade, because a new one couldn't open numbers the old one encrypted.
-      - name: Make the phone number key, if there is none
-        if: steps.newest.outputs.newest == 'true'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          set -o pipefail
-          names=$(npx wrangler secret list --config worker/wrangler.toml --format json | jq -r '.[].name')
-          if grep -qx PHONE_NUMBER_KEY <<< "$names"; then
-            echo "The Worker already has a phone number key."
-          else
-            openssl rand -base64 32 | npx wrangler secret put PHONE_NUMBER_KEY --config worker/wrangler.toml
+          # Without this key the store can't open. Wrangler's own check for required secrets would also
+          # hide the optional ones from `npm run dev`.
+          names=$(npx wrangler secret list --config worker/wrangler.toml --format json)
+          if ! jq -e 'any(.name == "PHONE_NUMBER_KEY")' <<< "$names" > /dev/null; then
+            echo "::error::The Worker has no PHONE_NUMBER_KEY secret, so nothing was deployed. See Setup in the README."
+            exit 1
           fi
+          npx wrangler deploy --config worker/wrangler.toml

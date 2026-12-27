@@ -12,6 +12,12 @@ import {
   recordOptOut,
 } from "../worker/src/consents.js";
 import { DETECTION_SETTINGS } from "../worker/src/detection-settings.js";
+import {
+  createPhoneNumbersTable,
+  derivePhoneKeys,
+  savePhoneNumber,
+  writePhoneId,
+} from "../worker/src/phone-numbers.js";
 import { createReadingsTables, readMachineStatus, recordReading } from "../worker/src/readings.js";
 import { createAlertsTable, readSensorSummaries } from "../worker/src/health.js";
 import {
@@ -26,6 +32,15 @@ import {
   recordWatch,
   recordWatchOffer,
 } from "../worker/src/watches.js";
+
+/** The keys the fake store hides phone numbers with. */
+const TEST_PHONE_KEYS = derivePhoneKeys("k".repeat(32));
+
+/**
+ * The id the fake store keeps in place of a phone number.
+ * @param {string} phoneNumber
+ */
+export const writeTestPhoneId = (phoneNumber) => writePhoneId(TEST_PHONE_KEYS, phoneNumber);
 
 /**
  * The store's SQLite storage, played by an in-memory node:sqlite database.
@@ -59,24 +74,35 @@ export function createFakeStore() {
   createWatchesTable(sql);
   createAlertsTable(sql);
   createSiriCodesTable(sql);
+  createPhoneNumbersTable(sql);
   /** @type {import("../worker/src/env.js").Store} */
   const store = {
     beginAttempt: (codeName, address, now) => beginAttempt(sql, codeName, address, now),
     forgetAttempt: (attemptId) => forgetAttempt(sql, attemptId),
-    recordConsent: (consent) => recordConsent(sql, consent),
-    recordOptOut: (phoneNumber, now) => recordOptOut(sql, phoneNumber, now),
-    recordOptIn: (phoneNumber) => recordOptIn(sql, phoneNumber),
-    readTextingStatus: (phoneNumber) => readTextingStatus(sql, phoneNumber),
-    saveSiriCode: (phoneNumber, codeHash, now) => saveSiriCode(sql, phoneNumber, codeHash, now),
+    recordConsent: ({ phoneNumber, consentedAt, consentText }) =>
+      recordConsent(sql, {
+        phoneId: savePhoneNumber(sql, TEST_PHONE_KEYS, phoneNumber),
+        consentedAt,
+        consentText,
+      }),
+    recordOptOut: (phoneNumber, now) => recordOptOut(sql, writeTestPhoneId(phoneNumber), now),
+    recordOptIn: (phoneNumber) => recordOptIn(sql, writeTestPhoneId(phoneNumber)),
+    readTextingStatus: (phoneNumber) => readTextingStatus(sql, writeTestPhoneId(phoneNumber)),
+    saveSiriCode: (phoneNumber, codeHash, now) =>
+      saveSiriCode(sql, writeTestPhoneId(phoneNumber), codeHash, now),
     isSiriCodeSaved: (codeHash) => isSiriCodeSaved(sql, codeHash),
-    forgetSiriCodes: (phoneNumber) => forgetSiriCodes(sql, phoneNumber),
-    claimIntroduction: (phoneNumber, now) => claimIntroduction(sql, phoneNumber, now),
-    claimConfirmation: (phoneNumber, now) => claimConfirmation(sql, phoneNumber, now),
-    recordWatch: (phoneNumber, sensor, now) => recordWatch(sql, phoneNumber, sensor, now),
-    recordWatchOffer: (phoneNumber, now) => recordWatchOffer(sql, phoneNumber, now),
-    claimWatchOffer: (phoneNumber, now) => claimWatchOffer(sql, phoneNumber, now),
-    releaseConfirmation: (phoneNumber) => releaseConfirmation(sql, phoneNumber),
-    forgetPhoneNumber: (phoneNumber) => forgetPhoneNumber(sql, phoneNumber),
+    forgetSiriCodes: (phoneNumber) => forgetSiriCodes(sql, writeTestPhoneId(phoneNumber)),
+    claimIntroduction: (phoneNumber, now) =>
+      claimIntroduction(sql, writeTestPhoneId(phoneNumber), now),
+    claimConfirmation: (phoneNumber, now) =>
+      claimConfirmation(sql, writeTestPhoneId(phoneNumber), now),
+    recordWatch: (phoneNumber, sensor, now) =>
+      recordWatch(sql, writeTestPhoneId(phoneNumber), sensor, now),
+    recordWatchOffer: (phoneNumber, now) =>
+      recordWatchOffer(sql, writeTestPhoneId(phoneNumber), now),
+    claimWatchOffer: (phoneNumber, now) => claimWatchOffer(sql, writeTestPhoneId(phoneNumber), now),
+    releaseConfirmation: (phoneNumber) => releaseConfirmation(sql, writeTestPhoneId(phoneNumber)),
+    forgetPhoneNumber: (phoneNumber) => forgetPhoneNumber(sql, writeTestPhoneId(phoneNumber)),
     recordReading: (reading, now) => recordReading(sql, reading, now, DETECTION_SETTINGS),
     readMachineStatus: (sensor, now) => readMachineStatus(sql, sensor, now, DETECTION_SETTINGS),
     readSensorSummaries: (now) => readSensorSummaries(sql, now, DETECTION_SETTINGS),

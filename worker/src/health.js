@@ -155,16 +155,16 @@ function readOpenAlerts(sql, sensor) {
  * Opens and closes each sensor's alerts as its health says, and returns the texts the owner
  * should get. The owner gets them only while signed up for texts, like everyone else.
  * @param {import("./attempts.js").SqlStorage} sql
- * @param {string} ownerPhoneNumber In E.164 form.
+ * @param {string} ownerPhoneId In E.164 form.
  * @param {number} now
  * @param {import("./detection-settings.js").DetectionSettings} settings
  * @param {string} timeZone
- * @returns {import("./twilio-send.js").OutgoingText[]}
+ * @returns {import("./pending-texts.js").QueuedText[]}
  */
-export function collectHealthTexts(sql, ownerPhoneNumber, now, settings, timeZone) {
+export function collectHealthTexts(sql, ownerPhoneId, now, settings, timeZone) {
   // Leave alerts untouched until the owner can hear them, so signing up later still brings
   // news of a problem that's still going on.
-  if (readTextingStatus(sql, ownerPhoneNumber) !== "signed-up") return [];
+  if (readTextingStatus(sql, ownerPhoneId) !== "signed-up") return [];
   /** @type {string[]} */
   const bodies = [];
   for (const health of readSensorHealth(sql)) {
@@ -183,7 +183,7 @@ export function collectHealthTexts(sql, ownerPhoneNumber, now, settings, timeZon
       if (kind === "offline") bodies.push(writeHealthText("back", health, now, timeZone));
     }
   }
-  return bodies.map((body) => ({ phoneNumber: ownerPhoneNumber, body }));
+  return bodies.map((body) => ({ phoneId: ownerPhoneId, body }));
 }
 
 /**

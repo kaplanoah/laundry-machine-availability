@@ -14,12 +14,13 @@ import {
   recordWatch,
   recordWatchOffer,
 } from "../worker/src/watches.js";
-import { createFakeStore } from "./fake-store.js";
+import { createFakeStore, writeTestPhoneId } from "./fake-store.js";
 import { createSensorReading } from "./sensor-reading-fixture.js";
 import { FRONT_LOADER_CYCLE, IDLE, simulateReadings } from "./simulated-readings.js";
 
 const START = 1_800_000_000_000;
 const PHONE = "+12125550123";
+const PHONE_ID = writeTestPhoneId(PHONE);
 const VOICE = { brandName: "Alex Sample", timeZone: "UTC", canSendTexts: true, phrase: null };
 /** @type {import("../worker/src/machine-status.js").MachineStatus} */
 const RUNNING = {
@@ -46,7 +47,7 @@ function playReadings(sql, phases) {
 
 function createSignedUpStore() {
   const fake = createFakeStore();
-  recordConsent(fake.sql, { phoneNumber: PHONE, consentedAt: 1, consentText: "I agree." });
+  recordConsent(fake.sql, { phoneId: PHONE_ID, consentedAt: 1, consentText: "I agree." });
   return fake;
 }
 
@@ -161,11 +162,11 @@ test("asking while the washer is free just answers, and opens no watch", async (
 test("texts each watcher once when the cycle ends, and not while it runs", () => {
   const { sql } = createSignedUpStore();
   const running = playReadings(sql, FRONT_LOADER_CYCLE.slice(0, 2));
-  recordWatch(sql, PHONE, "washer", running);
+  recordWatch(sql, PHONE_ID, "washer", running);
   assert.deepEqual(collectWatchTexts(sql, running, DETECTION_SETTINGS), []);
   const ended = playReadings(sql, [...FRONT_LOADER_CYCLE, { minutes: 12, ...IDLE }]);
   assert.deepEqual(collectWatchTexts(sql, ended, DETECTION_SETTINGS), [
-    { phoneNumber: PHONE, body: "The washing machine just finished. Clothes may still be inside." },
+    { phoneId: PHONE_ID, body: "The washing machine just finished. Clothes may still be inside." },
   ]);
   assert.deepEqual(collectWatchTexts(sql, ended + 60_000, DETECTION_SETTINGS), []);
   assert.deepEqual(listWatchedSensors(sql), []);
@@ -174,7 +175,7 @@ test("texts each watcher once when the cycle ends, and not while it runs", () =>
 test("a watch that outlasts its limit ends with a text saying so", () => {
   const { sql } = createSignedUpStore();
   const running = playReadings(sql, FRONT_LOADER_CYCLE.slice(0, 2));
-  recordWatch(sql, PHONE, "washer", running - WATCH_EXPIRES_MS);
+  recordWatch(sql, PHONE_ID, "washer", running - WATCH_EXPIRES_MS);
   const texts = collectWatchTexts(sql, running + 20 * 60_000, DETECTION_SETTINGS);
   assert.equal(texts.length, 1);
   assert.match(texts[0].body, /couldn't confirm the washing machine finished within 4 hours/i);
@@ -183,14 +184,14 @@ test("a watch that outlasts its limit ends with a text saying so", () => {
 test("STOP and a deletion request end a watch and any offer of one", () => {
   const { sql } = createSignedUpStore();
   const listOffers = () => sql.exec("SELECT * FROM sms_watch_offers").toArray();
-  recordWatch(sql, PHONE, "washer", START);
-  recordWatchOffer(sql, PHONE, START);
-  recordOptOut(sql, PHONE, START);
+  recordWatch(sql, PHONE_ID, "washer", START);
+  recordWatchOffer(sql, PHONE_ID, START);
+  recordOptOut(sql, PHONE_ID, START);
   assert.deepEqual(listWatchedSensors(sql), []);
   assert.deepEqual(listOffers(), []);
-  recordWatch(sql, PHONE, "washer", START);
-  recordWatchOffer(sql, PHONE, START);
-  assert.ok(forgetPhoneNumber(sql, PHONE) >= 3);
+  recordWatch(sql, PHONE_ID, "washer", START);
+  recordWatchOffer(sql, PHONE_ID, START);
+  assert.ok(forgetPhoneNumber(sql, PHONE_ID) >= 3);
   assert.deepEqual(listWatchedSensors(sql), []);
   assert.deepEqual(listOffers(), []);
 });
@@ -198,7 +199,7 @@ test("STOP and a deletion request end a watch and any offer of one", () => {
 test("silence during a cycle does not close or text a watch", () => {
   const { sql } = createSignedUpStore();
   const running = playReadings(sql, FRONT_LOADER_CYCLE.slice(0, 2));
-  recordWatch(sql, PHONE, "washer", running);
+  recordWatch(sql, PHONE_ID, "washer", running);
   assert.deepEqual(collectWatchTexts(sql, running + 11 * 60_000, DETECTION_SETTINGS), []);
   assert.deepEqual(listWatchedSensors(sql), ["washer"]);
 });
@@ -207,12 +208,12 @@ test("deletes an unanswered offer once it can't be answered, with nothing else g
   const { sql } = createSignedUpStore();
   const listOffers = () => sql.exec("SELECT phone_number FROM sms_watch_offers").toArray();
   assert.equal(purgeOldWatchOffers(sql, START), null);
-  recordWatchOffer(sql, PHONE, START);
-  recordWatchOffer(sql, "+12125550188", START + 60_000);
+  recordWatchOffer(sql, PHONE_ID, START);
+  recordWatchOffer(sql, "other-id", START + 60_000);
   assert.equal(purgeOldWatchOffers(sql, START + WATCH_OFFER_MS - 1), START + WATCH_OFFER_MS);
   assert.equal(listOffers().length, 2);
   assert.equal(purgeOldWatchOffers(sql, START + WATCH_OFFER_MS), START + WATCH_OFFER_MS + 60_000);
-  assert.deepEqual(listOffers(), [{ phone_number: "+12125550188" }]);
+  assert.deepEqual(listOffers(), [{ phone_number: "other-id" }]);
   assert.equal(purgeOldWatchOffers(sql, START + WATCH_OFFER_MS + 60_000), null);
   assert.deepEqual(listOffers(), []);
 });

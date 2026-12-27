@@ -2,7 +2,11 @@ import { readTextingStatus } from "./consents.js";
 import { trySendText } from "./twilio-send.js";
 
 /** @typedef {import("./attempts.js").SqlStorage} SqlStorage */
-/** @typedef {import("./twilio-send.js").OutgoingText} OutgoingText */
+/**
+ * @typedef {object} QueuedText
+ * @property {string} phoneId
+ * @property {string} body
+ */
 
 const RETRY_MS = 60_000;
 const MAX_ATTEMPTS = 3;
@@ -17,15 +21,15 @@ export function createPendingTextsTable(sql) {
 
 /**
  * @param {SqlStorage} sql
- * @param {OutgoingText[]} texts
+ * @param {QueuedText[]} texts
  * @param {boolean} ownerOnly
  * @param {number} now
  */
 export function queueTexts(sql, texts, ownerOnly, now) {
-  for (const { phoneNumber, body } of texts) {
+  for (const { phoneId, body } of texts) {
     sql.exec(
       "INSERT INTO pending_texts (phone_number, body, owner_only, due_at) VALUES (?, ?, ?, ?)",
-      phoneNumber,
+      phoneId,
       body,
       Number(ownerOnly),
       now,
@@ -35,12 +39,11 @@ export function queueTexts(sql, texts, ownerOnly, now) {
 
 /**
  * @param {SqlStorage} sql
- * @param {string} phoneNumber
+ * @param {string} phoneId
  */
-export function forgetPendingTexts(sql, phoneNumber) {
-  return sql
-    .exec("DELETE FROM pending_texts WHERE phone_number = ? RETURNING 1", phoneNumber)
-    .toArray().length;
+export function forgetPendingTexts(sql, phoneId) {
+  return sql.exec("DELETE FROM pending_texts WHERE phone_number = ? RETURNING 1", phoneId).toArray()
+    .length;
 }
 
 /** @param {SqlStorage} sql */
@@ -53,13 +56,13 @@ export function findNextTextAttempt(sql) {
  * Whether a queued text may still go out: the number is still signed up, and an owner-only alert
  * still goes to the current owner.
  * @param {SqlStorage} sql
- * @param {string} phoneNumber
+ * @param {string} phoneId
  * @param {boolean} ownerOnly
- * @param {string | null} owner
+ * @param {string | null} owner The owner's phone id.
  */
-function isStillWanted(sql, phoneNumber, ownerOnly, owner) {
-  if (ownerOnly && phoneNumber !== owner) return false;
-  return readTextingStatus(sql, phoneNumber) === "signed-up";
+function isStillWanted(sql, phoneId, ownerOnly, owner) {
+  if (ownerOnly && phoneId !== owner) return false;
+  return readTextingStatus(sql, phoneId) === "signed-up";
 }
 
 /**
@@ -69,10 +72,19 @@ function isStillWanted(sql, phoneNumber, ownerOnly, owner) {
  * @param {number} now
  * @param {typeof fetch} fetcher
  * @param {import("./twilio-send.js").TwilioSender | null} sender
- * @param {string | null} owner
+ * @param {string | null} owner The owner's phone id.
+ * @param {(phoneId: string) => string | null} readPhoneNumber
  * @param {(at: number) => Promise<void>} scheduleAlarmBy
  */
-export async function sendPendingTexts(sql, now, fetcher, sender, owner, scheduleAlarmBy) {
+export async function sendPendingTexts(
+  sql,
+  now,
+  fetcher,
+  sender,
+  owner,
+  readPhoneNumber,
+  scheduleAlarmBy,
+) {
   const due = sql
     .exec(
       "SELECT id FROM pending_texts WHERE due_at <= ? ORDER BY due_at, id LIMIT ?",
@@ -94,14 +106,20 @@ export async function sendPendingTexts(sql, now, fetcher, sender, owner, schedul
       )
       .toArray();
     if (text === undefined) continue;
-    const phone = String(text.phone_number);
+    const phoneId = String(text.phone_number);
+    const phoneNumber = readPhoneNumber(phoneId);
+    if (phoneNumber === null) console.warn("A queued text was dropped: its number can't be read.");
     const attempts = Number(text.attempts);
     const sendable =
-      attempts <= MAX_ATTEMPTS && isStillWanted(sql, phone, text.owner_only === 1, owner);
+      phoneNumber !== null &&
+      attempts <= MAX_ATTEMPTS &&
+      isStillWanted(sql, phoneId, text.owner_only === 1, owner);
     let result = "failed";
     if (sendable) {
       result =
-        sender === null ? "retry" : await trySendText(fetcher, sender, phone, String(text.body));
+        sender === null
+          ? "retry"
+          : await trySendText(fetcher, sender, phoneNumber, String(text.body));
     }
     if (result !== "retry" || attempts >= MAX_ATTEMPTS) {
       sql.exec("DELETE FROM pending_texts WHERE id = ?", key);

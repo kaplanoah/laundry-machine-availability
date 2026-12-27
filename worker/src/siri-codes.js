@@ -87,21 +87,21 @@ function moveOneCodePerNumberTable(sql) {
  * Keeps a number's new code next to its older ones, dropping the oldest past
  * MAX_SIRI_CODES_PER_NUMBER.
  * @param {import("./attempts.js").SqlStorage} sql
- * @param {string} phoneNumber
+ * @param {string} phoneId
  * @param {string} codeHash From hashSiriCode.
  * @param {number} now
  */
-export function saveSiriCode(sql, phoneNumber, codeHash, now) {
+export function saveSiriCode(sql, phoneId, codeHash, now) {
   sql.exec(
     "INSERT INTO siri_setup_codes (code_hash, phone_number, created_at) VALUES (?, ?, ?)",
     codeHash,
-    phoneNumber,
+    phoneId,
     now,
   );
   sql.exec(
     "DELETE FROM siri_setup_codes WHERE phone_number = ? AND rowid NOT IN (SELECT rowid FROM siri_setup_codes WHERE phone_number = ? ORDER BY created_at DESC, rowid DESC LIMIT ?)",
-    phoneNumber,
-    phoneNumber,
+    phoneId,
+    phoneId,
     MAX_SIRI_CODES_PER_NUMBER,
   );
 }
@@ -120,11 +120,11 @@ export function isSiriCodeSaved(sql, codeHash) {
 /**
  * Deletes all of a number's codes. Returns how many were deleted.
  * @param {import("./attempts.js").SqlStorage} sql
- * @param {string} phoneNumber
+ * @param {string} phoneId
  */
-export function forgetSiriCodes(sql, phoneNumber) {
+export function forgetSiriCodes(sql, phoneId) {
   return sql
-    .exec("DELETE FROM siri_setup_codes WHERE phone_number = ? RETURNING 1", phoneNumber)
+    .exec("DELETE FROM siri_setup_codes WHERE phone_number = ? RETURNING 1", phoneId)
     .toArray().length;
 }
 
