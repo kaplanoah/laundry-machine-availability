@@ -41,6 +41,7 @@ import {
   queueTexts,
   sendPendingTexts,
 } from "./pending-texts.js";
+import { createPhoneNumbersTable, derivePhoneKeys, restorePhoneNumbers } from "./phone-numbers.js";
 import {
   createSiriCodesTable,
   forgetSiriCodes,
@@ -79,6 +80,12 @@ export class LaundryStore extends DurableObject {
     createAlertsTable(ctx.storage.sql);
     createPendingTextsTable(ctx.storage.sql);
     createSiriCodesTable(ctx.storage.sql);
+    createPhoneNumbersTable(ctx.storage.sql);
+    // The next version encrypts the numbers. This lets the Worker go back to this one from it.
+    if (env.PHONE_NUMBER_KEY) {
+      const phoneKeys = derivePhoneKeys(env.PHONE_NUMBER_KEY);
+      ctx.storage.transactionSync(() => restorePhoneNumbers(ctx.storage.sql, phoneKeys));
+    }
     // Readings saved before expiry alarms were added still need a wakeup.
     const nextReadingExpiry = findNextReadingExpiry(ctx.storage.sql);
     if (nextReadingExpiry !== null) {
