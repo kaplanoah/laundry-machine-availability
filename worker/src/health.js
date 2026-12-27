@@ -155,7 +155,7 @@ function readOpenAlerts(sql, sensor) {
  * Opens and closes each sensor's alerts as its health says, and returns the texts the owner
  * should get. The owner gets them only while signed up for texts, like everyone else.
  * @param {import("./attempts.js").SqlStorage} sql
- * @param {string} ownerPhoneId In E.164 form.
+ * @param {string} ownerPhoneId
  * @param {number} now
  * @param {import("./detection-settings.js").DetectionSettings} settings
  * @param {string} timeZone
