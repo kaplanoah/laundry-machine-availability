@@ -106,7 +106,13 @@ jobs:
           arduino-cli config add board_manager.additional_urls \
             https://raw.githubusercontent.com/RAKWireless/RAKwireless-Arduino-BSP-Index/main/package_rakwireless_index.json \
             https://espressif.github.io/arduino-esp32/package_esp32_index.json
-          arduino-cli core update-index
+          # The board indexes come from other projects' hosts, which now and then answer 503.
+          attempts=1
+          until arduino-cli core update-index; do
+            if [ "$attempts" -ge 6 ]; then exit 1; fi
+            attempts=$((attempts + 1))
+            sleep 30
+          done
           arduino-cli core install rakwireless:nrf52@0.21.20 esp32:esp32@3.3.13
           arduino-cli lib install "RadioLib@7.8.1" "SparkFun LIS3DH Arduino Library@1.0.3" \
             "Adafruit VEML7700 Library@2.1.6"

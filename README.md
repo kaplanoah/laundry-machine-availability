@@ -80,12 +80,20 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a Git
 
 3. **Give GitHub the token.** In your fork, go to Settings > Environments, create an environment named `production`, and limit it to the `main` branch. Add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 
-4. **Deploy.** Push to `main`, or re-run the latest CI run on `main`. When CI passes, the Deploy workflow publishes the Worker at `https://laundry-machine-availability.<subdomain>.workers.dev`, where `<subdomain>` is your account's workers.dev subdomain.
-
-5. **Set the Worker's secrets.** Pick a random access code of at least 16 characters (the Worker refuses a shorter one), then store it and the name and email the public pages show:
+4. **Make the key that encrypts phone numbers.** A deploy stops without it. If asked to create the Worker, say yes:
 
    ```sh
    npx wrangler login
+   openssl rand -base64 32 | npx wrangler secret put PHONE_NUMBER_KEY --config worker/wrangler.toml
+   ```
+
+   Never change it later: the numbers already stored couldn't be read anymore, so everyone would have to sign up again.
+
+5. **Deploy.** Push to `main`, or re-run the latest CI run on `main`. When CI passes, the Deploy workflow publishes the Worker at `https://laundry-machine-availability.<subdomain>.workers.dev`, where `<subdomain>` is your account's workers.dev subdomain.
+
+6. **Set the Worker's secrets.** Pick a random access code of at least 16 characters (the Worker refuses a shorter one), then store it and the name and email the public pages show:
+
+   ```sh
    npx wrangler secret put ACCESS_CODE --config worker/wrangler.toml
    npx wrangler secret put BRAND_NAME --config worker/wrangler.toml
    npx wrangler secret put CONTACT_EMAIL --config worker/wrangler.toml
@@ -94,9 +102,9 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a Git
 
    `BRAND_NAME` is the name you text as; for a US texting number, use the brand name exactly as registered with your carrier (see [Texting](#texting)). `CONTACT_EMAIL` is where people write for help. `TIME_ZONE` is your [IANA time zone](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), like `America/Chicago`; without a valid one, answers give times in UTC and say so.
 
-6. **Optional: use your own domain.** Register one in the Cloudflare dashboard (Domain Registration), then add it to the Worker under Workers & Pages > laundry-machine-availability > Settings > Domains & Routes > Add > Custom domain. With Email Routing on that domain, an address like `help@` can forward to your own inbox, for `CONTACT_EMAIL`.
+7. **Optional: use your own domain.** Register one in the Cloudflare dashboard (Domain Registration), then add it to the Worker under Workers & Pages > laundry-machine-availability > Settings > Domains & Routes > Add > Custom domain. With Email Routing on that domain, an address like `help@` can forward to your own inbox, for `CONTACT_EMAIL`.
 
-7. **Try it:**
+8. **Try it:**
 
    ```sh
    curl -H "Authorization: Bearer <your code>" https://<your Worker address>/status

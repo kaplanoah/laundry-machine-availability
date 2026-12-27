@@ -1,7 +1,7 @@
 /**
  * Keeps phone numbers unreadable in the store. Every table holds a number's id, a keyed hash that
  * is the same each time, so a number can be looked up. The number itself is kept once, encrypted,
- * in the phone_numbers table. The key is a Worker secret, so a copy of the store opens nothing.
+ * in the phone_numbers table. The other tables' phone_number columns hold ids. The key is a Worker secret, so a copy of the store opens nothing.
  */
 import { createHmac, hkdfSync } from "node:crypto";
 import { decryptText, encryptText } from "./encryption.js";
@@ -56,7 +56,7 @@ export function createPhoneNumbersTable(sql) {
  * @param {PhoneKeys} keys
  * @param {string} phoneNumber In E.164 form.
  */
-function writePhoneId(keys, phoneNumber) {
+export function writePhoneId(keys, phoneNumber) {
   return ID_MARK + createHmac("sha256", keys.id).update(phoneNumber).digest("base64url");
 }
 
@@ -64,55 +64,52 @@ function writePhoneId(keys, phoneNumber) {
 const describePlace = (id) => ["phone_numbers", "encrypted_number", id];
 
 /**
- * Replaces one value of every phone_number column with another.
+ * Keeps a number, encrypted, unless it is kept already. Returns its id.
  * @param {SqlStorage} sql
- * @param {string} from
- * @param {string} to
+ * @param {PhoneKeys} keys
+ * @param {string} phoneNumber In E.164 form.
  */
-function replaceInTables(sql, from, to) {
-  for (const table of PHONE_TABLES) {
-    sql.exec(`UPDATE OR REPLACE ${table} SET phone_number = ? WHERE phone_number = ?`, to, from);
-  }
+export function savePhoneNumber(sql, keys, phoneNumber) {
+  const id = writePhoneId(keys, phoneNumber);
+  sql.exec(
+    "INSERT OR IGNORE INTO phone_numbers (id, encrypted_number) VALUES (?, ?)",
+    id,
+    encryptText(phoneNumber, keys.encryption, describePlace(id)),
+  );
+  return id;
 }
 
 /**
- * Encrypts every readable number in the store and puts its id in its place. Run it in a
- * transaction. It changes nothing once all are encrypted.
+ * The number with this id, or null if it isn't kept or was encrypted with another key.
+ * @param {SqlStorage} sql
+ * @param {PhoneKeys} keys
+ * @param {string} id
+ */
+export function readPhoneNumber(sql, keys, id) {
+  const [row] = sql.exec("SELECT encrypted_number FROM phone_numbers WHERE id = ?", id).toArray();
+  if (row === undefined) return null;
+  return decryptText(String(row.encrypted_number), keys.encryption, describePlace(id));
+}
+
+/**
+ * Encrypts every number an earlier version stored readable, and puts its id in its place. Run it
+ * in a transaction. It changes nothing once all are encrypted.
  * @param {SqlStorage} sql
  * @param {PhoneKeys} keys
  */
 export function encryptPhoneNumbers(sql, keys) {
-  const readable = PHONE_TABLES.map(
-    (table) => `SELECT phone_number FROM ${table} WHERE phone_number LIKE '+%'`,
-  ).join(" UNION ");
-  for (const row of sql.exec(readable).toArray()) {
-    const phoneNumber = String(row.phone_number);
-    const id = writePhoneId(keys, phoneNumber);
-    sql.exec(
-      "INSERT OR IGNORE INTO phone_numbers (id, encrypted_number) VALUES (?, ?)",
-      id,
-      encryptText(phoneNumber, keys.encryption, describePlace(id)),
-    );
-    replaceInTables(sql, phoneNumber, id);
-  }
-}
-
-/**
- * Puts readable numbers back in place of their ids, for a version that doesn't use ids. Run it in
- * a transaction. A number this key can't open stays encrypted.
- * @param {SqlStorage} sql
- * @param {PhoneKeys} keys
- */
-export function restorePhoneNumbers(sql, keys) {
-  for (const row of sql.exec("SELECT id, encrypted_number FROM phone_numbers").toArray()) {
-    const id = String(row.id);
-    const phoneNumber = decryptText(
-      String(row.encrypted_number),
-      keys.encryption,
-      describePlace(id),
-    );
-    if (phoneNumber === null) continue;
-    replaceInTables(sql, id, phoneNumber);
-    sql.exec("DELETE FROM phone_numbers WHERE id = ?", id);
+  // One table at a time, because a Durable Object refuses a UNION of this many.
+  for (const table of PHONE_TABLES) {
+    const readable = sql
+      .exec(`SELECT DISTINCT phone_number FROM ${table} WHERE phone_number LIKE '+%'`)
+      .toArray();
+    for (const row of readable) {
+      const phoneNumber = String(row.phone_number);
+      sql.exec(
+        `UPDATE OR REPLACE ${table} SET phone_number = ? WHERE phone_number = ?`,
+        savePhoneNumber(sql, keys, phoneNumber),
+        phoneNumber,
+      );
+    }
   }
 }

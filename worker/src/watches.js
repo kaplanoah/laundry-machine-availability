@@ -40,7 +40,7 @@ const DECLINE = /\b(no|nah|nope|not|don't|dont|never mind|nevermind)\b/i;
 /**
  * What to text a watcher, and to whom.
  * @typedef {object} WatchText
- * @property {string} phoneNumber
+ * @property {string} phoneId
  * @property {"finished" | "expired"} reason
  */
 
@@ -79,14 +79,14 @@ export function canWatch(status) {
 /**
  * Opens a watch, or restarts one, for a number. Each number has at most one.
  * @param {import("./attempts.js").SqlStorage} sql
- * @param {string} phoneNumber
+ * @param {string} phoneId
  * @param {string} sensor
  * @param {number} now
  */
-export function recordWatch(sql, phoneNumber, sensor, now) {
+export function recordWatch(sql, phoneId, sensor, now) {
   sql.exec(
     "INSERT OR REPLACE INTO sms_watches (phone_number, sensor, requested_at) VALUES (?, ?, ?)",
-    phoneNumber,
+    phoneId,
     sensor,
     now,
   );
@@ -96,13 +96,13 @@ export function recordWatch(sql, phoneNumber, sensor, now) {
  * Notes that a reply offered a number a text when the cycle ends, so "ok" can answer it. The
  * store's alarm deletes it once it can no longer be answered (`purgeOldWatchOffers`).
  * @param {import("./attempts.js").SqlStorage} sql
- * @param {string} phoneNumber
+ * @param {string} phoneId
  * @param {number} now
  */
-export function recordWatchOffer(sql, phoneNumber, now) {
+export function recordWatchOffer(sql, phoneId, now) {
   sql.exec(
     "INSERT OR REPLACE INTO sms_watch_offers (phone_number, offered_at) VALUES (?, ?)",
-    phoneNumber,
+    phoneId,
     now,
   );
 }
@@ -125,12 +125,12 @@ export function purgeOldWatchOffers(sql, now) {
  * Uses up a number's offer, and says whether one was made within WATCH_OFFER_MS, so an "ok"
  * answers at most one offer.
  * @param {import("./attempts.js").SqlStorage} sql
- * @param {string} phoneNumber
+ * @param {string} phoneId
  * @param {number} now
  */
-export function claimWatchOffer(sql, phoneNumber, now) {
+export function claimWatchOffer(sql, phoneId, now) {
   const offers = sql
-    .exec("DELETE FROM sms_watch_offers WHERE phone_number = ? RETURNING offered_at", phoneNumber)
+    .exec("DELETE FROM sms_watch_offers WHERE phone_number = ? RETURNING offered_at", phoneId)
     .toArray();
   return offers.some((offer) => Number(offer.offered_at) > now - WATCH_OFFER_MS);
 }
@@ -138,14 +138,14 @@ export function claimWatchOffer(sql, phoneNumber, now) {
 /**
  * Ends a number's watch and any open offer of one. Returns how many were deleted.
  * @param {import("./attempts.js").SqlStorage} sql
- * @param {string} phoneNumber
+ * @param {string} phoneId
  */
-export function forgetWatch(sql, phoneNumber) {
+export function forgetWatch(sql, phoneId) {
   const watches = sql
-    .exec("DELETE FROM sms_watches WHERE phone_number = ? RETURNING 1", phoneNumber)
+    .exec("DELETE FROM sms_watches WHERE phone_number = ? RETURNING 1", phoneId)
     .toArray();
   const offers = sql
-    .exec("DELETE FROM sms_watch_offers WHERE phone_number = ? RETURNING 1", phoneNumber)
+    .exec("DELETE FROM sms_watch_offers WHERE phone_number = ? RETURNING 1", phoneId)
     .toArray();
   return watches.length + offers.length;
 }
@@ -177,7 +177,7 @@ export function takeDueWatches(sql, sensor, status, now) {
     return sql
       .exec("DELETE FROM sms_watches WHERE sensor = ? RETURNING phone_number", sensor)
       .toArray()
-      .map((row) => ({ phoneNumber: String(row.phone_number), reason: "finished" }));
+      .map((row) => ({ phoneId: String(row.phone_number), reason: "finished" }));
   }
   return sql
     .exec(
@@ -186,5 +186,5 @@ export function takeDueWatches(sql, sensor, status, now) {
       now - WATCH_EXPIRES_MS,
     )
     .toArray()
-    .map((row) => ({ phoneNumber: String(row.phone_number), reason: "expired" }));
+    .map((row) => ({ phoneId: String(row.phone_number), reason: "expired" }));
 }

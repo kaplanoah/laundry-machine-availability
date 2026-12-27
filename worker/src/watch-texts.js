@@ -9,13 +9,13 @@ import { listWatchedSensors, takeDueWatches } from "./watches.js";
  * @param {import("./attempts.js").SqlStorage} sql
  * @param {number} now
  * @param {import("./detection-settings.js").DetectionSettings} settings
- * @returns {import("./twilio-send.js").OutgoingText[]}
+ * @returns {import("./pending-texts.js").QueuedText[]}
  */
 export function collectWatchTexts(sql, now, settings) {
   return listWatchedSensors(sql)
     .flatMap((sensor) =>
       takeDueWatches(sql, sensor, readMachineStatus(sql, sensor, now, settings), now),
     )
-    .filter(({ phoneNumber }) => readTextingStatus(sql, phoneNumber) === "signed-up")
-    .map(({ phoneNumber, reason }) => ({ phoneNumber, body: writeWatchText(reason) }));
+    .filter(({ phoneId }) => readTextingStatus(sql, phoneId) === "signed-up")
+    .map(({ phoneId, reason }) => ({ phoneId, body: writeWatchText(reason) }));
 }

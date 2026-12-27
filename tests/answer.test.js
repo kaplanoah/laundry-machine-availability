@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { answerRequest } from "../worker/src/answer.js";
 import { MAX_FAILED_ATTEMPTS, FAILURE_WINDOW_MS } from "../worker/src/attempts.js";
 import { createFakeClaude } from "./fake-claude.js";
-import { createFakeStore } from "./fake-store.js";
+import { createFakeStore, writeTestPhoneId } from "./fake-store.js";
 import { createSensorReading } from "./sensor-reading-fixture.js";
 import { TWILIO_SENDER_ENV, createFakeFetch } from "./twilio-sender.js";
 
@@ -212,7 +212,7 @@ test("records a complete sign-up with its time and the exact consent words", asy
   assert.equal(response.status, 200);
   assert.match(await response.text(), /<title>You&#39;re signed up<\/title>/);
   const [consent] = readConsents(store);
-  assert.equal(consent.phone_number, "+12125550123");
+  assert.equal(consent.phone_number, writeTestPhoneId("+12125550123"));
   assert.equal(consent.consented_at, NOW);
   assert.equal(
     consent.consent_text,

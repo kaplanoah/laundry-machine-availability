@@ -9,20 +9,22 @@ import {
   recordOptOut,
 } from "../worker/src/consents.js";
 import { isSiriCodeKnown, issueSiriCode } from "../worker/src/siri-codes.js";
-import { createFakeStore } from "./fake-store.js";
+import { createFakeStore, writeTestPhoneId } from "./fake-store.js";
 
 const ACCESS_CODE = "c".repeat(16);
 const ADMIN_CODE = "a".repeat(16);
 const NOW = 1_000_000;
 const PHONE = "+12125550123";
+const PHONE_ID = writeTestPhoneId(PHONE);
+const OTHER_PHONE_ID = writeTestPhoneId("+12125550188");
 
 function createSetup() {
   const store = createFakeStore();
-  recordConsent(store.sql, { phoneNumber: PHONE, consentedAt: NOW, consentText: "I agree." });
-  recordConsent(store.sql, { phoneNumber: PHONE, consentedAt: NOW + 1, consentText: "I agree." });
-  recordOptOut(store.sql, PHONE, NOW + 2);
+  recordConsent(store.sql, { phoneId: PHONE_ID, consentedAt: NOW, consentText: "I agree." });
+  recordConsent(store.sql, { phoneId: PHONE_ID, consentedAt: NOW + 1, consentText: "I agree." });
+  recordOptOut(store.sql, PHONE_ID, NOW + 2);
   recordConsent(store.sql, {
-    phoneNumber: "+12125550188",
+    phoneId: OTHER_PHONE_ID,
     consentedAt: NOW,
     consentText: "I agree.",
   });
@@ -53,7 +55,7 @@ function createForget(code, phone, path = "/admin/forget") {
 }
 
 /** @param {ReturnType<typeof createFakeStore>} store */
-function readNumbers(store) {
+function readPhoneIds(store) {
   return store.sql
     .exec(
       "SELECT phone_number FROM sms_consents UNION ALL SELECT phone_number FROM sms_opt_outs UNION ALL SELECT phone_number FROM sms_introductions UNION ALL SELECT phone_number FROM sms_confirmations",
@@ -64,13 +66,13 @@ function readNumbers(store) {
 
 test("the admin code deletes every record of a number, and only that number", async () => {
   const { env, store } = createSetup();
-  claimIntroduction(store.sql, "+12125550123", NOW);
-  claimConfirmation(store.sql, "+12125550123", NOW);
+  claimIntroduction(store.sql, PHONE_ID, NOW);
+  claimConfirmation(store.sql, PHONE_ID, NOW);
   const response = await answerRequest(createForget(ADMIN_CODE, "(212) 555-0123"), env, NOW);
   assert.equal(response.status, 200);
   assert.match(await response.text(), /Deleted 5 records/);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
-  assert.deepEqual(readNumbers(store), ["+12125550188"]);
+  assert.deepEqual(readPhoneIds(store), [OTHER_PHONE_ID]);
 
   const again = await answerRequest(createForget(ADMIN_CODE, "212-555-0123"), env, NOW);
   assert.match(await again.text(), /Nothing was kept/);
@@ -82,7 +84,7 @@ test("the household's access code, a wrong code, or none deletes nothing", async
     const response = await answerRequest(createForget(code, PHONE), env, NOW);
     assert.equal(response.status, 401, String(code));
   }
-  assert.equal(readNumbers(store).length, 4);
+  assert.equal(readPhoneIds(store).length, 4);
 });
 
 test("refuses until the owner sets an admin code of the minimum length", async () => {
@@ -96,7 +98,7 @@ test("refuses until the owner sets an admin code of the minimum length", async (
     assert.equal(response.status, 503);
     assert.match(await response.text(), /ADMIN_CODE/);
   }
-  assert.equal(readNumbers(store).length, 4);
+  assert.equal(readPhoneIds(store).length, 4);
 });
 
 test("asks for a phone number it can read", async () => {
@@ -126,7 +128,7 @@ test("the admin code resets a number's Siri codes and leaves its sign-up and tex
   assert.equal(await isSiriCodeKnown(store.store, first), false);
   assert.equal(await isSiriCodeKnown(store.store, second), false);
   assert.equal(await isSiriCodeKnown(store.store, other), true);
-  assert.equal(readNumbers(store).length, 4, "sign-ups and opt-outs stay");
+  assert.equal(readPhoneIds(store).length, 4, "sign-ups and opt-outs stay");
 
   assert.match(await (await reset(ADMIN_CODE)).text(), /no Siri setup codes/);
 });

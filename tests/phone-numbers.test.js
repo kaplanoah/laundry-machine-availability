@@ -4,7 +4,9 @@ import {
   claimConfirmation,
   claimIntroduction,
   createConsentsTable,
+  readTextingStatus,
   recordConsent,
+  forgetPhoneNumber,
   recordOptOut,
 } from "../worker/src/consents.js";
 import { createPendingTextsTable, queueTexts } from "../worker/src/pending-texts.js";
@@ -12,7 +14,8 @@ import {
   createPhoneNumbersTable,
   derivePhoneKeys,
   encryptPhoneNumbers,
-  restorePhoneNumbers,
+  readPhoneNumber,
+  writePhoneId,
 } from "../worker/src/phone-numbers.js";
 import { createSiriCodesTable, saveSiriCode } from "../worker/src/siri-codes.js";
 import { createWatchesTable, recordWatch, recordWatchOffer } from "../worker/src/watches.js";
@@ -23,7 +26,7 @@ const OTHER_PHONE = "+12125550188";
 const NOW = 1_800_000_000_000;
 const KEYS = derivePhoneKeys("k".repeat(32));
 
-/** A store where one number is in every table that holds numbers, and another only signed up. */
+/** A store as an earlier version left it, with readable numbers: one number is in every table that holds numbers, and another only signed up. */
 function createFilledStore() {
   const sql = createSqlStorage();
   createConsentsTable(sql);
@@ -32,7 +35,7 @@ function createFilledStore() {
   createPendingTextsTable(sql);
   createPhoneNumbersTable(sql);
   for (const phoneNumber of [PHONE, OTHER_PHONE]) {
-    recordConsent(sql, { phoneNumber, consentedAt: NOW, consentText: "I agree." });
+    recordConsent(sql, { phoneId: phoneNumber, consentedAt: NOW, consentText: "I agree." });
   }
   recordOptOut(sql, PHONE, NOW);
   claimIntroduction(sql, PHONE, NOW);
@@ -40,7 +43,7 @@ function createFilledStore() {
   recordWatch(sql, PHONE, "washer", NOW);
   recordWatchOffer(sql, PHONE, NOW);
   saveSiriCode(sql, PHONE, "hash", NOW);
-  queueTexts(sql, [{ phoneNumber: PHONE, body: "Done." }], false, NOW);
+  queueTexts(sql, [{ phoneId: PHONE, body: "Done." }], false, NOW);
   return sql;
 }
 
@@ -59,7 +62,7 @@ function readEverything(sql) {
   }));
 }
 
-test("encrypting leaves no readable number in any table, and restoring puts all back", () => {
+test("encrypting leaves no readable number in any table, and each can still be read with the key", () => {
   const sql = createFilledStore();
   const before = readEverything(sql);
   for (const { name, hasNumber, rows } of before) {
@@ -74,8 +77,11 @@ test("encrypting leaves no readable number in any table, and restoring puts all 
   encryptPhoneNumbers(sql, KEYS);
   assert.deepEqual(readEverything(sql), encrypted);
 
-  restorePhoneNumbers(sql, KEYS);
-  assert.deepEqual(readEverything(sql), before);
+  for (const phoneNumber of [PHONE, OTHER_PHONE]) {
+    assert.equal(readPhoneNumber(sql, KEYS, writePhoneId(KEYS, phoneNumber)), phoneNumber);
+  }
+  assert.equal(readTextingStatus(sql, writePhoneId(KEYS, PHONE)), "opted-out");
+  assert.equal(readTextingStatus(sql, writePhoneId(KEYS, OTHER_PHONE)), "signed-up");
 });
 
 test("a readable number written next to its encrypted one joins it", () => {
@@ -88,12 +94,20 @@ test("a readable number written next to its encrypted one joins it", () => {
   assert.equal(sql.exec("SELECT * FROM phone_numbers").toArray().length, 2);
 });
 
-test("another key restores nothing and loses nothing", () => {
+test("another key finds and reads nothing", () => {
   const sql = createFilledStore();
   encryptPhoneNumbers(sql, KEYS);
-  const encrypted = readEverything(sql);
-  restorePhoneNumbers(sql, derivePhoneKeys("x".repeat(32)));
-  assert.deepEqual(readEverything(sql), encrypted);
+  const otherKeys = derivePhoneKeys("x".repeat(32));
+  assert.notEqual(writePhoneId(otherKeys, PHONE), writePhoneId(KEYS, PHONE));
+  assert.equal(readPhoneNumber(sql, otherKeys, writePhoneId(KEYS, PHONE)), null);
+});
+
+test("deleting a number deletes its encrypted copy, and only that one", () => {
+  const sql = createFilledStore();
+  encryptPhoneNumbers(sql, KEYS);
+  forgetPhoneNumber(sql, writePhoneId(KEYS, PHONE));
+  assert.equal(readPhoneNumber(sql, KEYS, writePhoneId(KEYS, PHONE)), null);
+  assert.equal(readPhoneNumber(sql, KEYS, writePhoneId(KEYS, OTHER_PHONE)), OTHER_PHONE);
 });
 
 test("a short key is refused", () => {
