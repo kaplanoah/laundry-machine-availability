@@ -147,7 +147,7 @@ jobs:
         if: steps.decision.outputs.review == 'true'
         continue-on-error: true
         timeout-minutes: 8
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with: &review-inputs
           # The action hides what Claude said, even an error like a refused sign-in. Show it
           # only when someone re-runs the job with debug logging, to find out why it failed.
@@ -207,7 +207,7 @@ jobs:
         id: retry
         if: steps.review.outcome == 'failure'
         timeout-minutes: 8
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with: *review-inputs
 
       - name: Check the review was posted
@@ -282,7 +282,7 @@ jobs:
           }
           SCHEMA
       - name: Review with Codex
-        uses: openai/codex-action@c05cfd74ad95c626cdf05c6685e62becc3bf7813
+        uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11
         with:
           openai-api-key: ${{ secrets.TRUSTED_REVIEW_OPENAI_API_KEY }}
           codex-version: 0.164.0
