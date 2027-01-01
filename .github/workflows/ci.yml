@@ -99,7 +99,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: arduino/setup-arduino-cli@5047b2b7ae5084109726aeb5a7ff627a2019cf1d # v2.1.0
+      - uses: arduino/setup-arduino-cli@b3cda96fddef6af6c56b4c5efb5c47e2357935db # v2.1.0
       - name: Install the boards and libraries
         run: |
           arduino-cli config init
