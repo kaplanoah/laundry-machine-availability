@@ -28,16 +28,16 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@stryker-mutator/core": "10.1.1",
-    "@tabler/icons": "3.58.0",
+    "@stryker-mutator/core": "10.2.0",
+    "@tabler/icons": "3.62.0",
     "@types/node": "26.6.12",
     "eslint": "10.17.0",
-    "globals": "17.15.0",
-    "knip": "6.56.0",
-    "playwright": "1.66.0",
-    "prettier": "3.10.2",
-    "typescript": "7.0.2",
-    "wrangler": "4.173.1"
+    "globals": "17.15.1",
+    "knip": "6.58.0",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2",
+    "wrangler": "4.177.0"
   },
   "prettier": {
     "printWidth": 100,
